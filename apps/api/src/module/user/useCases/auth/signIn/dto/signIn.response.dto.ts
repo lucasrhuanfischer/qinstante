@@ -6,7 +6,7 @@ class Token {
   @ApiProperty()
   access_token: string;
   @ApiProperty()
-  refresh_token: string;
+  refresh_token?: string;
   @ApiProperty()
   expires_in: number;
   @ApiProperty()
