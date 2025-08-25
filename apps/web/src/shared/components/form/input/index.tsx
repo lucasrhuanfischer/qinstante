@@ -10,7 +10,7 @@ export type InputProps = AntdInputProps & {
 export function Input({ className, label, required, id, placeholder, size = 'large', ...props }: InputProps) {
     return (
         <>
-            <Label required={required} htmlFor={id}>
+            <Label required={required} htmlFor={id} className="text-matte-black dark:text-snow-white">
                 {label}
             </Label>
             <AntdInput
@@ -18,7 +18,7 @@ export function Input({ className, label, required, id, placeholder, size = 'lar
                 size={size}
                 placeholder={placeholder || label || undefined}
                 className={cn(
-                    'h-11 w-full rounded-lg border appearance-none px-4 py-2.5 text-sm shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800 ${className}h-11 w-full rounded-lg border appearance-none px-4 py-2.5 text-sm shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800',
+                    'h-11 w-full rounded-lg border appearance-none border-gray-200 px-4 py-2.5 text-sm shadow-theme-xs bg-snow-white placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-matte-black dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800 ${className}h-11 w-full rounded-lg border appearance-none px-4 py-2.5 text-sm shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:border-gray-700 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800',
                     className,
                 )}
                 {...props}

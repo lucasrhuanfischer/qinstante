@@ -3,10 +3,10 @@ import { InputProps } from 'antd';
 import { Control, Controller, ControllerProps, FieldValues, Path } from 'react-hook-form';
 
 interface HookFormInputProps<T extends FieldValues> extends InputProps {
-    control: Control<T>;
+    control?: Control<T>;
     name: Path<T>;
     label: string;
-    type: string;
+    type?: string;
     controllerProps?: Omit<ControllerProps<T>, 'name' | 'control' | 'render'>;
 }
 
@@ -14,7 +14,7 @@ export function HookFormInput<T extends FieldValues>({
     control,
     name,
     label,
-    type,
+    type = 'text',
     controllerProps,
     ...props
 }: HookFormInputProps<T>): React.ReactElement {
@@ -22,7 +22,9 @@ export function HookFormInput<T extends FieldValues>({
         <Controller
             control={control}
             name={name}
-            render={({ field }) => <Input {...field} placeholder={label} type={type} {...props} />}
+            render={({ field }) => (
+                <Input {...field} label={label} placeholder={label} type={type} {...props} />
+            )}
             {...controllerProps}
         />
     );
