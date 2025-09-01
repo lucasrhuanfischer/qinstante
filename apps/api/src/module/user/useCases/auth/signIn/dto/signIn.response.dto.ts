@@ -15,8 +15,10 @@ class Token {
 
 export class SignInResponseDTO {
   @ApiProperty()
-  user: UserDTO;
+  data: UserDTO;
 
   @ApiProperty()
-  tokens: Token;
+  meta: {
+    tokens: Token;
+  };
 }
