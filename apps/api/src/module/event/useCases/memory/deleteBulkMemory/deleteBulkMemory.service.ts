@@ -42,7 +42,7 @@ export class DeleteBulkMemoryService {
 
       await Promise.all([
         this.fileRepo.deleteBulk(fileIds),
-        ...(filledArray(paths) && [this.fileStoreService.deleteBulk(paths)]),
+        ...(filledArray(paths) ? [this.fileStoreService.deleteBulk(paths)] : []),
       ]);
     }
 

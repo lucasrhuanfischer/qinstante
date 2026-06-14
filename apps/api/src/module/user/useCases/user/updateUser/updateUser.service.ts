@@ -21,7 +21,7 @@ export class UpdateUserService {
       throw new UpdateUserErrors.NotFoundError();
     }
 
-    const { userEmail, userType } = await this.buildEntities(dto);
+    const { userEmail, userType } = await this.buildEntities(dto, currentUser);
 
     const user = User.create(
       {
@@ -37,7 +37,7 @@ export class UpdateUserService {
     return this.userRepo.update(user);
   }
 
-  private async buildEntities({ email, type }: UpdateUserDTO) {
+  private async buildEntities({ email, type }: UpdateUserDTO, currentUser: User) {
     let userType: UserType | undefined;
     let userEmail: UserEmail | undefined;
 
@@ -48,7 +48,7 @@ export class UpdateUserService {
     if (email) {
       const userWithSameCredentials = await this.userRepo.findByEmail(email);
 
-      if (userWithSameCredentials) {
+      if (userWithSameCredentials && !userWithSameCredentials.id.equals(currentUser.id)) {
         throw new UpdateUserErrors.EmailAlreadyInUse(email);
       }
 

@@ -12,6 +12,34 @@ const IGNORE_ROUTES = [];
 
 const isTestEnvironment = process.env.NODE_ENV === 'test';
 
+/** Chaves cujo valor nunca deve ser persistido em log (credenciais/tokens). */
+const SENSITIVE_KEYS = [
+  'password',
+  'senha',
+  'token',
+  'accesstoken',
+  'refreshtoken',
+  'eventtoken',
+  'authorization',
+];
+
+/** Clona o valor mascarando recursivamente campos sensíveis antes de logar. */
+function redactSensitive(value: any): any {
+  if (value === null || value === undefined) return value;
+  if (Buffer.isBuffer(value)) return '[BUFFER]';
+  if (value instanceof Date) return value;
+  if (Array.isArray(value)) return value.map(redactSensitive);
+  if (typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, val]) => [
+        key,
+        SENSITIVE_KEYS.includes(key.toLowerCase()) ? '[REDACTED]' : redactSensitive(val),
+      ]),
+    );
+  }
+  return value;
+}
+
 @Injectable()
 export class LogRequestInterceptor implements NestInterceptor {
   constructor(
@@ -39,7 +67,7 @@ export class LogRequestInterceptor implements NestInterceptor {
     if (shouldLogRequest)
       await this.registerLogService.execute({
         ...commonPayload,
-        payload: { method, url, body, params, query },
+        payload: { method, url, body: redactSensitive(body), params, query },
         service: 'LogRequestInterceptorRequest',
       });
 
@@ -47,7 +75,8 @@ export class LogRequestInterceptor implements NestInterceptor {
       // log all success responses, errors are logged in the httpException.filter
       map(async (response) => {
         if (shouldLogRequest && method !== 'GET') {
-          const payload = response instanceof StreamableFile ? { streamResponse: true } : response;
+          const payload =
+            response instanceof StreamableFile ? { streamResponse: true } : redactSensitive(response);
           await this.registerLogService.execute({
             ...commonPayload,
             payload,
