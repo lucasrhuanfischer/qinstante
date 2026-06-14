@@ -4,10 +4,18 @@ import { ProcessPaymentController } from './processPayment.controller';
 import { ProcessPaymentService } from './processPayment.service';
 
 import { EventRepositoryFactory } from '@/module/event/repositories/implementations/factories/event.repository.module';
+import { TransactionManagerService } from '@/shared/core/infra/prisma/transactionManager/transactionManager.service';
+import { ITransactionManagerSymbol } from '@/shared/core/infra/transactionManager.interface';
 
 @Module({
   imports: [EventRepositoryFactory],
   controllers: [ProcessPaymentController],
-  providers: [ProcessPaymentService],
+  providers: [
+    ProcessPaymentService,
+    {
+      provide: ITransactionManagerSymbol,
+      useClass: TransactionManagerService,
+    },
+  ],
 })
 export class ProcessPaymentModule {}

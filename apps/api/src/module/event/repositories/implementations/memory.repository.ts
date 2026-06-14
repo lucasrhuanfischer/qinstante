@@ -19,6 +19,7 @@ export class MemoryRepository
   implements IMemoryRepository
 {
   mapper = MemoryMapper;
+  usesSoftDelete = true;
 
   constructor(prisma: PrismaService, als: Als) {
     super('memoryModel', prisma, als);
