@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 
+import { ConvertToPaidModule } from './convertToPaid/convertToPaid.module';
 import { CreateEventModule } from './createEvent/createEvent.module';
 import { DeleteEventModule } from './deleteEvent/deleteEvent.module';
 import { FindEventByIdModule } from './findEventById/findEventById.module';
@@ -17,6 +18,7 @@ import { UpdateEventModule } from './updateEvent/updateEvent.module';
     ListEventsModule,
     FindEventByIdForGuestModule,
     FindEventBySlugModule,
+    ConvertToPaidModule,
   ],
 })
 export class EventModule {}

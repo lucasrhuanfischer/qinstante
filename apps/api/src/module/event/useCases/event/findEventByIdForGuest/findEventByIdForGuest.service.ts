@@ -1,4 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { isAfter } from 'date-fns';
+
+import FindEventByIdForGuestErrors from './findEventByIdForGuest.error';
 
 import {
   IEventRepository,
@@ -15,6 +18,11 @@ export class FindEventByIdForGuestService {
 
     if (!event) {
       throw new GenericErrors.NotFound(`Evento não encontrado`);
+    }
+
+    // Trial: nega leitura de convidado após a janela de acesso (defesa em profundidade).
+    if (event.isTrial && isAfter(new Date(), event.availableUntil)) {
+      throw new FindEventByIdForGuestErrors.TrialAccessExpired();
     }
 
     return event;

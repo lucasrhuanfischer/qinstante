@@ -80,4 +80,8 @@ export class MemoryRepository
 
     return memories.map(this.mapper.toDomain);
   }
+
+  async countByEventId(eventId: GenericId): Promise<number> {
+    return this.manager().count({ where: { eventId: UniqueEntityID.raw(eventId) } });
+  }
 }

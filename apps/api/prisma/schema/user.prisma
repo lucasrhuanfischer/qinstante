@@ -9,7 +9,26 @@ model UserModel {
   updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz()
   deletedAt DateTime? @map("deleted_at") @db.Timestamptz()
 
-  events EventModel[]
+  events     EventModel[]
+  magicLinks MagicLinkModel[]
 
   @@map("user")
+}
+
+model MagicLinkModel {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  token      String    @unique
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz()
+  consumedAt DateTime? @map("consumed_at") @db.Timestamptz()
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz()
+  // necessário porque o BaseRepository injeta `deletedAt: null` em todos os finds
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz()
+
+  user UserModel @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@map("magic_link")
 }

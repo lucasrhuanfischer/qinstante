@@ -43,6 +43,12 @@ export class EventDTO extends BaseEntityDTO {
   availableUntil: Date;
 
   @ApiProperty()
+  isTrial: boolean;
+
+  @ApiProperty({ required: false })
+  trialMemoryLimit?: number;
+
+  @ApiProperty()
   totalMemories: number;
 
   @ApiHideProperty()

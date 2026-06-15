@@ -24,10 +24,12 @@ export class HttpExceptionFilter implements ExceptionFilter {
 
     let message: string | object = 'Erro interno do servidor';
     let statusCode = HttpStatus.INTERNAL_SERVER_ERROR;
+    let code: string | undefined;
 
     if (exception instanceof GenericAppError) {
       message = exception.message;
       statusCode = GenericErrors.getStatusCode(exception);
+      code = exception.code;
     }
 
     if (exception instanceof HttpException) {
@@ -60,6 +62,6 @@ export class HttpExceptionFilter implements ExceptionFilter {
       }
     }
 
-    response.status(statusCode).send({ message, statusCode });
+    response.status(statusCode).send({ message, statusCode, ...(code && { code }) });
   }
 }

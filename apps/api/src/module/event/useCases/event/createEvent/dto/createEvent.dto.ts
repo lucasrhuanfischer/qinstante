@@ -39,6 +39,10 @@ export class CreateEventDTO {
   isForTesting?: boolean;
 
   @IsOptional()
+  @ValidatedBoolean('é trial')
+  isTrial?: boolean;
+
+  @IsOptional()
   @ValidatedUUID('usuário')
   userId?: string;
 

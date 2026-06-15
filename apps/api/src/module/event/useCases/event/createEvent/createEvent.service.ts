@@ -24,7 +24,7 @@ import UniqueEntityID from '@/shared/core/domain/UniqueEntityID';
 import { isEmpty } from '@/shared/core/utils/undefinedHelpers';
 import { PlanTypeEnum } from '@/shared/types/billing/plan';
 import { EventStatusEnum } from '@/shared/types/event/event';
-import { MAX_EVENT_DAYS_RANGE } from '@/shared/utils';
+import { MAX_EVENT_DAYS_RANGE, TRIAL_ACCESS_DAYS } from '@/shared/utils';
 
 @Injectable()
 export class CreateEventService {
@@ -41,7 +41,7 @@ export class CreateEventService {
     const { slug, userId } = await this.validatePayload(dto);
 
     const status = EventStatus.create(
-      dto?.isForTesting ? EventStatusEnum.PUBLISHED : EventStatusEnum.PENDING_PAYMENT,
+      dto?.isForTesting || dto?.isTrial ? EventStatusEnum.PUBLISHED : EventStatusEnum.PENDING_PAYMENT,
     );
 
     const event = Event.create({
@@ -49,7 +49,7 @@ export class CreateEventService {
       startAt: startOfDay(dto.startAt),
       endAt: endOfDay(dto.endAt),
       userId: UniqueEntityID.create(userId),
-      slug: EventSlug.create(slug),
+      slug,
       status,
     });
 
@@ -72,6 +72,11 @@ export class CreateEventService {
         }
         event.paymentId = payment?.id;
       }
+    }
+
+    // Evento trial: usável de imediato (sem pagamento), com janela de acesso estendida.
+    if (event.isTrial) {
+      event.availableUntil = endOfDay(addDays(event.endAt, TRIAL_ACCESS_DAYS));
     }
 
     if (!isEmpty(dto.image)) {
@@ -109,9 +114,27 @@ export class CreateEventService {
     const existingEvent = await this.eventRepo.findBySlug(eventSlug);
 
     if (existingEvent) {
+      // No trial, em vez de erro, deduplica o slug anexando um sufixo e retorna o final.
+      if (dto.isTrial) {
+        return { userId, slug: await this.resolveUniqueSlug(eventSlug) };
+      }
+
       throw new CreateEventErrors.SlugAlreadyInUse(eventSlug);
     }
 
-    return dto;
+    return { userId, slug: eventSlug };
+  }
+
+  private async resolveUniqueSlug(base: EventSlug): Promise<EventSlug> {
+    for (let suffix = 2; suffix <= 20; suffix++) {
+      const candidate = EventSlug.create(`${base.value}-${suffix}`);
+
+      if (!(await this.eventRepo.findBySlug(candidate))) {
+        return candidate;
+      }
+    }
+
+    // Fallback improvável: sufixo aleatório curto.
+    return EventSlug.create(`${base.value}-${Math.random().toString(36).slice(2, 6)}`);
   }
 }

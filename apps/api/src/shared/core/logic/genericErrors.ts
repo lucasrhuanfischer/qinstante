@@ -32,44 +32,44 @@ namespace GenericErrors {
   }
 
   export class NotFound extends GenericAppError {
-    constructor(message?: string) {
-      super(message || 'Não foi possível encontrar a entidade no momento.');
+    constructor(message?: string, code?: string) {
+      super(message || 'Não foi possível encontrar a entidade no momento.', code);
     }
   }
 
   export class NotCreated extends GenericAppError {
-    constructor(message?: string) {
-      super(message || 'Não foi possível criar a instância da entidade no momento.');
+    constructor(message?: string, code?: string) {
+      super(message || 'Não foi possível criar a instância da entidade no momento.', code);
     }
   }
 
   export class NotAuthorized extends GenericAppError {
-    constructor(message?: string) {
-      super(message || 'Sem permissão para executar essa ação.');
+    constructor(message?: string, code?: string) {
+      super(message || 'Sem permissão para executar essa ação.', code);
     }
   }
 
   export class Unexpected extends GenericAppError {
-    constructor(message?: string) {
-      super(message || 'Não foi possível realizar a requisição');
+    constructor(message?: string, code?: string) {
+      super(message || 'Não foi possível realizar a requisição', code);
     }
   }
 
   export class InvalidParam extends GenericAppError {
-    constructor(message?: string) {
-      super(message || 'Verifique os campos da requisição');
+    constructor(message?: string, code?: string) {
+      super(message || 'Verifique os campos da requisição', code);
     }
   }
 
   export class Conflict extends GenericAppError {
-    constructor(message?: string) {
-      super(message || 'Entidade já cadastrada');
+    constructor(message?: string, code?: string) {
+      super(message || 'Entidade já cadastrada', code);
     }
   }
 
   export class BadGateway extends GenericAppError {
-    constructor(message?: string) {
-      super(message || 'Não foi possível processar essa ação');
+    constructor(message?: string, code?: string) {
+      super(message || 'Não foi possível processar essa ação', code);
     }
   }
 }

@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 
+import CreateMemoryErrors from './createMemory.error';
 import { CreateMemoryDTO } from './dto/createMemory.dto';
 
 import IpAddress from '@/module/event/domain/ipAddress';
@@ -12,6 +13,7 @@ import { AddFileService } from '@/module/shared/domain/file/services/addFile/add
 import UniqueEntityID from '@/shared/core/domain/UniqueEntityID';
 import GenericErrors from '@/shared/core/logic/genericErrors';
 import { isEmpty } from '@/shared/core/utils/undefinedHelpers';
+import { TRIAL_MEMORY_LIMIT } from '@/shared/utils';
 
 @Injectable()
 export class CreateMemoryService {
@@ -23,6 +25,15 @@ export class CreateMemoryService {
   async execute(dto: CreateMemoryDTO) {
     if (isEmpty(dto.image)) {
       throw new GenericErrors.InvalidParam('Nenhuma imagem enviada');
+    }
+
+    // Evento trial: aplica o teto de memórias no servidor (defesa em profundidade).
+    if (dto.event?.isTrial) {
+      const totalMemories = await this.memoryRepo.countByEventId(dto.eventId);
+
+      if (totalMemories >= TRIAL_MEMORY_LIMIT) {
+        throw new CreateMemoryErrors.TrialMemoryLimitReached(TRIAL_MEMORY_LIMIT);
+      }
     }
 
     const memory = Memory.create({

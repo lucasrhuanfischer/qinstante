@@ -10,6 +10,7 @@ model EventModel {
   startAt        DateTime @map("start_at")
   endAt          DateTime @map("end_at")
   availableUntil DateTime @map("available_until")
+  isTrial        Boolean  @default(false) @map("is_trial")
 
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz()
   updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz()

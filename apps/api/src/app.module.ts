@@ -25,6 +25,7 @@ import { TransformResponseInterceptor } from './shared/interceptors/transformRes
 import { AlsMiddleware } from './shared/services/als/als.middleware';
 import { AlsModule } from './shared/services/als/als.module';
 import { NestJwtModule } from './shared/services/jwt/implementations/nest-jwt/nestJwt.module';
+import { MailModule } from './shared/services/mail/mail.module';
 import { JwtStrategy } from './shared/strategies/jwt.strategy';
 import { JwtEventStrategy } from './shared/strategies/jwtEvent.strategy';
 import { JwtRefreshStrategy } from './shared/strategies/jwtRefresh.strategy';
@@ -40,6 +41,7 @@ import { JwtRefreshStrategy } from './shared/strategies/jwtRefresh.strategy';
     DiscordModule,
     MessageLoggerModule,
     AlsModule,
+    MailModule,
     JwtModule,
     NestJwtModule,
     RegisterLogModule,

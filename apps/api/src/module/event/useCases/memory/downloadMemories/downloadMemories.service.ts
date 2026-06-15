@@ -8,6 +8,10 @@ import { DownloadMemoriesDTO } from './dto/downloadMemories.dto';
 
 import Memory from '@/module/event/domain/memory/memory';
 import {
+  IEventRepository,
+  IEventRepositorySymbol,
+} from '@/module/event/repositories/event.repository.interface';
+import {
   IMemoryRepository,
   IMemoryRepositorySymbol,
 } from '@/module/event/repositories/memory.repository.interface';
@@ -44,6 +48,7 @@ export interface DownloadMemoriesResult {
 export class DownloadMemoriesService {
   constructor(
     @Inject(IMemoryRepositorySymbol) private readonly memoryRepo: IMemoryRepository,
+    @Inject(IEventRepositorySymbol) private readonly eventRepo: IEventRepository,
     @Inject(IFileStoreServiceSymbol) private readonly fileStoreService: IFileStoreService,
     private readonly registerLogService: RegisterLogService,
   ) {}
@@ -59,6 +64,13 @@ export class DownloadMemoriesService {
 
     if (!filledArray(memories)) {
       throw new DownloadMemoriesErrors.MemoriesNotFound();
+    }
+
+    // Trial: download é bloqueado no servidor (o front já esconde os botões — defesa em profundidade).
+    const event = await this.eventRepo.findById(memories[0].eventId.toValue());
+
+    if (event?.isTrial) {
+      throw new DownloadMemoriesErrors.DownloadNotAllowedOnTrial();
     }
 
     if (memories.length === 1) {

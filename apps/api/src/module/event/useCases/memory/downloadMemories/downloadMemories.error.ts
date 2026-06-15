@@ -18,6 +18,12 @@ export namespace DownloadMemoriesErrors {
       super(`Nenhum arquivo encontrado para download`);
     }
   }
+
+  export class DownloadNotAllowedOnTrial extends GenericErrors.NotCreated {
+    constructor() {
+      super('Download não disponível em eventos trial', 'DOWNLOAD_NOT_ALLOWED_ON_TRIAL');
+    }
+  }
 }
 
 export default DownloadMemoriesErrors;

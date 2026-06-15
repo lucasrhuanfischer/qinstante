@@ -125,6 +125,9 @@ importers:
       newrelic:
         specifier: 12.18.0
         version: 12.18.0
+      nodemailer:
+        specifier: 6.9.16
+        version: 6.9.16
       passport:
         specifier: 0.7.0
         version: 0.7.0
@@ -189,6 +192,9 @@ importers:
       '@types/node':
         specifier: 22.13.0
         version: 22.13.0
+      '@types/nodemailer':
+        specifier: 6.4.17
+        version: 6.4.17
       '@types/papaparse':
         specifier: 5.3.15
         version: 5.3.15
@@ -1969,6 +1975,9 @@ packages:
 
   '@types/node@8.10.66':
     resolution: {integrity: sha512-tktOkFUA4kXx2hhhrB8bIFb5TbwzS4uOhKEmwiD+NoiL0qtP2OQ9mFldbgD4dV1djrlBYP6eBuQZiWjuHUpqFw==}
+
+  '@types/nodemailer@6.4.17':
+    resolution: {integrity: sha512-I9CCaIp6DTldEg7vyUTZi8+9Vo0hi1/T8gv3C89yk1rSAAzoKQ8H8ki/jBYJSFoH/BisgLP8tkZMlQ91CIquww==}
 
   '@types/papaparse@5.3.15':
     resolution: {integrity: sha512-JHe6vF6x/8Z85nCX4yFdDslN11d+1pr12E526X8WAfhadOeaOTx5AuIkvDKIBopfvlzpzkdMx4YyvSKCM9oqtw==}
@@ -4159,6 +4168,10 @@ packages:
 
   node-releases@2.0.19:
     resolution: {integrity: sha512-xxOWJsBKtzAq7DY0J+DTzuz58K8e7sJbdgwkbMWQe8UYB6ekmsQ45q0M/tJDsGaZmbC+l7n57UV8Hl5tHxO9uw==}
+
+  nodemailer@6.9.16:
+    resolution: {integrity: sha512-psAuZdTIRN08HKVd/E8ObdV6NO7NTBY3KsC30F7M4H1OnmLCUNaS56FpYxyb26zWLSyYF9Ozch9KYHhHegsiOQ==}
+    engines: {node: '>=6.0.0'}
 
   normalize-path@3.0.0:
     resolution: {integrity: sha512-6eZs5Ls3WtCisHWp9S2GUy8dqkpGi4BVSz3GaqiE6ezub0512ESztXUwUB6C6IKbQkY2Pnb/mD4WYojCRwcwLA==}
@@ -7985,6 +7998,10 @@ snapshots:
 
   '@types/node@8.10.66': {}
 
+  '@types/nodemailer@6.4.17':
+    dependencies:
+      '@types/node': 22.13.0
+
   '@types/papaparse@5.3.15':
     dependencies:
       '@types/node': 22.13.0
@@ -10619,6 +10636,8 @@ snapshots:
   node-int64@0.4.0: {}
 
   node-releases@2.0.19: {}
+
+  nodemailer@6.9.16: {}
 
   normalize-path@3.0.0: {}
 

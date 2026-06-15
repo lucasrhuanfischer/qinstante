@@ -18,6 +18,7 @@ import UserMapper from '@/module/user/mappers/user.mapper';
 import Mapper from '@/shared/core/domain/Mapper';
 import UniqueEntityID from '@/shared/core/domain/UniqueEntityID';
 import { EventStatusEnum } from '@/shared/types/event/event';
+import { TRIAL_MEMORY_LIMIT } from '@/shared/utils';
 
 export interface EventModelWithRelations extends EventModel {
   config?: EventConfigModelWithRelations;
@@ -42,6 +43,7 @@ class BaseEventMapper extends Mapper<Event, EventModelWithRelations, EventDTO> {
         startAt: event.startAt,
         endAt: event.endAt,
         availableUntil: event.availableUntil,
+        isTrial: event.isTrial,
         createdAt: event.createdAt,
         updatedAt: event.updatedAt,
         deletedAt: event.deletedAt,
@@ -69,6 +71,7 @@ class BaseEventMapper extends Mapper<Event, EventModelWithRelations, EventDTO> {
       startAt: event.startAt,
       endAt: event.endAt,
       availableUntil: event.availableUntil,
+      isTrial: event.isTrial,
       createdAt: event.createdAt,
       updatedAt: event.updatedAt,
       deletedAt: event.deletedAt,
@@ -88,6 +91,8 @@ class BaseEventMapper extends Mapper<Event, EventModelWithRelations, EventDTO> {
       startAt: event.startAt,
       endAt: event.endAt,
       availableUntil: event.availableUntil,
+      isTrial: event.isTrial,
+      trialMemoryLimit: event.isTrial ? TRIAL_MEMORY_LIMIT : undefined,
       totalMemories: event.totalMemories,
       createdAt: event.createdAt,
       updatedAt: event.updatedAt,

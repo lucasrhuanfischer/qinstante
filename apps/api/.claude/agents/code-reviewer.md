@@ -56,6 +56,7 @@ Você revisa mudanças nesta **API NestJS 10 (Fastify) com arquitetura Clean/DDD
 - [ ] Entity/ValueObject novos validam invariantes na factory `create()` com **`Guard`** e lançam `GenericErrors.InvalidParam` ao falhar.
 - [ ] ValueObject com construtor privado + `static create()`; estado em `props`, acesso por getters.
 - [ ] Sem dependência de framework/infra no domínio (nada de Prisma/Nest aqui).
+- [ ] **Serviço de domínio (`domain/**/services/**`) é regra pura**: NÃO injeta repositório, `IMailService`, `IFileStoreService`, `ConfigService` nem SDK externo. Lógica que orquestra infra (persistir/enviar e-mail/ler config/gateway) deve estar num **use case** (`useCases/<...>`), não no domínio. (Legados que violam: `validateEventAccess`, `addFile`, `replaceFile`, `validateUserAccess` — não replicar.)
 
 ### Repository (`repositories/`)
 

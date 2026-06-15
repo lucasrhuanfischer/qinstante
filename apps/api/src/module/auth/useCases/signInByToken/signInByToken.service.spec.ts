@@ -6,6 +6,7 @@ import SignInByTokenErrors from './signInByToken.error';
 import { SignInByTokenService } from './signInByToken.service';
 
 import { ValidateEventAccess } from '@/module/event/domain/event/services/validateEventAccess/validateEventAccess.service';
+import { IEventRepositorySymbol } from '@/module/event/repositories/event.repository.interface';
 import { IEventAccessRepositorySymbol } from '@/module/event/repositories/eventAccess.repository.interface';
 import { fakeEvent } from '@/module/event/repositories/tests/entities/fakeEvent';
 import { fakeEventAccess } from '@/module/event/repositories/tests/entities/fakeEventAccess';
@@ -33,6 +34,10 @@ describe('SignInByTokenService', () => {
         {
           provide: IEventAccessRepositorySymbol,
           useValue: eventAccessRepoMock,
+        },
+        {
+          provide: IEventRepositorySymbol,
+          useValue: eventRepoMock,
         },
         {
           provide: IJwtServiceSymbol,

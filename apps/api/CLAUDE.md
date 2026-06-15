@@ -123,7 +123,11 @@ Os módulos de ação são agregados: `<recurso>.module.ts` (ex.: `event.module.
   if (!guarded.succeeded) throw new GenericErrors.InvalidParam(guarded.message);
   ```
 - **Aggregates / coleções** (`Memories`, `EventAccesses`): agrupam entidades-filhas; têm `create()` que aceita lista opcional.
-- Serviços de domínio (regra reutilizável entre use cases) vivem em `domain/<recurso>/services/<nome>/`.
+- **Serviços de domínio** (regra de negócio pura reutilizável entre use cases) vivem em `domain/<recurso>/services/<nome>/`.
+
+> 🧱 **Regra de camadas — serviço de domínio NÃO acessa infra.** Um serviço em `domain/**/services/**` deve conter **apenas regra de negócio pura**: pode usar outras entidades/VOs/serviços de domínio, mas **não** pode injetar repositórios, `IMailService`, `IFileStoreService`, `ConfigService`, SDKs externos (Stripe/AWS) nem qualquer adaptador de infraestrutura. Qualquer lógica que **orquestre infra** (persistir, enviar e-mail, ler config, chamar gateway) pertence à **camada de aplicação** — ou seja, a um **use case** em `useCases/<...>/` (mesmo que seja um use case interno, sem controller, compartilhado por outros — ex.: `useCases/createMagicLink/`). Domínio = puro; use case = orquestra infra.
+>
+> ⚠️ Alguns serviços de domínio **legados** ainda violam essa regra (`validateEventAccess`, `addFile`, `replaceFile`, `validateUserAccess` injetam repositório/fileStore). São candidatos a migrar para a camada de aplicação; **não** os use como modelo para código novo.
 
 ### 3.4 Repositórios — interface + `Symbol` + implementação + fakes
 
