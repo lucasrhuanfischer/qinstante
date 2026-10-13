@@ -4,7 +4,14 @@ import { createWithEqualityFn } from 'zustand/traditional';
 import { subscribeWithSelector } from 'zustand/middleware';
 import { immer } from 'zustand/middleware/immer';
 import { UserDTO } from '../types/dtos';
-import { SignInRequest, SignInResponse, SignUpRequest, RefreshTokenResponse } from '@/lib/services/auth/types';
+import {
+    SignInRequest,
+    SignInResponse,
+    SignUpRequest,
+    RefreshTokenResponse,
+    PasswordlessSignUpRequest,
+    PasswordlessSignUpResponse,
+} from '@/lib/services/auth/types';
 import { UserTokenPayload } from '../types/dtos/user/auth';
 import { getTokenPayload, handleClientError } from '../utils';
 import { setCookie, getCookie, removeCookie } from '../utils/helpers/cookies';
@@ -25,6 +32,7 @@ export interface AuthState {
 interface AuthActions {
     signIn: (data: SignInRequest) => Promise<SignInResponse>;
     signUp: (data: SignUpRequest) => Promise<void>;
+    signUpPasswordless: (data: PasswordlessSignUpRequest) => Promise<PasswordlessSignUpResponse>;
     signOut: () => void;
 
     initializeAuth: () => Promise<void>;
@@ -89,6 +97,46 @@ export const useAuth = createWithEqualityFn<AuthState & AuthActions>()(
 
                     set(state => {
                         state.isSigningIn = false;
+                        state.error = errorMessage;
+                    });
+
+                    throw new Error(errorMessage);
+                }
+            },
+
+            async signUpPasswordless(data: PasswordlessSignUpRequest) {
+                set(state => {
+                    state.isSigningUp = true;
+                    state.error = null;
+                });
+
+                try {
+                    const response = await client.authService.signUpPasswordless(data);
+                    const { data: userData, meta } = response;
+                    const { tokens } = meta;
+
+                    setCookie('accessToken', tokens.accessToken, tokens.expiresIn);
+                    if (tokens.refreshToken) {
+                        setCookie('refreshToken', tokens.refreshToken, tokens.expiresIn);
+                        // Permite recuperar a sessão ao voltar do Stripe (ver initializeAuth).
+                        if (typeof window !== 'undefined') {
+                            localStorage.setItem('stripe_refresh_token', tokens.refreshToken);
+                        }
+                    }
+
+                    set(state => {
+                        state.user = userData;
+                        state.isAuthenticated = true;
+                        state.isSigningUp = false;
+                        state.error = null;
+                    });
+
+                    return response;
+                } catch (error) {
+                    const errorMessage = handleClientError(error);
+
+                    set(state => {
+                        state.isSigningUp = false;
                         state.error = errorMessage;
                     });
 

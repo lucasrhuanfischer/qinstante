@@ -11,6 +11,8 @@ export interface CreateEventRequest {
     endAt: Date;
     image?: File;
     isForTesting?: boolean;
+    /** Evento de teste (trial) criável por usuário comum: limites de memórias/acesso/download. */
+    isTrial?: boolean;
     userId?: string;
 }
 

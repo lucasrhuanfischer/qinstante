@@ -65,6 +65,15 @@ export default class EventService extends BaseService {
         return { data: data.data, meta: data.meta };
     }
 
+    /**
+     * Converte um evento trial (DRAFT) em pago: o backend cria o pagamento Stripe,
+     * move para PENDING_PAYMENT e retorna o evento com `payment.paymentUrl`.
+     */
+    async convertTrialToPaid(id: string): Promise<CreateEventResponse> {
+        const { data } = await this.client.post<CreateEventResponse>(`${this.baseUrl}/${id}/convert-to-paid`);
+        return data;
+    }
+
     async delete(id: string): Promise<void> {
         await this.client.delete<void>(`${this.baseUrl}/${id}`);
     }

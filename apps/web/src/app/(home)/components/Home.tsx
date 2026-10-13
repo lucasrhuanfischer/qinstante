@@ -1,5 +1,7 @@
 'use client';
 
+import { useState } from 'react';
+import dynamic from 'next/dynamic';
 import { LinkButton, Paragraph, Button } from '@/shared/components/ui';
 import { Box } from '@/shared/components/ui/box';
 import ThemeToggleButton from '@/shared/components/ui/themeToggleButton';
@@ -15,6 +17,9 @@ import { Collapse } from 'antd';
 import { SiGmail } from 'react-icons/si';
 import { FaInstagram } from 'react-icons/fa';
 
+// Lazy: o wizard só entra no bundle quando o usuário clica em "Criar meu evento".
+const TrialWizard = dynamic(() => import('./TrialWizard'), { ssr: false });
+
 const scrollToSection = (id: string) => {
     const el = document.getElementById(id);
     el?.scrollIntoView({ behavior: 'smooth' });
@@ -22,6 +27,16 @@ const scrollToSection = (id: string) => {
 
 export default function Home() {
     const isAuthenticated = useAuth(state => state.isAuthenticated);
+    const [wizardOpen, setWizardOpen] = useState(false);
+
+    // Visitante → abre o wizard de criação + trial; logado → vai direto criar no painel.
+    const handleCreateEvent = () => {
+        if (isAuthenticated) {
+            window.location.href = '/painel/eventos/cadastrar';
+            return;
+        }
+        setWizardOpen(true);
+    };
 
     return (
         <Box className="w-full  mx-auto">
@@ -102,9 +117,9 @@ export default function Home() {
                         </Paragraph>
                     </div>
                     <div className="flex flex-row flex-wrap gap-4 justify-center mt-2">
-                        <LinkButton type="primary" href="/cadastro" className="px-20 py-5 md:px-10">
+                        <Button type="primary" className="px-20 py-5 md:px-10" onClick={handleCreateEvent}>
                             Criar meu evento
-                        </LinkButton>
+                        </Button>
                         <Button
                             type="secondary"
                             className="px-20 py-5 md:px-10"
@@ -342,6 +357,8 @@ export default function Home() {
                     </p>
                 </div>
             </footer>
+
+            {wizardOpen && <TrialWizard open={wizardOpen} onClose={() => setWizardOpen(false)} />}
         </Box>
     );
 }

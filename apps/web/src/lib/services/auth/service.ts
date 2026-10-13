@@ -1,5 +1,13 @@
 import { UserDTO } from '@/shared/types/dtos';
-import { RefreshTokenResponse, SignInRequest, SignInResponse, SignUpRequest } from './types';
+import {
+    PasswordlessSignUpRequest,
+    PasswordlessSignUpResponse,
+    RefreshTokenResponse,
+    SignInRequest,
+    SignInResponse,
+    SignUpRequest,
+    VerifyMagicLinkResponse,
+} from './types';
 import { SignInByTokenResponse } from '../event';
 import { AxiosInstance } from 'axios';
 
@@ -16,6 +24,40 @@ export default class AuthService {
 
     async signIn(dto: SignInRequest): Promise<SignInResponse> {
         const { data } = await this.client.post<SignInResponse>(`${this.baseUrl}/sign-in`, dto);
+
+        this.client.defaults.headers.common = {
+            Authorization: `Bearer ${data.meta.tokens.accessToken}`,
+            'refresh-token': `${data.meta.tokens.refreshToken}`,
+        };
+
+        return data;
+    }
+
+    /** Cadastro passwordless (só e-mail). Já devolve sessão; o backend envia o magic link por e-mail. */
+    async signUpPasswordless(dto: PasswordlessSignUpRequest): Promise<PasswordlessSignUpResponse> {
+        const { data } = await this.client.post<PasswordlessSignUpResponse>(
+            `${this.baseUrl}/sign-up-passwordless`,
+            dto,
+        );
+
+        this.client.defaults.headers.common = {
+            Authorization: `Bearer ${data.meta.tokens.accessToken}`,
+            'refresh-token': `${data.meta.tokens.refreshToken}`,
+        };
+
+        return data;
+    }
+
+    /** Solicita o reenvio de um magic link de acesso por e-mail (re-entrada). */
+    async requestMagicLink(email: string): Promise<void> {
+        await this.client.post(`${this.baseUrl}/magic-link`, { email });
+    }
+
+    /** Troca o token do magic link por uma sessão de usuário. */
+    async verifyMagicLink(token: string): Promise<VerifyMagicLinkResponse> {
+        const { data } = await this.client.post<VerifyMagicLinkResponse>(`${this.baseUrl}/magic-link/verify`, {
+            token,
+        });
 
         this.client.defaults.headers.common = {
             Authorization: `Bearer ${data.meta.tokens.accessToken}`,

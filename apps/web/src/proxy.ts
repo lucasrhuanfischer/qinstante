@@ -11,6 +11,8 @@ interface PublicRoute {
 export const publicRoutes: PublicRoute[] = [
     { path: '/', whenAuthenticated: 'next' },
     { path: '/entrar', whenAuthenticated: 'redirect' },
+    // Magic link de re-entrada: precisa ser público para a página validar o token na URL.
+    { path: '/entrar/magic', whenAuthenticated: 'next' },
     { path: '/cadastro', whenAuthenticated: 'redirect' },
     { path: '/evento', whenAuthenticated: 'next', isPrefix: true },
 ];

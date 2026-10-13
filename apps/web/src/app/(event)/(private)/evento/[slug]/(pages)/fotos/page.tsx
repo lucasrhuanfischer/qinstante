@@ -12,6 +12,7 @@ import { PhotoGrid } from '@/app/(painel)/(private)/painel/(pages)/eventos/(page
 import { MemoryModal } from '@/app/(painel)/(private)/painel/(pages)/eventos/(pages)/[id]/detalhes/(components)/MemoryModal';
 import { PhotoSkeleton } from '@/shared/components/common/PhotoSkeleton';
 import { ProgressiveImage } from '@/shared/components/common/ProgressiveImage';
+import { TrialLimitsNotice } from '@/shared/components/common/TrialLimitsNotice';
 
 export default function PhotosPage() {
     const { event } = useEvent();
@@ -102,6 +103,15 @@ export default function PhotosPage() {
                     </div>
                 </div>
 
+                {event?.isTrial && (
+                    <div className="mt-3 rounded-lg border border-soft-gold/30 bg-soft-gold/5 px-3 py-2">
+                        <p className="text-xs font-semibold text-matte-black dark:text-snow-white">
+                            Evento de demonstração
+                        </p>
+                        <TrialLimitsNotice compact className="mt-1" />
+                    </div>
+                )}
+
                 {isLoadingMemory ? (
                     <div className="grid grid-cols-3 gap-2 lg:grid-cols-4 xl:grid-cols-5 mt-2">
                         {Array.from({ length: limitByResolution }).map((_, index) => (
@@ -126,7 +136,7 @@ export default function PhotosPage() {
                     allPhotos={allPhotos}
                     onNavigate={handleNavigateModal}
                     onClose={handleCloseModal}
-                    showDownloadButton
+                    showDownloadButton={!event?.isTrial}
                 />
             )}
         </>
