@@ -25,6 +25,7 @@ import { FakeUserRepository } from '@/module/user/repositories/tests/repositorie
 import { IUserRepositorySymbol } from '@/module/user/repositories/user.repository.interface';
 import GenericErrors from '@/shared/core/logic/genericErrors';
 import { FakeFileStoreService } from '@/shared/test/services';
+import { EventStatusEnum } from '@/shared/types/event/event';
 
 const makePayload = (overrides?: Partial<CreateEventDTO>): CreateEventDTO => {
   return {
@@ -159,6 +160,26 @@ describe('CreateEventService', () => {
     const payload = makePayload({ startAt: new Date(), endAt: addDays(new Date(), 8) });
 
     await expect(service.execute(payload)).rejects.toThrow(CreateEventErrors.InvalidEventDaysRange);
+
+    expect(eventRepoMock.save).not.toHaveBeenCalled();
+  });
+
+  it('should create a trial event in DRAFT status (no payment)', async () => {
+    const payload = makePayload({ isTrial: true });
+
+    eventRepoMock.save.mockImplementationOnce(async (event) => event);
+
+    const result = await service.execute(payload);
+
+    expect(result.isTrial).toBe(true);
+    expect(result.status.value).toBe(EventStatusEnum.DRAFT);
+    expect(result.paymentId).toBeUndefined();
+  });
+
+  it('should throw TrialMaxDurationExceeded when a trial exceeds the max duration', async () => {
+    const payload = makePayload({ isTrial: true, startAt: new Date(), endAt: addDays(new Date(), 8) });
+
+    await expect(service.execute(payload)).rejects.toThrow(CreateEventErrors.TrialMaxDurationExceeded);
 
     expect(eventRepoMock.save).not.toHaveBeenCalled();
   });

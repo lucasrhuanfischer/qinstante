@@ -40,9 +40,7 @@ export class CreateEventService {
   async execute(dto: CreateEventDTO) {
     const { slug, userId } = await this.validatePayload(dto);
 
-    const status = EventStatus.create(
-      dto?.isForTesting || dto?.isTrial ? EventStatusEnum.PUBLISHED : EventStatusEnum.PENDING_PAYMENT,
-    );
+    const status = EventStatus.create(this.resolveInitialStatus(dto));
 
     const event = Event.create({
       ...dto,
@@ -88,6 +86,22 @@ export class CreateEventService {
     return this.eventRepo.save(event);
   }
 
+  /**
+   * Trial nasce em DRAFT (usável dentro dos limites, sem cobrança; publica via convert-to-paid).
+   * isForTesting (admin) publica direto; os demais vão para pagamento.
+   */
+  private resolveInitialStatus(dto: CreateEventDTO): EventStatusEnum {
+    if (dto?.isForTesting) {
+      return EventStatusEnum.PUBLISHED;
+    }
+
+    if (dto?.isTrial) {
+      return EventStatusEnum.DRAFT;
+    }
+
+    return EventStatusEnum.PENDING_PAYMENT;
+  }
+
   private async validatePayload(dto: CreateEventDTO) {
     const { slug, endAt, startAt, isAdmin, userId } = dto;
 
@@ -99,10 +113,15 @@ export class CreateEventService {
       }
     }
 
+    const daysRange = differenceInDays(new Date(endAt), new Date(startAt));
+
+    // Trial tem duração máxima de 7 dias (vale inclusive para admin).
+    if (dto.isTrial && daysRange > MAX_EVENT_DAYS_RANGE) {
+      throw new CreateEventErrors.TrialMaxDurationExceeded(MAX_EVENT_DAYS_RANGE);
+    }
+
     if (!isAdmin) {
       dto.isForTesting = false;
-
-      const daysRange = differenceInDays(new Date(endAt), new Date(startAt));
 
       if (daysRange > MAX_EVENT_DAYS_RANGE) {
         throw new CreateEventErrors.InvalidEventDaysRange(MAX_EVENT_DAYS_RANGE);

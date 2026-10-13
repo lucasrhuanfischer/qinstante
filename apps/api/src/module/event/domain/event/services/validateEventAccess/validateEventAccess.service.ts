@@ -41,7 +41,13 @@ export class ValidateEventAccess {
       return null;
     }
 
-    if (![EventStatusEnum.IN_PROGRESS, EventStatusEnum.PUBLISHED].includes(event.status.value)) {
+    // Evento trial é usável já em DRAFT (QR/links de convidado funcionam durante o teste).
+    const isUsableTrialDraft = event.isTrial && event.status.value === EventStatusEnum.DRAFT;
+
+    if (
+      ![EventStatusEnum.IN_PROGRESS, EventStatusEnum.PUBLISHED].includes(event.status.value) &&
+      !isUsableTrialDraft
+    ) {
       return null;
     }
 
