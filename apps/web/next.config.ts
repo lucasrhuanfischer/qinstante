@@ -1,4 +1,9 @@
+import path from 'node:path';
+
 import type { NextConfig } from 'next';
+
+// Raiz do monorepo (pnpm workspaces): o Turbopack/output tracing precisam enxergar o node_modules da raiz.
+const monorepoRoot = path.join(__dirname, '../..');
 
 const nextConfig: NextConfig = {
     /* config options here */
@@ -28,10 +33,11 @@ const nextConfig: NextConfig = {
         ];
     },
 
+    outputFileTracingRoot: monorepoRoot,
+
     // Configuração do Turbopack (Next.js 16 usa Turbopack por padrão)
-    // Resolver aviso sobre workspace root
     turbopack: {
-        root: process.cwd(),
+        root: monorepoRoot,
         rules: {
             '*.svg': {
                 loaders: ['@svgr/webpack'],

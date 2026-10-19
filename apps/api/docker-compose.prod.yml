@@ -1,9 +1,18 @@
+# Compose de PRODUÇÃO da API (VPS Hostinger).
+# Usado pelo workflow .github/workflows/deploy-api.yml via hostinger/deploy-on-vps.
+# As variáveis vêm do secret API_ENV_FILE (ou do painel da Hostinger).
 services:
   api:
-    image: guilhermebittelbrunn/event-mvp:latest
+    image: ${API_IMAGE:-guilhermebittelbrunn/event-mvp}:${API_IMAGE_TAG:-latest}
     ports:
-      - "80:80"
+      - '80:80'
     restart: unless-stopped
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://localhost:'+(process.env.PORT||80)+'/health-check').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
     environment:
       - NODE_ENV=${NODE_ENV}
       - PORT=${PORT}
@@ -24,6 +33,13 @@ services:
       - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET}
       - JWT_EVENT_SECRET=${JWT_EVENT_SECRET}
       - CRYPTO_KEY=${CRYPTO_KEY}
+      - FRONTEND_URL=${FRONTEND_URL}
+      - SMTP_HOST=${SMTP_HOST}
+      - SMTP_PORT=${SMTP_PORT}
+      - SMTP_SECURE=${SMTP_SECURE}
+      - SMTP_USER=${SMTP_USER}
+      - SMTP_PASS=${SMTP_PASS}
+      - MAIL_FROM=${MAIL_FROM}
       - SUCCESS_EVENT_PAYMENT_URL=${SUCCESS_EVENT_PAYMENT_URL}
       - STRIPE_SECRET_KEY=${STRIPE_SECRET_KEY}
       - STRIPE_WEBHOOK_SECRET=${STRIPE_WEBHOOK_SECRET}
