@@ -1,0 +1,72 @@
+model EventModel {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  fileId         String?  @unique @map("file_id") @db.Uuid
+  paymentId      String?  @unique @map("payment_id") @db.Uuid
+  name           String
+  slug           String
+  status         String   @default("draft")
+  description    String?
+  startAt        DateTime @map("start_at")
+  endAt          DateTime @map("end_at")
+  availableUntil DateTime @map("available_until")
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz()
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz()
+
+  config EventConfigModel?
+
+  user    UserModel     @relation(fields: [userId], references: [id])
+  file    FileModel?    @relation(fields: [fileId], references: [id])
+  payment PaymentModel? @relation(fields: [paymentId], references: [id])
+
+  accesses EventAccessModel[]
+  memories MemoryModel[]
+
+  @@unique([slug], map: "event_slug_unique_active")
+  @@index([userId])
+  @@index([slug])
+  @@index([createdAt])
+  @@map("event")
+}
+
+model EventConfigModel {
+  id                 String @id @default(uuid()) @db.Uuid
+  eventId            String @unique @map("event_id") @db.Uuid
+  primaryColor       String @default("#000000") @map("primary_color")
+  primaryContrast    String @default("#000000") @map("primary_contrast")
+  secondaryColor     String @default("#000000") @map("secondary_color")
+  secondaryContrast  String @default("#000000") @map("secondary_contrast")
+  backgroundColor    String @default("#000000") @map("background_color")
+  backgroundContrast String @default("#000000") @map("background_contrast")
+  textColorPrimary   String @default("#000000") @map("text_color_primary")
+  textColorSecondary String @default("#000000") @map("text_color_secondary")
+  welcomeMessage     String @default("Bem-vindo ao nosso evento!") @map("welcome_message")
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz()
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz()
+
+  event EventModel @relation(fields: [eventId], references: [id])
+
+  @@index([eventId, deletedAt])
+  @@map("event_config")
+}
+
+model EventAccessModel {
+  id      String @id @default(uuid()) @db.Uuid
+  eventId String @map("event_id") @db.Uuid
+  url     String @unique
+  type    String @default("guest")
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz()
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz()
+
+  event EventModel @relation(fields: [eventId], references: [id])
+
+  @@index([eventId])
+  @@index([eventId, type])
+  @@map("event_access")
+}
