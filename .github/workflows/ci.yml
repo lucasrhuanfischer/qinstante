@@ -1,0 +1,137 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  TURBO_TELEMETRY_DISABLED: 1
+
+jobs:
+  changes:
+    name: Detectar mudanças
+    runs-on: ubuntu-latest
+    outputs:
+      api: ${{ steps.filter.outputs.api == 'true' || github.event_name == 'workflow_dispatch' }}
+      web: ${{ steps.filter.outputs.web == 'true' || github.event_name == 'workflow_dispatch' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            shared: &shared
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - 'turbo.json'
+              - '.nvmrc'
+              - 'packages/**'
+              - '.github/actions/**'
+              - '.github/workflows/ci.yml'
+            api:
+              - *shared
+              - 'apps/api/**'
+              - '.github/workflows/deploy-api.yml'
+            web:
+              - *shared
+              - 'apps/web/**'
+
+  api:
+    name: API · lint, typecheck, unit, build
+    needs: changes
+    if: needs.changes.outputs.api == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+        with:
+          filter: '@qinstante/api...'
+      - run: pnpm turbo run lint typecheck test build --filter=@qinstante/api
+
+  api-e2e:
+    name: API · e2e (Postgres)
+    needs: changes
+    if: needs.changes.outputs.api == 'true'
+    runs-on: ubuntu-latest
+    env:
+      POSTGRES_HOST: localhost
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: event_test
+      POSTGRES_URL: postgresql://postgres:postgres@localhost:5432/event_test
+      JWT_SECRET: ci-secret
+      JWT_REFRESH_SECRET: ci-secret
+      JWT_EVENT_SECRET: ci-secret
+      CRYPTO_KEY: ci-secret
+      AWS_S3_KEY: ci
+      AWS_S3_SECRET: ci
+      AWS_S3_REGION: us-east-2
+      AWS_S3_ASSETS_BUCKET: ci-bucket
+      AWS_SQS_PREFIX: ci
+      AWS_SQS_REGION: us-east-2
+      AWS_SQS_ACCESS_KEY_ID: ci
+      AWS_SQS_SECRET_ACCESS_KEY: ci
+      FRONTEND_URL: http://localhost:3000
+    services:
+      postgres:
+        image: postgres:16
+        ports: ['5432:5432']
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: event_test
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+        with:
+          filter: '@qinstante/api...'
+      - name: Migrations (garante que aplicam do zero)
+        run: pnpm --filter @qinstante/api migration:deploy
+      - run: pnpm turbo run test:e2e --filter=@qinstante/api
+
+  web:
+    name: Web · lint, typecheck, build
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    env:
+      NEXT_PUBLIC_API_URL: http://localhost:4000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+        with:
+          filter: '@qinstante/web...'
+      - run: pnpm turbo run lint typecheck --filter=@qinstante/web
+      - run: pnpm turbo run build --filter=@qinstante/web
+
+  # Check único para usar como "required" na proteção da main.
+  ci-ok:
+    name: CI ok
+    if: always()
+    needs: [changes, api, api-e2e, web]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Falha se algum job falhou/cancelou
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
+      - run: echo "ok"
+
+  deploy-api:
+    name: Deploy API
+    needs: [changes, api, api-e2e]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.api == 'true'
+    uses: ./.github/workflows/deploy-api.yml
+    secrets: inherit

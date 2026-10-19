@@ -1,0 +1,95 @@
+name: Deploy API (Hostinger)
+
+# Chamado automaticamente pelo CI após push na main com mudanças em apps/api.
+# Também pode ser disparado manualmente (Actions → Deploy API → Run workflow).
+on:
+  workflow_call:
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-api-production
+  cancel-in-progress: false
+
+jobs:
+  build-push:
+    name: Build & push da imagem
+    runs-on: ubuntu-latest
+    environment: production
+    outputs:
+      tag: ${{ steps.vars.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: vars
+        run: echo "tag=sha-$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          push: true
+          platforms: linux/amd64
+          tags: |
+            ${{ vars.API_IMAGE || 'guilhermebittelbrunn/event-mvp' }}:latest
+            ${{ vars.API_IMAGE || 'guilhermebittelbrunn/event-mvp' }}:${{ steps.vars.outputs.tag }}
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,scope=api,mode=max
+
+  deploy:
+    name: Deploy no VPS
+    needs: build-push
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ vars.API_URL }}
+    env:
+      HAS_ENV_FILE: ${{ secrets.API_ENV_FILE != '' }}
+    steps:
+      - name: Validar configuração
+        run: |
+          missing=0
+          [ -n "${{ vars.HOSTINGER_VM_ID }}" ] || { echo "::error::Defina a variable HOSTINGER_VM_ID no environment production"; missing=1; }
+          # Sem project-name a action usa o nome do repositório e criaria um NOVO projeto no VPS (conflito na porta 80).
+          [ -n "${{ vars.HOSTINGER_PROJECT_NAME }}" ] || { echo "::error::Defina a variable HOSTINGER_PROJECT_NAME com o nome do projeto Docker que já existe no VPS"; missing=1; }
+          exit $missing
+
+      - uses: actions/checkout@v4
+
+      # Variáveis de ambiente da API versionadas no secret API_ENV_FILE (KEY=valor por linha).
+      - name: Deploy (env do secret API_ENV_FILE)
+        if: env.HAS_ENV_FILE == 'true'
+        uses: hostinger/deploy-on-vps@v2
+        with:
+          api-key: ${{ secrets.HOSTINGER_API_KEY }}
+          virtual-machine: ${{ vars.HOSTINGER_VM_ID }}
+          project-name: ${{ vars.HOSTINGER_PROJECT_NAME }}
+          docker-compose-path: apps/api/docker-compose.prod.yml
+          environment-variables: |
+            ${{ secrets.API_ENV_FILE }}
+            API_IMAGE=${{ vars.API_IMAGE || 'guilhermebittelbrunn/event-mvp' }}
+            API_IMAGE_TAG=${{ needs.build-push.outputs.tag }}
+
+      # Fallback: variáveis mantidas no painel da Hostinger (comportamento do repo antigo).
+      - name: Deploy (env gerenciado no painel Hostinger)
+        if: env.HAS_ENV_FILE != 'true'
+        uses: hostinger/deploy-on-vps@v2
+        with:
+          api-key: ${{ secrets.HOSTINGER_API_KEY }}
+          virtual-machine: ${{ vars.HOSTINGER_VM_ID }}
+          project-name: ${{ vars.HOSTINGER_PROJECT_NAME }}
+          docker-compose-path: apps/api/docker-compose.prod.yml
+
+      - name: Smoke test (/health-check)
+        if: vars.API_URL != ''
+        run: |
+          for i in $(seq 1 20); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "${{ vars.API_URL }}/health-check" || true)
+            echo "tentativa $i → HTTP $code"
+            [ "$code" = "200" ] && exit 0
+            sleep 15
+          done
+          echo "::error::API não respondeu 200 em /health-check após o deploy"
+          exit 1

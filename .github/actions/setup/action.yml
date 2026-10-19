@@ -1,0 +1,22 @@
+name: Setup monorepo
+description: Node (.nvmrc) + pnpm (packageManager da raiz) + install com cache
+inputs:
+  filter:
+    description: Filtro do pnpm install (ex. "@qinstante/api..."). Vazio = workspace inteiro.
+    required: false
+    default: ''
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@v4
+    - uses: actions/setup-node@v4
+      with:
+        node-version-file: .nvmrc
+        cache: pnpm
+    - shell: bash
+      run: |
+        if [ -n "${{ inputs.filter }}" ]; then
+          pnpm install --frozen-lockfile --filter "${{ inputs.filter }}"
+        else
+          pnpm install --frozen-lockfile
+        fi
