@@ -96,4 +96,14 @@ describe('ValidateEventAccessService', () => {
     expect(eventRepoMock.findCompleteById).toHaveBeenCalledWith(event.id.toValue());
     expect(result).toBeNull();
   });
+
+  it('should allow a trial event still in DRAFT (guest links work during the trial)', async () => {
+    const event = fakeEvent({ status: EventStatusEnum.DRAFT, isTrial: true });
+
+    eventRepoMock.findCompleteById.mockResolvedValueOnce(event);
+
+    const result = await service.execute(event.id.toValue());
+
+    expect(result).toBe(event);
+  });
 });

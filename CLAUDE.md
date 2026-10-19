@@ -6,11 +6,11 @@ Este repositório é um **monorepo pnpm workspaces + Turborepo** com duas apps q
 
 | Caminho     | Pacote           | Stack                                             | Guia detalhado                           |
 | ----------- | ---------------- | ------------------------------------------------- | ---------------------------------------- |
-| `apps/api`  | `@qinstante/api` | NestJS 10 + Fastify + Prisma 6 + Postgres, DDD    | `apps/api/README.md` |
-| `apps/web`  | `@qinstante/web` | Next.js 16 + React 19 + Tailwind 4 + antd + RQ    | `apps/web/README.md` |
+| `apps/api`  | `@qinstante/api` | NestJS 10 + Fastify + Prisma 6 + Postgres, DDD    | [`apps/api/CLAUDE.md`](apps/api/CLAUDE.md) |
+| `apps/web`  | `@qinstante/web` | Next.js 16 + React 19 + Tailwind 4 + antd + RQ    | [`apps/web/CLAUDE.md`](apps/web/CLAUDE.md) |
 | `packages/` | —                | (reservado para pacotes compartilhados, ex. contratos/DTOs) | —                              |
 
-> **Antes de editar uma app, leia o README dela.** As convenções são diferentes (API: ESLint 8, 2 espaços, class-validator, Jest; Web: ESLint 9, 4 espaços, Yup, sem testes).
+> **Antes de editar uma app, leia o `CLAUDE.md` dela.** As convenções são diferentes (API: ESLint 8, 2 espaços, class-validator, Jest; Web: ESLint 9, 4 espaços, Yup, sem testes).
 
 ## Comandos (na raiz)
 
@@ -33,7 +33,7 @@ pnpm --filter @qinstante/api <script>    # script de uma app específica
 
 - A Web chama a API via proxy `apps/web/src/app/api/v1/[...path]` → `:4000/v1`. Services em `apps/web/src/lib/services/*`, tipos em `apps/web/src/shared/types/dtos/*`.
 - DTOs/controllers da API em `apps/api/src/module/**/useCases/**`.
-- **Mudou rota, payload, resposta ou `error.code` na API? Atualize os services/tipos da Web no mesmo commit/PR.**
+- **Mudou rota, payload, resposta ou `error.code` na API? Atualize os services/tipos da Web no mesmo commit/PR.** Ao implementar uma feature ponta a ponta: skill `new-use-case` (API) → skill `new-crud` (Web).
 - Shapes de envelope: `{ data, meta }`; erros com `error.code` estável (traduzido no front).
 
 ## Fluxo de trabalho
@@ -41,6 +41,7 @@ pnpm --filter @qinstante/api <script>    # script de uma app específica
 - Branches a partir da `main`; PR obrigatório; o check **`CI ok`** precisa passar.
 - Conventional Commits com escopo: `feat(api): ...`, `fix(web): ...`, `ci: ...`, `chore(repo): ...` (commitlint no hook `commit-msg`; lint-staged por app no `pre-commit`).
 - Migrations Prisma rodam **automaticamente no deploy** (`prisma migrate deploy` no start do container). Revise migrations com cuidado no PR; nunca edite uma migration já aplicada.
+- Revisão: agentes `api-code-reviewer` e `web-code-reviewer` (em `.claude/agents`).
 
 ## CI/CD
 

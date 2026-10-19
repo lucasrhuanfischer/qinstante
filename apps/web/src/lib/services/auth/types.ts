@@ -26,3 +26,22 @@ export interface SignInResponse {
 }
 
 export type RefreshTokenResponse = SignInResponse;
+
+/** Cadastro sem senha: só e-mail. Backend cria a conta, devolve sessão e envia magic link. */
+export interface PasswordlessSignUpRequest {
+    email: string;
+}
+
+export type PasswordlessSignUpResponse = SignInResponse;
+
+/** Troca o token do magic link por uma sessão. */
+export interface VerifyMagicLinkRequest {
+    token: string;
+}
+
+export type VerifyMagicLinkResponse = SignInResponse;
+
+/** Solicita o reenvio de um magic link de acesso (re-entrada / e-mail já cadastrado). */
+export interface RequestMagicLinkRequest {
+    email: string;
+}

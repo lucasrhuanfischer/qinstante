@@ -19,6 +19,7 @@ export class MemoryRepository
   implements IMemoryRepository
 {
   mapper = MemoryMapper;
+  usesSoftDelete = true;
 
   constructor(prisma: PrismaService, als: Als) {
     super('memoryModel', prisma, als);
@@ -78,5 +79,9 @@ export class MemoryRepository
     });
 
     return memories.map(this.mapper.toDomain);
+  }
+
+  async countByEventId(eventId: GenericId): Promise<number> {
+    return this.manager().count({ where: { eventId: UniqueEntityID.raw(eventId) } });
   }
 }

@@ -5,9 +5,19 @@ services:
     image: postgres:latest
     restart: unless-stopped
     ports:
-      - "5438:5432"
+      - '5438:5432'
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
     volumes:
       - ${POSTGRES_VOLUME_PATH}:/var/lib/postgresql3/data
+
+  # SMTP local para dev: captura todos os e-mails (magic link) e mostra numa inbox web.
+  # SMTP em localhost:1025 (sem auth) · UI em http://localhost:8025
+  mailpit:
+    container_name: events_mvp-mailpit
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - '1025:1025'
+      - '8025:8025'

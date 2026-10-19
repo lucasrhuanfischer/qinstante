@@ -15,6 +15,8 @@ interface ActionBarProps {
     onStartSlideshow?: () => void;
     single?: boolean;
     hidden?: boolean;
+    /** Download indisponível em eventos trial — esconde o botão quando false. */
+    canDownload?: boolean;
 }
 
 function ButtonAction({
@@ -53,6 +55,7 @@ export const ActionBar = (props: ActionBarProps) => {
         onStartSlideshow,
         single,
         hidden,
+        canDownload = true,
     } = props;
 
     const { downloadMemoryMutation, changeBulkMemoryVisibilityMutation } = useMemoryCrud();
@@ -69,9 +72,11 @@ export const ActionBar = (props: ActionBarProps) => {
                         <TrashBinIcon className="text-soft-gold dark:text-soft-gold-dark scale-150" />
                     </ButtonAction>
 
-                    <ButtonAction onClick={onDownload} disabled={disabled}>
-                        <DownloadIcon className="text-soft-gold dark:text-soft-gold-dark scale-150" />
-                    </ButtonAction>
+                    {canDownload && (
+                        <ButtonAction onClick={onDownload} disabled={disabled}>
+                            <DownloadIcon className="text-soft-gold dark:text-soft-gold-dark scale-150" />
+                        </ButtonAction>
+                    )}
 
                     <ButtonAction
                         onClick={() => onChangeVisibility(false)}

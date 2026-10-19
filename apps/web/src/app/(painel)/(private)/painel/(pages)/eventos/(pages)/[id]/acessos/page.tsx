@@ -10,6 +10,7 @@ import Image from 'next/image';
 import { useAlert } from '@/shared/hooks';
 
 import { useEventPage } from '../../../(store)/useEventPage';
+import { TrialBanner } from '@/shared/components/common/TrialBanner';
 
 const HelperSection = () => (
     <Box className="p-2">
@@ -39,6 +40,12 @@ export default function EventAccessesPage() {
     const { currentDomain } = useClientRouter();
     const { redirect } = useRedirect();
     const { successAlert } = useAlert();
+
+    const isTrial = !!event?.isTrial;
+
+    const handlePublishTrial = () => {
+        window.location.href = `/painel/eventos/${event?.id}/confirmar-pagamento`;
+    };
 
     const qrCodeUrl = event?.guestAccess?.url
         ? `${currentDomain}/evento${event.guestAccess.url}`
@@ -85,6 +92,8 @@ export default function EventAccessesPage() {
             >
                 {event && (
                     <div className="space-y-6">
+                        {isTrial && <TrialBanner onPublish={handlePublishTrial} />}
+
                         <Box className="p-6 bg-white dark:bg-matte-black rounded-lg">
                             <div className="flex flex-col md:flex-row gap-6 items-center ">
                                 <div className="flex-1 flex flex-col justify-center items-center gap-2 min-w-0">

@@ -19,6 +19,12 @@ export namespace CreateEventErrors {
       super(`O evento deve ter no máximo ${daysRange} dias de duração`);
     }
   }
+
+  export class TrialMaxDurationExceeded extends GenericErrors.InvalidParam {
+    constructor(maxDays: number) {
+      super(`O evento trial deve ter no máximo ${maxDays} dias de duração`, 'TRIAL_MAX_DURATION_EXCEEDED');
+    }
+  }
 }
 
 export default CreateEventErrors;

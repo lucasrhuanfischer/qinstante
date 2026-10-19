@@ -2,10 +2,12 @@ import { faker } from '@faker-js/faker';
 import { File } from '@nest-lab/fastify-multer';
 import { Test, TestingModule } from '@nestjs/testing';
 
+import CreateMemoryErrors from './createMemory.error';
 import { CreateMemoryService } from './createMemory.service';
 import { CreateMemoryDTO } from './dto/createMemory.dto';
 
 import { IMemoryRepositorySymbol } from '@/module/event/repositories/memory.repository.interface';
+import { fakeEvent } from '@/module/event/repositories/tests/entities/fakeEvent';
 import { fakeMemory } from '@/module/event/repositories/tests/entities/fakeMemory';
 import { FakeMemoryRepository } from '@/module/event/repositories/tests/repositories/fakeMemory.repository';
 import { AddFileService } from '@/module/shared/domain/file/services/addFile/addFile.service';
@@ -14,6 +16,7 @@ import { fakeFile } from '@/module/shared/repositories/tests/entities/fakeFile';
 import { FakeFileRepository } from '@/module/shared/repositories/tests/repositories/fakeFile.repository';
 import GenericErrors from '@/shared/core/logic/genericErrors';
 import { FakeFileStoreService } from '@/shared/test/services';
+import { TRIAL_MEMORY_LIMIT } from '@/shared/utils';
 
 const makePayload = (overrides?: Partial<CreateMemoryDTO>): CreateMemoryDTO => {
   return {
@@ -112,6 +115,17 @@ describe('CreateMemoryService', () => {
     const payload = makePayload({ eventId: 'invalid' });
 
     await expect(service.execute(payload)).rejects.toThrow(GenericErrors.InvalidParam);
+
+    expect(memoryRepoMock.create).not.toHaveBeenCalled();
+  });
+
+  it('should throw TrialMemoryLimitReached when a trial event hit the memory cap', async () => {
+    const event = fakeEvent({ isTrial: true });
+    const payload = makePayload({ event });
+
+    memoryRepoMock.countByEventId.mockResolvedValueOnce(TRIAL_MEMORY_LIMIT);
+
+    await expect(service.execute(payload)).rejects.toThrow(CreateMemoryErrors.TrialMemoryLimitReached);
 
     expect(memoryRepoMock.create).not.toHaveBeenCalled();
   });

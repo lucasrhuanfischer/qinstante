@@ -14,7 +14,7 @@ docs/                      documentação de contratos e decisões
 
 ## Começando
 
-Pré-requisitos: Node 22.13.0 (`nvm use`), pnpm 10.15.1 (`npm i -g pnpm@10.15.1` — o Corepack do Node 22.13 falha na verificação de assinatura), Docker.
+Pré-requisitos: Node 22.13.0 (`nvm use`), pnpm 10.15.1 (`corepack enable`), Docker.
 
 ```bash
 pnpm install
@@ -36,7 +36,7 @@ pnpm dev          # API :4000 (Swagger /docs) + Web :3000
 | `pnpm build`     | Build de todas as apps                                 |
 | `pnpm check`     | Tudo que o CI roda                                     |
 
-Visão geral para humanos e IA: [`CLAUDE.md`](CLAUDE.md).
+Convenções de cada app: [`apps/api/CLAUDE.md`](apps/api/CLAUDE.md) e [`apps/web/CLAUDE.md`](apps/web/CLAUDE.md). Visão geral para humanos e IA: [`CLAUDE.md`](CLAUDE.md).
 
 ## CI/CD
 

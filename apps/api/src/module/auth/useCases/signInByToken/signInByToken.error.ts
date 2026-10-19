@@ -6,6 +6,12 @@ export namespace SignInByTokenErrors {
       super('Token de acesso inválido ou expirado');
     }
   }
+
+  export class TrialAccessExpired extends GenericErrors.NotAuthorized {
+    constructor() {
+      super('O período de acesso do evento trial expirou', 'TRIAL_ACCESS_EXPIRED');
+    }
+  }
 }
 
 export default SignInByTokenErrors;

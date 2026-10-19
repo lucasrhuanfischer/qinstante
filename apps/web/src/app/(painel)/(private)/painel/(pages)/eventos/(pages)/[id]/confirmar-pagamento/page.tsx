@@ -14,17 +14,35 @@ import useFindPendingPaymentEvent from './(hooks)/useFindPendingPaymentEvent';
 import ResponsiveImage from '@/shared/components/ui/responsiveImage';
 import { FaExternalLinkAlt } from 'react-icons/fa';
 import { useEventPage } from '../../../(store)/useEventPage';
+import { useMutation } from '@tanstack/react-query';
+import { useApi } from '@/shared/hooks';
+import { handleClientError } from '@/shared/utils';
 
 export default function ConfirmPaymentPage() {
     const { id } = useParams() as { id: string };
     const router = useRouter();
     const { errorAlert } = useAlert();
+    const { client } = useApi();
 
     const { event: defaultEvent } = useEventPage();
     const { data: pendingEvent, isLoading } = useFindPendingPaymentEvent(id);
 
     const event = (pendingEvent || defaultEvent) as EventDTO;
     const isPendingPayment = event?.status === EventStatusEnum.PENDING_PAYMENT;
+    // Trial ainda em DRAFT: precisa criar o pagamento (convert) antes de ir ao Stripe.
+    const isTrialToConvert = !!event?.isTrial && event?.status === EventStatusEnum.DRAFT;
+    const hasPrice = (event?.payment?.amount ?? 0) > 0;
+
+    // Converte o trial em pago e redireciona para o checkout do Stripe.
+    const convertTrialMutation = useMutation({
+        mutationFn: () => client.eventService.convertTrialToPaid(id),
+        onSuccess: ({ data }) => {
+            if (data?.payment?.paymentUrl) {
+                window.location.href = data.payment.paymentUrl;
+            }
+        },
+        onError: error => errorAlert(handleClientError(error)),
+    });
 
     const handlePay = async () => {
         if (!id) {
@@ -120,12 +138,23 @@ export default function ConfirmPaymentPage() {
                         </Box>
 
                         <div className="border-t border-gray-200 dark:border-gray-700">
-                            <Title className="text-md font-semibold text-gray-700 dark:text-gray-300">
-                                Valor do Pagamento
-                            </Title>
-                            <Paragraph className="text-xl font-bold text-soft-gold dark:text-soft-gold-dark ">
-                                {formatPrice((event.payment?.amount ?? 0) / 100)}
-                            </Paragraph>
+                            {hasPrice && (
+                                <>
+                                    <Title className="text-md font-semibold text-gray-700 dark:text-gray-300">
+                                        Valor do Pagamento
+                                    </Title>
+                                    <Paragraph className="text-xl font-bold text-soft-gold dark:text-soft-gold-dark ">
+                                        {formatPrice((event.payment?.amount ?? 0) / 100)}
+                                    </Paragraph>
+                                </>
+                            )}
+
+                            {isTrialToConvert && (
+                                <Paragraph className="text-sm text-gray-600 dark:text-gray-400">
+                                    Ao publicar, seu evento de teste vira um evento completo: sem limite de
+                                    fotos, com download liberado e acesso conforme o seu plano.
+                                </Paragraph>
+                            )}
 
                             {isPendingPayment && (
                                 <div className=" border-gray-200 dark:border-gray-700 pt-2">
@@ -141,23 +170,37 @@ export default function ConfirmPaymentPage() {
                     </Box>
 
                     <Box className="flex flex-col  pt-4 border-t border-gray-200 dark:border-gray-700 items-center">
-                        <Button
-                            type="primary"
-                            size="large"
-                            onClick={handlePay}
-                            loading={isLoading}
-                            disabled={!isPendingPayment}
-                            className="w-2/3 md:w-1/2"
-                        >
-                            <Box type="primary" className="flex flex-row items-center justify-center gap-2">
-                                <span>Pagar</span>
-                                <FaExternalLinkAlt />
-                            </Box>
-                        </Button>
+                        {isTrialToConvert ? (
+                            <Button
+                                type="primary"
+                                size="large"
+                                onClick={() => convertTrialMutation.mutate()}
+                                loading={convertTrialMutation.isPending}
+                                className="w-2/3 md:w-1/2"
+                            >
+                                <Box type="primary" className="flex flex-row items-center justify-center gap-2">
+                                    <span>Publicar evento</span>
+                                    <FaExternalLinkAlt />
+                                </Box>
+                            </Button>
+                        ) : (
+                            <Button
+                                type="primary"
+                                size="large"
+                                onClick={handlePay}
+                                loading={isLoading}
+                                disabled={!isPendingPayment}
+                                className="w-2/3 md:w-1/2"
+                            >
+                                <Box type="primary" className="flex flex-row items-center justify-center gap-2">
+                                    <span>Pagar</span>
+                                    <FaExternalLinkAlt />
+                                </Box>
+                            </Button>
+                        )}
                         <Paragraph className="text-xs text-center text-gray-500 dark:text-gray-500">
                             Você será redirecionado para a página segura do Stripe para concluir o pagamento.
                         </Paragraph>
-                        \
                     </Box>
                 </Box>
             </Container>

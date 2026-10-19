@@ -16,8 +16,10 @@ export class SignInService {
   async execute({ email, password }: SignInDTO) {
     const user = await this.userRepo.findByEmail(email);
 
+    // Mesmo erro genérico para usuário inexistente e senha incorreta — evita
+    // enumeração de e-mails cadastrados a partir da resposta.
     if (!user) {
-      throw new SignInErrors.NotFoundError();
+      throw new SignInErrors.InvalidCredentials();
     }
 
     const passwordMatch = await user.password.compare(password);

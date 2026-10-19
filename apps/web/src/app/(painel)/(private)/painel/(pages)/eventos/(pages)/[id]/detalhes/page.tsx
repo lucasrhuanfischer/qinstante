@@ -15,6 +15,7 @@ import { MemoryModal } from './(components)/MemoryModal';
 import useInfiniteMemoryQuery, { INFINITE_MEMORY_QUERY_KEY } from './(hooks)/useInfiniteMemoryQuery';
 import { useEventPage } from '../../../(store)/useEventPage';
 import { useQueryClient } from '@tanstack/react-query';
+import { TrialBanner } from '@/shared/components/common/TrialBanner';
 
 const LoadingContainer = () => {
     return (
@@ -33,6 +34,12 @@ export default function DetailsPage() {
     const queryClient = useQueryClient();
 
     const { event } = useEventPage();
+
+    const isTrial = !!event?.isTrial;
+
+    const handlePublishTrial = () => {
+        window.location.href = `/painel/eventos/${event?.id}/confirmar-pagamento`;
+    };
 
     const { deleteBulkMemoryMutation, downloadMemoryMutation, changeBulkMemoryVisibilityMutation } =
         useMemoryCrud();
@@ -133,6 +140,12 @@ export default function DetailsPage() {
             <Container>
                 <EventHeader event={event!} photoCount={total} />
 
+                {isTrial && (
+                    <div className="mt-4">
+                        <TrialBanner onPublish={handlePublishTrial} />
+                    </div>
+                )}
+
                 {downloadMemoryMutation.isPending ? (
                     <LoadingContainer />
                 ) : (
@@ -145,6 +158,7 @@ export default function DetailsPage() {
                             onDownload={handleDownloadPhotos}
                             onChangeVisibility={handleChangeVisibility}
                             onStartSlideshow={handleStartSlideshow}
+                            canDownload={!isTrial}
                         />
                         <PhotoGrid
                             photos={memories}
@@ -166,6 +180,7 @@ export default function DetailsPage() {
                     allPhotos={allPhotos}
                     onNavigate={handleNavigateModal}
                     onClose={handleCloseModal}
+                    showDownloadButton={!isTrial}
                     toolBar={
                         <ActionBar
                             single
@@ -177,6 +192,7 @@ export default function DetailsPage() {
                             onDownload={handleDownloadPhotos}
                             onChangeVisibility={handleChangeVisibility}
                             onStartSlideshow={handleStartSlideshow}
+                            canDownload={!isTrial}
                         />
                     }
                 />

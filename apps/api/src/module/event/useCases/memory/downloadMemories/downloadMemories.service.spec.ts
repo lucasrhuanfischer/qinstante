@@ -7,8 +7,10 @@ import DownloadMemoriesErrors from './downloadMemories.error';
 import { DownloadMemoriesService } from './downloadMemories.service';
 import { DownloadMemoriesDTO } from './dto/downloadMemories.dto';
 
+import { IEventRepositorySymbol } from '@/module/event/repositories/event.repository.interface';
 import { IMemoryRepositorySymbol } from '@/module/event/repositories/memory.repository.interface';
 import { fakeMemory } from '@/module/event/repositories/tests/entities/fakeMemory';
+import { FakeEventRepository } from '@/module/event/repositories/tests/repositories/fakeEvent.repository';
 import { FakeMemoryRepository } from '@/module/event/repositories/tests/repositories/fakeMemory.repository';
 import { RegisterLogService } from '@/module/shared/domain/log/service/registerLog/registerLog.service';
 import { fakeFile } from '@/module/shared/repositories/tests/entities/fakeFile';
@@ -36,12 +38,14 @@ const createMockReadableStream = (): Readable => {
 describe('DownloadMemoriesService', () => {
   let service: DownloadMemoriesService;
   let memoryRepoMock: FakeMemoryRepository;
+  let eventRepoMock: FakeEventRepository;
   let logRepositoryMock: FakeLogRepository;
   let fileStoreServiceMock: FakeFileStoreService;
   let registerLogServiceMock: RegisterLogService;
 
   beforeEach(async () => {
     memoryRepoMock = new FakeMemoryRepository();
+    eventRepoMock = new FakeEventRepository();
     logRepositoryMock = new FakeLogRepository();
     fileStoreServiceMock = new FakeFileStoreService();
     registerLogServiceMock = new RegisterLogService(
@@ -57,6 +61,10 @@ describe('DownloadMemoriesService', () => {
         {
           provide: IMemoryRepositorySymbol,
           useValue: memoryRepoMock,
+        },
+        {
+          provide: IEventRepositorySymbol,
+          useValue: eventRepoMock,
         },
         {
           provide: IFileStoreServiceSymbol,

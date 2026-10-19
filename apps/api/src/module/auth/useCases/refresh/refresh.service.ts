@@ -1,7 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 
+import RefreshErrors from './refresh.error';
+
 import { IUserRepository, IUserRepositorySymbol } from '@/module/user/repositories/user.repository.interface';
-import GenericErrors from '@/shared/core/logic/genericErrors';
 import { IJwtService, IJwtServiceSymbol } from '@/shared/services/jwt/jwt.interface';
 
 @Injectable()
@@ -15,7 +16,7 @@ export class RefreshService {
     const user = await this.userRepo.findById(id);
 
     if (!user) {
-      throw new GenericErrors.NotFound('Usuário não encontrado');
+      throw new RefreshErrors.UserNotFound();
     }
 
     const tokens = await this.jwtService.generateTokens({

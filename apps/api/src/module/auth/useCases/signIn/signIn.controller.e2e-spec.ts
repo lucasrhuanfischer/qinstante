@@ -28,16 +28,17 @@ describe('SignInController (e2e)', () => {
       expect(result.body.meta.tokens.refreshToken).toBeDefined();
     });
 
-    it('should return 404 when user does not exist', async () => {
+    it('should return 401 when user does not exist', async () => {
+      // Mesma resposta de senha incorreta — não revela se o e-mail existe (anti-enumeração).
       const response = await request()
         .post('/v1/auth/sign-in')
         .send({
           email: faker.internet.email(),
           password: faker.internet.password(),
         })
-        .expect(HttpStatus.NOT_FOUND);
+        .expect(HttpStatus.UNAUTHORIZED);
 
-      expect(response.body.message).toBe(new SignInErrors.NotFoundError().message);
+      expect(response.body.message).toBe(new SignInErrors.InvalidCredentials().message);
     });
 
     it('should return 401 when password is incorrect', async () => {

@@ -16,22 +16,25 @@ class IsFutureTimeConstraint implements ValidatorConstraintInterface {
     if (!(typeof value === 'string')) {
       return false;
     }
-    return !isDateTimeAfter(new Date(value), new Date());
+    return isDateTimeAfter(new Date(value), new Date());
   }
 
   defaultMessage(): string {
-    return 'a data e hora informada deve ser no passado.';
+    return 'a data e hora informada deve ser no futuro.';
   }
 }
 
 @ValidatorConstraint({ name: 'isPastTime', async: false })
 class IsPastTimeConstraint implements ValidatorConstraintInterface {
   validate(value: any): boolean {
-    return isDateTimeAfter(new Date(value), new Date());
+    if (!(typeof value === 'string')) {
+      return false;
+    }
+    return !isDateTimeAfter(new Date(value), new Date());
   }
 
   defaultMessage(): string {
-    return 'a data e hora informada deve ser no futuro.';
+    return 'a data e hora informada deve ser no passado.';
   }
 }
 /**

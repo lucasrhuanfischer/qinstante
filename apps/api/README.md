@@ -33,4 +33,4 @@ Automático: push na `main` com mudanças em `apps/api` → CI → imagem Docker
 
 ## Convenções
 
-Visão geral do monorepo: [CLAUDE.md da raiz](../../CLAUDE.md).
+Arquitetura, camadas DDD e armadilhas: **[CLAUDE.md](CLAUDE.md)**.

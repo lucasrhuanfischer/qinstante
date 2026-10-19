@@ -40,4 +40,16 @@ export default () => ({
     webhookSecret: process.env.STRIPE_WEBHOOK_SECRET,
     successUrl: process.env.SUCCESS_EVENT_PAYMENT_URL,
   },
+  app: {
+    /** Base do front (usada para montar o magic link). */
+    frontendUrl: process.env.FRONTEND_URL || 'https://qinstante.com.br',
+  },
+  mail: {
+    host: process.env.SMTP_HOST,
+    port: process.env.SMTP_PORT ? parseInt(process.env.SMTP_PORT) : 587,
+    secure: process.env.SMTP_SECURE === 'true',
+    user: process.env.SMTP_USER,
+    pass: process.env.SMTP_PASS,
+    from: process.env.MAIL_FROM || 'Qinstante <no-reply@qinstante.com.br>',
+  },
 });

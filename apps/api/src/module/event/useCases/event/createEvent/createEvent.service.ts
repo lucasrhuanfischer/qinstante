@@ -24,7 +24,7 @@ import UniqueEntityID from '@/shared/core/domain/UniqueEntityID';
 import { isEmpty } from '@/shared/core/utils/undefinedHelpers';
 import { PlanTypeEnum } from '@/shared/types/billing/plan';
 import { EventStatusEnum } from '@/shared/types/event/event';
-import { MAX_EVENT_DAYS_RANGE } from '@/shared/utils';
+import { MAX_EVENT_DAYS_RANGE, TRIAL_ACCESS_DAYS } from '@/shared/utils';
 
 @Injectable()
 export class CreateEventService {
@@ -40,16 +40,14 @@ export class CreateEventService {
   async execute(dto: CreateEventDTO) {
     const { slug, userId } = await this.validatePayload(dto);
 
-    const status = EventStatus.create(
-      dto?.isForTesting ? EventStatusEnum.PUBLISHED : EventStatusEnum.PENDING_PAYMENT,
-    );
+    const status = EventStatus.create(this.resolveInitialStatus(dto));
 
     const event = Event.create({
       ...dto,
       startAt: startOfDay(dto.startAt),
       endAt: endOfDay(dto.endAt),
       userId: UniqueEntityID.create(userId),
-      slug: EventSlug.create(slug),
+      slug,
       status,
     });
 
@@ -74,6 +72,11 @@ export class CreateEventService {
       }
     }
 
+    // Evento trial: usável de imediato (sem pagamento), com janela de acesso estendida.
+    if (event.isTrial) {
+      event.availableUntil = endOfDay(addDays(event.endAt, TRIAL_ACCESS_DAYS));
+    }
+
     if (!isEmpty(dto.image)) {
       const file = await this.addFileService.execute({ file: dto.image });
 
@@ -81,6 +84,22 @@ export class CreateEventService {
     }
 
     return this.eventRepo.save(event);
+  }
+
+  /**
+   * Trial nasce em DRAFT (usável dentro dos limites, sem cobrança; publica via convert-to-paid).
+   * isForTesting (admin) publica direto; os demais vão para pagamento.
+   */
+  private resolveInitialStatus(dto: CreateEventDTO): EventStatusEnum {
+    if (dto?.isForTesting) {
+      return EventStatusEnum.PUBLISHED;
+    }
+
+    if (dto?.isTrial) {
+      return EventStatusEnum.DRAFT;
+    }
+
+    return EventStatusEnum.PENDING_PAYMENT;
   }
 
   private async validatePayload(dto: CreateEventDTO) {
@@ -94,10 +113,15 @@ export class CreateEventService {
       }
     }
 
+    const daysRange = differenceInDays(new Date(endAt), new Date(startAt));
+
+    // Trial tem duração máxima de 7 dias (vale inclusive para admin).
+    if (dto.isTrial && daysRange > MAX_EVENT_DAYS_RANGE) {
+      throw new CreateEventErrors.TrialMaxDurationExceeded(MAX_EVENT_DAYS_RANGE);
+    }
+
     if (!isAdmin) {
       dto.isForTesting = false;
-
-      const daysRange = differenceInDays(new Date(endAt), new Date(startAt));
 
       if (daysRange > MAX_EVENT_DAYS_RANGE) {
         throw new CreateEventErrors.InvalidEventDaysRange(MAX_EVENT_DAYS_RANGE);
@@ -109,9 +133,27 @@ export class CreateEventService {
     const existingEvent = await this.eventRepo.findBySlug(eventSlug);
 
     if (existingEvent) {
+      // No trial, em vez de erro, deduplica o slug anexando um sufixo e retorna o final.
+      if (dto.isTrial) {
+        return { userId, slug: await this.resolveUniqueSlug(eventSlug) };
+      }
+
       throw new CreateEventErrors.SlugAlreadyInUse(eventSlug);
     }
 
-    return dto;
+    return { userId, slug: eventSlug };
+  }
+
+  private async resolveUniqueSlug(base: EventSlug): Promise<EventSlug> {
+    for (let suffix = 2; suffix <= 20; suffix++) {
+      const candidate = EventSlug.create(`${base.value}-${suffix}`);
+
+      if (!(await this.eventRepo.findBySlug(candidate))) {
+        return candidate;
+      }
+    }
+
+    // Fallback improvável: sufixo aleatório curto.
+    return EventSlug.create(`${base.value}-${Math.random().toString(36).slice(2, 6)}`);
   }
 }
