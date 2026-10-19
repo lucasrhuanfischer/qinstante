@@ -1,10 +1,4 @@
-import {
-  CallHandler,
-  ExecutionContext,
-  Injectable,
-  NestInterceptor,
-  StreamableFile,
-} from '@nestjs/common';
+import { CallHandler, ExecutionContext, Injectable, NestInterceptor, StreamableFile } from '@nestjs/common';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 
@@ -53,8 +47,7 @@ export class LogRequestInterceptor implements NestInterceptor {
       // log all success responses, errors are logged in the httpException.filter
       map(async (response) => {
         if (shouldLogRequest && method !== 'GET') {
-          const payload =
-            response instanceof StreamableFile ? { streamResponse: true } : response;
+          const payload = response instanceof StreamableFile ? { streamResponse: true } : response;
           await this.registerLogService.execute({
             ...commonPayload,
             payload,

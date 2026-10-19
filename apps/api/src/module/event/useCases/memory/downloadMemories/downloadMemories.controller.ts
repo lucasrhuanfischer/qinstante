@@ -1,15 +1,14 @@
-import { Controller, Post, UseGuards, StreamableFile } from '@nestjs/common';
+import { Controller, Post, StreamableFile } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 
 import { DownloadMemoriesService } from './downloadMemories.service';
 import { DownloadMemoriesDTO } from './dto/downloadMemories.dto';
 
 import { ValidatedBody } from '@/shared/decorators';
-import { JwtAuthGuard } from '@/shared/guards/jwtAuth.guard';
 
 @Controller('/memory/download')
 @ApiTags('memory')
-// @UseGuards(JwtAuthGuard)
+// TODO(security): rota sem guard — reavaliar @UseGuards(JwtAuthGuard) (import removido para o lint passar)
 export class DownloadMemoriesController {
   constructor(private readonly useCase: DownloadMemoriesService) {}
 
