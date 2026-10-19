@@ -14,7 +14,7 @@ docs/                      documentação de contratos e decisões
 
 ## Começando
 
-Pré-requisitos: Node 22.13.0 (`nvm use`), pnpm 10.15.1 (`corepack enable`), Docker.
+Pré-requisitos: Node 22.13.0 (`nvm use`), pnpm 10.15.1 (`npm i -g pnpm@10.15.1` — o Corepack do Node 22.13 falha na verificação de assinatura), Docker.
 
 ```bash
 pnpm install
