@@ -155,7 +155,7 @@ jobs:
         if: vars.API_URL != ''
         run: |
           for i in $(seq 1 20); do
-            code=$(curl -s -o /dev/null -w '%{http_code}' "${{ vars.API_URL }}/health-check" || true)
+            code=$(curl -s -m 10 -o /dev/null -w '%{http_code}' "${{ vars.API_URL }}/health-check" || true)
             echo "tentativa $i → HTTP $code"
             [ "$code" = "200" ] && exit 0
             sleep 15
