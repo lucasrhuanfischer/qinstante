@@ -1,5 +1,5 @@
 # Compose de PRODUÇÃO da API (VPS Hostinger).
-# Usado pelo workflow .github/workflows/deploy-api.yml via hostinger/deploy-on-vps.
+# Enviado (conteúdo) para a API da Hostinger pelo workflow .github/workflows/deploy-api.yml.
 # As variáveis vêm do secret API_ENV_FILE (ou do painel da Hostinger).
 services:
   api:
