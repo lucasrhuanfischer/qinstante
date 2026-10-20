@@ -78,7 +78,17 @@ jobs:
           else
             echo "Variáveis: painel da Hostinger (imagem $IMAGE:latest)"
           fi
+          # Remove espaços/quebras de linha coladas junto com o token: um "\n" no header
+          # Authorization encerra os headers antes da hora e a API não lê o corpo.
+          RAW_LEN=${#HOSTINGER_API_KEY}
+          HOSTINGER_API_KEY=$(printf '%s' "$HOSTINGER_API_KEY" | tr -d '[:space:]')
+          [ "$RAW_LEN" != "${#HOSTINGER_API_KEY}" ] && echo "::warning::O secret HOSTINGER_API_KEY tinha espaços/quebras de linha — removidos. Vale recadastrá-lo sem eles."
           URL="https://developers.hostinger.com/api/vps/v1/virtual-machines/$VM_ID/docker"
+
+          # Projetos existentes no VPS (confirma autenticação e o nome do projeto)
+          PROJECTS=$(curl -sS -H "Authorization: Bearer $HOSTINGER_API_KEY" -H 'Accept: application/json' "$URL" \
+            | jq -r 'if type == "array" then . else (.data // []) end | map(.name) | join(", ")' 2>/dev/null || true)
+          echo "Projetos no VPS: ${PROJECTS:-?}"
           COMPOSE=apps/api/docker-compose.prod.yml
           echo "Projeto: $PROJECT_NAME · VM: $VM_ID · compose: $(wc -c < "$COMPOSE") bytes"
 
@@ -126,6 +136,7 @@ jobs:
           VM_ID: ${{ vars.HOSTINGER_VM_ID }}
           ACTION_ID: ${{ steps.deploy.outputs.action_id }}
         run: |
+          HOSTINGER_API_KEY=$(printf '%s' "$HOSTINGER_API_KEY" | tr -d '[:space:]')
           for i in $(seq 1 40); do
             STATE=$(curl -sS -H "Authorization: Bearer $HOSTINGER_API_KEY" -H 'Accept: application/json' \
               "https://developers.hostinger.com/api/vps/v1/virtual-machines/$VM_ID/actions/$ACTION_ID" \
