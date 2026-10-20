@@ -53,7 +53,7 @@ main ──► CI ──► API mudou? ──► build imagem ──► Docker H
 
 | Tipo     | Nome                     | Valor                                                                 |
 | -------- | ------------------------ | --------------------------------------------------------------------- |
-| Secret   | `DOCKERHUB_USERNAME`     | usuário do Docker Hub                                                 |
+| Variable | `DOCKERHUB_USERNAME`     | usuário do Docker Hub (também aceito como secret)                     |
 | Secret   | `DOCKERHUB_TOKEN`        | access token do Docker Hub                                            |
 | Secret   | `HOSTINGER_API_KEY`      | hPanel → Perfil → API                                                 |
 | Secret   | `API_ENV_FILE` *(opcional)* | `.env` de produção da API (`KEY=valor` por linha). Se ausente, valem as variáveis do painel da Hostinger |
