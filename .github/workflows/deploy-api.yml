@@ -78,24 +78,43 @@ jobs:
           else
             echo "Variáveis: painel da Hostinger (imagem $IMAGE:latest)"
           fi
-          BODY=$(jq -n \
-            --arg project_name "$PROJECT_NAME" \
-            --rawfile content apps/api/docker-compose.prod.yml \
-            --arg environment "$ENVIRONMENT" \
+          URL="https://developers.hostinger.com/api/vps/v1/virtual-machines/$VM_ID/docker"
+          COMPOSE=apps/api/docker-compose.prod.yml
+          echo "Projeto: $PROJECT_NAME · VM: $VM_ID · compose: $(wc -c < "$COMPOSE") bytes"
+
+          # 1ª tentativa: JSON (formato do SDK oficial)
+          jq -n --arg project_name "$PROJECT_NAME" --rawfile content "$COMPOSE" --arg environment "$ENVIRONMENT" \
             '{project_name: $project_name, content: $content}
-             + (if $environment == "" then {} else {environment: $environment} end)')
+             + (if $environment == "" then {} else {environment: $environment} end)' > body.json
+          echo "Body JSON: $(jq -c '{project_name, content_bytes: (.content|length), environment: has("environment")}' body.json)"
           RESPONSE=$(curl -sS -w '\n%{http_code}' -X POST \
             -H "Authorization: Bearer $HOSTINGER_API_KEY" \
             -H 'Content-Type: application/json' -H 'Accept: application/json' \
-            -d "$BODY" "https://developers.hostinger.com/api/vps/v1/virtual-machines/$VM_ID/docker")
-          STATUS=$(tail -n1 <<<"$RESPONSE")
-          OUT=$(sed '$d' <<<"$RESPONSE")
-          echo "Hostinger → HTTP $STATUS"
+            --data-binary @body.json "$URL")
+          STATUS=$(tail -n1 <<<"$RESPONSE"); OUT=$(sed '$d' <<<"$RESPONSE")
+          echo "Hostinger (JSON) → HTTP $STATUS"
+
+          # 2ª tentativa: form-urlencoded, caso a API não leia o corpo JSON
+          if [ "$STATUS" = "422" ]; then
+            echo "$OUT" | jq -c '.errors' 2>/dev/null || true
+            ENV_ARGS=()
+            if [ -n "$ENVIRONMENT" ]; then ENV_ARGS=(--data-urlencode "environment=$ENVIRONMENT"); fi
+            RESPONSE=$(curl -sS -w '\n%{http_code}' -X POST \
+              -H "Authorization: Bearer $HOSTINGER_API_KEY" -H 'Accept: application/json' \
+              --data-urlencode "project_name=$PROJECT_NAME" \
+              --data-urlencode "content@$COMPOSE" \
+              "${ENV_ARGS[@]}" "$URL")
+            STATUS=$(tail -n1 <<<"$RESPONSE"); OUT=$(sed '$d' <<<"$RESPONSE")
+            echo "Hostinger (form) → HTTP $STATUS"
+          fi
+          rm -f body.json
+
           if [ "$STATUS" -lt 200 ] || [ "$STATUS" -ge 300 ]; then
             echo "$OUT" | jq '{message, errors}' 2>/dev/null || echo "$OUT"
             echo "::error::Hostinger recusou o deploy (HTTP $STATUS)"
             exit 1
           fi
+          echo "$OUT" | jq -c '{id, name, state}' 2>/dev/null || true
           ACTION_ID=$(echo "$OUT" | jq -r '.id // .data.id // empty')
           echo "action_id=$ACTION_ID" >> "$GITHUB_OUTPUT"
           echo "Ação da Hostinger: ${ACTION_ID:-desconhecida}"
