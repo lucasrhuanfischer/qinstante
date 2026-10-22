@@ -10,7 +10,9 @@ if [ -z "$PREV" ] || ! git cat-file -e "${PREV}^{commit}" 2>/dev/null; then
   exit 1
 fi
 
-if git diff --quiet "$PREV" HEAD -- . ../../package.json ../../pnpm-lock.yaml ../../pnpm-workspace.yaml ../../packages; then
+# Documentação (CLAUDE.md, README.md…) não vai para o build, então não dispara deploy.
+if git diff --quiet "$PREV" HEAD -- . ':(exclude)*.md' ':(exclude)**/*.md' \
+  ../../package.json ../../pnpm-lock.yaml ../../pnpm-workspace.yaml ../../packages; then
   echo "Nada mudou em apps/web desde $PREV → pulando build"
   exit 0
 fi

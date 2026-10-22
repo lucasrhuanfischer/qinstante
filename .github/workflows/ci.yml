@@ -17,31 +17,63 @@ jobs:
   changes:
     name: Detectar mudanças
     runs-on: ubuntu-latest
+    # Duas perguntas diferentes:
+    #   api/web        → "precisa rodar o CI desta app?" (inclui deps e o próprio CI)
+    #   api_deploy     → "mudou algo que vai para a imagem de produção da API?"
+    # Mudança só em .md, .claude/, docs/, specs/ não roda CI de app nem faz deploy.
+    # Mudança só em .github/ roda o CI (para validar o workflow) mas não faz deploy.
+    # A web não depende daqui para publicar: a Vercel decide com apps/web/vercel-ignore.sh.
     outputs:
-      api: ${{ steps.filter.outputs.api == 'true' || github.event_name == 'workflow_dispatch' }}
-      web: ${{ steps.filter.outputs.web == 'true' || github.event_name == 'workflow_dispatch' }}
+      api: ${{ steps.src.outputs.api == 'true' || steps.shared.outputs.deps == 'true' || steps.shared.outputs.ci == 'true' || github.event_name == 'workflow_dispatch' }}
+      web: ${{ steps.src.outputs.web == 'true' || steps.shared.outputs.deps == 'true' || steps.shared.outputs.ci == 'true' || github.event_name == 'workflow_dispatch' }}
+      api_deploy: ${{ steps.src.outputs.api_runtime == 'true' || steps.shared.outputs.runtime_deps == 'true' }}
     steps:
       - uses: actions/checkout@v4
+
+      # Código das apps, sem documentação (quantificador "every": o arquivo precisa casar com
+      # TODOS os padrões da lista, então os "!" funcionam como exclusão).
       - uses: dorny/paths-filter@v3
-        id: filter
+        id: src
+        with:
+          predicate-quantifier: every
+          filters: |
+            api:
+              - 'apps/api/**'
+              - '!apps/api/**/*.md'
+            api_runtime:
+              - 'apps/api/**'
+              - '!apps/api/**/*.md'
+              - '!apps/api/**/*.spec.ts'
+              - '!apps/api/**/*.e2e-spec.ts'
+              - '!apps/api/jest*'
+              - '!apps/api/.eslintrc.js'
+              - '!apps/api/.prettierrc'
+              - '!apps/api/.lintstagedrc.json'
+              - '!apps/api/.editorconfig'
+            web:
+              - 'apps/web/**'
+              - '!apps/web/**/*.md'
+
+      - uses: dorny/paths-filter@v3
+        id: shared
         with:
           filters: |
-            shared: &shared
+            deps:
               - 'package.json'
               - 'pnpm-lock.yaml'
               - 'pnpm-workspace.yaml'
               - 'turbo.json'
               - '.nvmrc'
               - 'packages/**'
+            runtime_deps:
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - 'package.json'
+              - 'packages/**'
+            ci:
               - '.github/actions/**'
               - '.github/workflows/ci.yml'
-            api:
-              - *shared
-              - 'apps/api/**'
               - '.github/workflows/deploy-api.yml'
-            web:
-              - *shared
-              - 'apps/web/**'
 
   api:
     name: API · lint, typecheck, unit, build
@@ -132,6 +164,6 @@ jobs:
   deploy-api:
     name: Deploy API
     needs: [changes, api, api-e2e]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.api == 'true'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.api_deploy == 'true'
     uses: ./.github/workflows/deploy-api.yml
     secrets: inherit
