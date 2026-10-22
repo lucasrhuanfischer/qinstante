@@ -9,7 +9,9 @@ apps/
   api/   @qinstante/api   NestJS 10 + Fastify + Prisma 6 + Postgres  → VPS Hostinger (Docker)
   web/   @qinstante/web   Next.js 16 + React 19                       → Vercel
 packages/                  (reservado: contratos/DTOs compartilhados)
-docs/                      documentação de contratos e decisões
+docs/                      arquitetura, fluxo de IA e artefatos por feature (docs/features/)
+specs/                     backlog de funcionalidades (entrada do /write, /spec e /cycle)
+.claude/                   agents, comandos, regras, hooks e skills do Claude Code
 ```
 
 ## Começando
@@ -20,7 +22,7 @@ Pré-requisitos: Node 22.13.0 (`nvm use`), pnpm 10.15.1 (`npm i -g pnpm@10.15.1`
 pnpm install
 cp apps/api/.env.example apps/api/.env
 cp apps/web/.env.example apps/web/.env
-pnpm db:up        # Postgres :5438 + Mailpit :8025
+pnpm db:up        # Postgres :5438
 pnpm db:migrate
 pnpm dev          # API :4000 (Swagger /docs) + Web :3000
 ```
@@ -36,7 +38,7 @@ pnpm dev          # API :4000 (Swagger /docs) + Web :3000
 | `pnpm build`     | Build de todas as apps                                 |
 | `pnpm check`     | Tudo que o CI roda                                     |
 
-Convenções de cada app: [`apps/api/CLAUDE.md`](apps/api/CLAUDE.md) e [`apps/web/CLAUDE.md`](apps/web/CLAUDE.md). Visão geral para humanos e IA: [`CLAUDE.md`](CLAUDE.md).
+Visão geral para humanos e IA: [`CLAUDE.md`](CLAUDE.md). Desenvolvimento com IA (`/write`, `/spec`, `/analyze` … `/cycle`): [`docs/AI-WORKFLOW.md`](docs/AI-WORKFLOW.md).
 
 ## CI/CD
 

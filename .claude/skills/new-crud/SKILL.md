@@ -80,9 +80,9 @@ Sob a rota certa, usando pastas entre parênteses (`(pages)`/`(components)`/`(ho
 
 ## 6. Fechamento
 
-- `pnpm lint` (e `pnpm exec tsc --noEmit` se quiser checar tipos). Não há testes para rodar.
+- `pnpm --filter @qinstante/web lint` e `pnpm --filter @qinstante/web typecheck`. Não há testes automatizados na web: o comportamento é provado no `/test` (passada com `agent-browser` em light/dark/mobile).
 - **Validação visual (obrigatória — toca UI)**: com a skill **`agent-browser`**, suba `pnpm dev` e percorra lista/criar/editar/excluir; tire screenshots e cheque layout, estados de erro/vazio, **responsivo mobile-first** e **tema claro/escuro**.
-- Considere o agente **`web-code-reviewer`** sobre o diff.
+- No pipeline, a revisão é do `/review`; fora dele, acione o agente **`code-reviewer`** sobre o diff.
 
 ## Mapa do recurso de referência (`plan` / `event`)
 
@@ -102,4 +102,4 @@ src/app/(painel)/(private)/painel/(pages)/planos/...    # UI (lista + form)
 - [ ] DTO estende `BaseDTO`; validação de form em **Yup** (não Zod).
 - [ ] Hooks seguem `useFindXById` + `useXCrud`; mutations com `invalidateQueries` + `useAlert`.
 - [ ] Design system usado (`HookForm*`/`Table`/`FormContainer`/`cn`); **dark mode** em tudo.
-- [ ] Textos em pt-BR no JSX. `pnpm lint` passa.
+- [ ] Textos em pt-BR no JSX. `pnpm --filter @qinstante/web lint` e `typecheck` passam.

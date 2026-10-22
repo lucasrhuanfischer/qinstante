@@ -6,45 +6,66 @@
       "Bash(pnpm install *)",
       "Bash(pnpm dev:*)",
       "Bash(pnpm build:*)",
-      "Bash(pnpm start:*)",
       "Bash(pnpm lint:*)",
       "Bash(pnpm typecheck:*)",
       "Bash(pnpm test:*)",
       "Bash(pnpm check)",
       "Bash(pnpm db:up)",
+      "Bash(pnpm db:down)",
       "Bash(pnpm db:studio)",
-      "Bash(pnpm --filter * lint*)",
-      "Bash(pnpm --filter * typecheck*)",
-      "Bash(pnpm --filter * test*)",
-      "Bash(pnpm --filter * build*)",
-      "Bash(pnpm --filter * generate)",
-      "Bash(pnpm --filter * dev*)",
+      "Bash(pnpm --filter @qinstante/api lint*)",
+      "Bash(pnpm --filter @qinstante/api typecheck*)",
+      "Bash(pnpm --filter @qinstante/api test*)",
+      "Bash(pnpm --filter @qinstante/api build*)",
+      "Bash(pnpm --filter @qinstante/api generate)",
+      "Bash(pnpm --filter @qinstante/api dev*)",
+      "Bash(pnpm --filter @qinstante/web lint*)",
+      "Bash(pnpm --filter @qinstante/web typecheck*)",
+      "Bash(pnpm --filter @qinstante/web build*)",
+      "Bash(pnpm --filter @qinstante/web dev*)",
       "Bash(pnpm exec eslint:*)",
       "Bash(pnpm exec prettier:*)",
       "Bash(pnpm exec tsc:*)",
       "Bash(pnpm exec jest:*)",
       "Bash(pnpm exec turbo:*)",
-      "Bash(pnpm generate)",
-      "Bash(pnpm studio)",
-      "Bash(pnpm up:db)",
-      "Bash(pnpm --version)",
+      "Bash(turbo:*)",
       "Bash(npm view *)",
       "Bash(git status:*)",
       "Bash(git diff:*)",
       "Bash(git log:*)",
       "Bash(git show:*)",
+      "Bash(git rev-parse:*)",
+      "Bash(git branch --show-current)",
       "Bash(git --no-pager *)",
-      "Skill(agent-browser)",
-      "Skill(agent-browser:*)",
-      "Bash(agent-browser *)",
+      "Bash(lsof -ti tcp:*)",
       "Bash(curl -s http://localhost:4000/*)",
       "Bash(curl -s -o /dev/null -w * http://localhost:4000/*)",
       "Bash(curl -s http://localhost:3000/*)",
-      "Bash(curl -s -o /dev/null -w * http://localhost:3000/*)"
+      "Bash(curl -s -o /dev/null -w * http://localhost:3000/*)",
+      "Skill(agent-browser)",
+      "Skill(agent-browser:*)",
+      "Bash(agent-browser *)",
+      "Read(//Users/guilhermebittelbrunn/.claude/**)"
+    ],
+    "deny": [
+      "Read(./apps/api/.env.production)",
+      "Bash(pkill -f node*)",
+      "Bash(killall node*)"
     ],
     "additionalDirectories": ["/tmp"]
   },
   "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/block-protected-branch-write.sh\""
+          }
+        ]
+      }
+    ],
     "PostToolUse": [
       {
         "matcher": "Edit|Write|MultiEdit",

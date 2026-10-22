@@ -1,0 +1,60 @@
+"$schema" = "https://conductor.build/schemas/settings.repo.schema.json"
+
+# Arquivos fora do git copiados do checkout raiz para todo workspace novo.
+# Sem os `.env` de cada app a API não conecta no Postgres nem assina JWT, e a Web não sabe onde está a
+# API: nenhum agent consegue subir e validar a aplicação. Os `.env.example` são versionados e já vêm com o
+# worktree. O `apps/api/.env.production` é o que alimenta o secret `API_ENV_FILE`; copiá-lo mantém a
+# referência à mão, mas nenhum agent deve usá-lo para rodar nada local.
+#
+# Os screenshots da validação visual (`docs/features/**/screenshots/` e `**/test/e2e/`) ficam fora do git
+# de propósito (pesam megabytes e envelhecem junto com a UI), mas são o registro de como cada tela ficou.
+# Copiá-los do root para cada workspace novo mantém esse registro acessível sem versioná-lo. O caminho de
+# volta (workspace → root) é o script `archive` abaixo.
+file_include_globs = "apps/*/.env\napps/api/.env.production\n.claude/settings.local.json\n.claude/dev-credentials.local.md\ndocs/features/**/screenshots/**\ndocs/features/**/test/e2e/**\n"
+
+[scripts]
+# Criação do workspace: instala as dependências do monorepo (raiz + apps/*), para que os agents possam
+# rodar lint, typecheck, testes e subir as apps sem passo manual. O `postinstall` do Prisma gera o client.
+# O fallback cobre o caso de o lockfile estar dessincronizado do package.json.
+setup = "pnpm install --frozen-lockfile || pnpm install"
+
+# Antes de arquivar, na ordem:
+# 1. Salva os screenshots da validação visual no checkout raiz. Eles ficam fora do git, então arquivar o
+#    workspace os apagaria para sempre. O root acumula o histórico e o `file_include_globs` acima o
+#    devolve aos workspaces novos.
+# 2. Remove todo node_modules do worktree (raiz e apps/*), e os caches `.next` e `.turbo`. Sem isso cada
+#    workspace arquivado deixa gigabytes no disco.
+archive = '''
+find docs/features -type d \( -name screenshots -o -path '*/test/e2e' \) -exec sh -c 'for d; do t="$CONDUCTOR_ROOT_PATH/$d"; mkdir -p "$t"; cp -R "$d/." "$t/"; done' _ {} + 2>/dev/null || true
+find . \( -name node_modules -o -name .next -o -name .turbo \) -type d -prune -exec rm -rf '{}' +
+'''
+
+# As portas são fixas: Web 3000 (`next dev`) e API 4000 (`PORT` do `.env` da API, default 4000), com o
+# Postgres local em 5438 (`pnpm db:up`). Dois workspaces rodando ao mesmo tempo colidiriam de porta, e
+# todos compartilham o mesmo container do Postgres. Só um roda por vez.
+run_mode = "nonconcurrent"
+
+[scripts.run.dev]
+command = "pnpm dev"
+default = true
+icon = "play"
+
+[scripts.run.api]
+command = "pnpm dev:api"
+icon = "server"
+
+[scripts.run.web]
+command = "pnpm dev:web"
+icon = "globe"
+
+[scripts.run.db]
+command = "pnpm db:up"
+icon = "database"
+
+[scripts.run.test]
+command = "pnpm test"
+icon = "test-tube"
+
+[scripts.run.check]
+command = "pnpm check"
+icon = "wrench"

@@ -7,7 +7,9 @@ description: Workflow de schema e migration da API (apps/api) (Qinstante) — Pr
 
 > 📁 **Monorepo:** todos os caminhos abaixo (`src/`, `prisma/`, …) são relativos a `apps/api/`. Rode os comandos `pnpm` dentro de `apps/api` ou com `pnpm --filter @qinstante/api <script>` na raiz.
 
-Guia do fluxo de banco deste repo. Antes, leia o `CLAUDE.md` (§9 Persistência). Prisma aqui é invocado via `pnpx prisma@6.9.0` (fixado nos scripts do `package.json`).
+Guia do fluxo de banco deste repo. Antes, leia o `apps/api/CLAUDE.md` (persistência). O Prisma 6.9.0 é o binário local de `apps/api` (`pnpm --filter @qinstante/api exec prisma ...`); nunca `pnpx prisma@x`.
+
+> ⚠️ **Produção:** as migrations rodam **sozinhas** no deploy (`prisma migrate deploy` no start do container, a cada merge na `main` que mexa na API). Migration precisa ser segura para rodar com a versão anterior da API ainda no ar por alguns minutos: prefira mudanças aditivas (coluna nova com default/nullable, tabela nova); remoção ou renome de coluna vai em duas etapas (deploy que para de usar → deploy que remove). Nunca edite uma migration já aplicada.
 
 > ⚠️ **Regra de ouro:** migrations **alteram o banco** — `migration:run`/`migration:deploy` **nunca** rodam sem aval explícito do usuário. Gerar o SQL (`migration:create`) é seguro e não aplica nada.
 
@@ -52,7 +54,7 @@ Mudou o model? **Atualize na mesma leva** (senão o build/teste quebra ou o camp
 
 - [ ] Model no arquivo modular certo (`prisma/schema/*.prisma`), **não** em `schema.prisma`; nome `XxxModel`.
 - [ ] `prisma format` rodado; SQL da migration revisado (sem destrutivo acidental).
-- [ ] `pnpm generate` rodado; `pnpm typechecks` passa com os novos campos.
+- [ ] `pnpm generate` rodado; `pnpm --filter @qinstante/api typecheck` passa com os novos campos.
 - [ ] Mapper (toDomain/toPersistence/toDTO), Entity, DTO e fakes sincronizados.
 - [ ] `migration:run` **só** após aval do usuário; banco no ar (`pnpm up:db`) em dev.
 - [ ] `pnpm test` passando.

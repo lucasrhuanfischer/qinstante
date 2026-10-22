@@ -9,7 +9,7 @@ description: Scaffolda um use case de ponta a ponta na API (apps/api) (Qinstante
 
 Orquestra uma fatia vertical seguindo o recurso de referência **`event`** (`src/module/event/`). Antes de começar, leia o `apps/api/CLAUDE.md` — ele tem a arquitetura em camadas e as armadilhas.
 
-> ⚠️ Convenções que diferem de outros stacks: erros são sinalizados com **`throw` de `GenericErrors.*`** (NÃO `Result`/`Either`); validação é **`class-validator`** via decorators `@Validated*` (NÃO Zod/Yup); repositórios são injetados por **interface + `Symbol`**; respostas são embrulhadas pelo `TransformResponseInterceptor` (retorne o DTO cru). O comando de tipos é **`pnpm typechecks`** (plural).
+> ⚠️ Convenções que diferem de outros stacks: erros são sinalizados com **`throw` de `GenericErrors.*`** (NÃO `Result`/`Either`); validação é **`class-validator`** via decorators `@Validated*` (NÃO Zod/Yup); repositórios são injetados por **interface + `Symbol`**; respostas são embrulhadas pelo `TransformResponseInterceptor` (retorne o DTO cru).
 
 ## 0. Alinhe o use case com o usuário
 
@@ -161,9 +161,10 @@ await expect(service.execute(payload)).rejects.toThrow(ArchiveMemoryErrors.Memor
 
 ## 10. Fechamento
 
-- `pnpm lint` → `pnpm typechecks` → `pnpm test` (e `pnpm test:e2e` se tocou HTTP de forma relevante).
+- `pnpm --filter @qinstante/api lint` → `pnpm --filter @qinstante/api typecheck` → `pnpm --filter @qinstante/api test` (e `test:e2e`, com `pnpm db:up`, se tocou HTTP de forma relevante).
 - Se mexeu no schema Prisma: `prisma format`, `pnpm migration:create` (revise o SQL), e **confirme com o usuário** antes de `pnpm migration:run`.
-- Acione o agente **`api-code-reviewer`** sobre o diff.
+- No pipeline, a revisão é do `/review`; fora dele, acione o agente **`code-reviewer`** sobre o diff.
+- Mudou contrato (rota, payload, resposta, mensagem de erro de que a web depende)? Atualize `apps/web/src/lib/services/*` e `apps/web/src/shared/types/dtos/*` no mesmo PR — skill `new-crud`.
 
 ## Checklist final
 
@@ -172,7 +173,7 @@ await expect(service.execute(payload)).rejects.toThrow(ArchiveMemoryErrors.Memor
 - [ ] Repository usa `this.manager()`; repo novo tem fake; Mapper cobre campos novos.
 - [ ] Controller: guard certo, `@GetUser/@GetEvent`, `@ValidatedBody`, `transactionManager.run`, `Mapper.toDTO`.
 - [ ] Module registrado na cadeia (`<recurso>.module` → application → app).
-- [ ] `.spec.ts` cobrindo sucesso + erros. `pnpm lint && pnpm typechecks && pnpm test` passam.
+- [ ] `.spec.ts` cobrindo sucesso + erros. `pnpm --filter @qinstante/api lint`, `typecheck` e `test` passam.
 
 ## Mapa do recurso de referência (`event`)
 
