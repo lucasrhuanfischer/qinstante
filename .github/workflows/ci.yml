@@ -32,7 +32,7 @@ jobs:
 
       # Código das apps, sem documentação (quantificador "every": o arquivo precisa casar com
       # TODOS os padrões da lista, então os "!" funcionam como exclusão).
-      - uses: dorny/paths-filter@v3
+      - uses: dorny/paths-filter@v4
         id: src
         with:
           predicate-quantifier: every
@@ -54,7 +54,7 @@ jobs:
               - 'apps/web/**'
               - '!apps/web/**/*.md'
 
-      - uses: dorny/paths-filter@v3
+      - uses: dorny/paths-filter@v4
         id: shared
         with:
           filters: |
