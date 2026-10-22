@@ -28,8 +28,15 @@ next-env.d.ts
 .vscode/*
 !.vscode/extensions.json
 .vercel
-.conductor
+.conductor/*
+!.conductor/settings.toml
 .trunk
 
-# Claude Code (arquivo local de cada dev)
+# Claude Code (arquivos locais de cada dev)
 .claude/settings.local.json
+.claude/dev-credentials.local.md
+.claude/cycle-logs/
+
+# Evidências visuais do fluxo de IA: servem para o agent olhar na hora, não são versionadas
+docs/features/**/screenshots/
+docs/features/**/test/e2e/
