@@ -14,12 +14,6 @@ interface PolaroidProps {
     showDownloadButton?: boolean;
 }
 
-interface ImageDimensions {
-    width: number;
-    height: number;
-    aspectRatio: number;
-}
-
 /**
  * @TODO: change this priority to true in the future, after the blur image is implemented
  */
@@ -27,7 +21,6 @@ export function Polaroid({ memory, priority = false, showDownloadButton = false 
     const [isRevealed, setIsRevealed] = useState(false);
     const [isImageLoading, setIsImageLoading] = useState(true);
     const [hasImageError, setHasImageError] = useState(false);
-    const [imageDimensions, setImageDimensions] = useState<ImageDimensions | null>(null);
 
     const { downloadMemoryMutation } = useMemoryCrud();
 
@@ -37,52 +30,11 @@ export function Polaroid({ memory, priority = false, showDownloadButton = false 
         return () => clearTimeout(timer);
     }, [memory]);
 
-    // Função para detectar dimensões da imagem
-    const handleImageLoad = (event: React.SyntheticEvent<HTMLImageElement>) => {
-        const img = event.currentTarget;
-        const aspectRatio = img.naturalWidth / img.naturalHeight;
-        setImageDimensions({
-            width: img.naturalWidth,
-            height: img.naturalHeight,
-            aspectRatio,
-        });
-        setIsImageLoading(false);
-    };
-
-    // Função para determinar o melhor layout baseado no aspect ratio
-    const getImageLayout = () => {
-        if (!imageDimensions) return { containerClass: '', imageClass: '' };
-
-        const { aspectRatio } = imageDimensions;
-
-        // Foto horizontal (aspect ratio > 1.3)
-        if (aspectRatio > 1.3) {
-            return {
-                containerClass: 'w-full h-80', // Container mais baixo para fotos horizontais
-                imageClass: 'object-cover w-full h-full',
-            };
-        }
-
-        // Foto vertical (aspect ratio < 0.8)
-        if (aspectRatio < 0.8) {
-            return {
-                containerClass: 'w-80 h-full mx-auto', // Container mais estreito para fotos verticais
-                imageClass: 'object-cover w-full h-full',
-            };
-        }
-
-        // Foto quadrada (aspect ratio entre 0.8 e 1.3)
-        return {
-            containerClass: 'w-80 h-80 mx-auto', // Container quadrado
-            imageClass: 'object-cover w-full h-full',
-        };
-    };
-
     return (
         <div className="relative">
-            <div className="relative bg-white p-4 pb-8 shadow-2xl transform rotate-2 hover:rotate-0 transition-all duration-1500 ease-out animate-float">
+            <div className="relative w-[23rem] max-w-[calc(100vw-2rem)] bg-white p-4 pb-8 shadow-2xl transform rotate-2 hover:rotate-0 transition-all duration-1500 ease-out animate-float">
                 <div className="relative bg-gray-100 p-2 shadow-inner">
-                    <div className={cn('relative w-80 h-88  overflow-hidden bg-matte-black')}>
+                    <div className="relative w-full aspect-[10/11] overflow-hidden bg-matte-black">
                         {/* Polaroid reveal effect (black layer) */}
                         <div
                             className={`absolute inset-0 transition-opacity duration-500 ease-out ${
@@ -132,39 +84,25 @@ export function Polaroid({ memory, priority = false, showDownloadButton = false 
                                         </div>
                                     )}
 
-                                    {/* Actual image with adaptive layout */}
                                     {!hasImageError && (
-                                        <div
+                                        <Image
+                                            src={memory.file.url}
+                                            alt={memory.description || 'Memória especial'}
+                                            fill
                                             className={cn(
-                                                'relative overflow-hidden transition-all duration-300',
-                                                imageDimensions
-                                                    ? getImageLayout().containerClass
-                                                    : 'w-72 h-72 mx-auto',
+                                                'object-cover transition-opacity duration-500',
+                                                isImageLoading ? 'opacity-0' : 'opacity-100',
                                             )}
-                                        >
-                                            <Image
-                                                src={memory.file.url}
-                                                alt={memory.description || 'Memória especial'}
-                                                width={imageDimensions?.width || 320}
-                                                height={imageDimensions?.height || 320}
-                                                className={cn(
-                                                    'transition-opacity duration-500',
-                                                    imageDimensions
-                                                        ? getImageLayout().imageClass
-                                                        : 'object-cover w-full h-full',
-                                                    isImageLoading ? 'opacity-0' : 'opacity-100',
-                                                )}
-                                                priority={priority}
-                                                loading={priority ? 'eager' : 'lazy'}
-                                                quality={100}
-                                                onLoad={handleImageLoad}
-                                                onError={() => {
-                                                    setIsImageLoading(false);
-                                                    setHasImageError(true);
-                                                }}
-                                                sizes="(max-width: 768px) 100vw, 320px"
-                                            />
-                                        </div>
+                                            priority={priority}
+                                            loading={priority ? 'eager' : 'lazy'}
+                                            quality={100}
+                                            onLoad={() => setIsImageLoading(false)}
+                                            onError={() => {
+                                                setIsImageLoading(false);
+                                                setHasImageError(true);
+                                            }}
+                                            sizes="(max-width: 768px) 90vw, 352px"
+                                        />
                                     )}
                                 </div>
                             ) : (
@@ -200,13 +138,17 @@ export function Polaroid({ memory, priority = false, showDownloadButton = false 
 
                     {memory?.description && (
                         <div className="text-center mb-2">
-                            <p className="text-sm text-gray-800 leading-relaxed">{memory.description}</p>
+                            <p className="text-sm text-gray-800 leading-relaxed break-words">
+                                {memory.description}
+                            </p>
                         </div>
                     )}
 
                     {memory?.message && (
                         <div className="text-center">
-                            <p className="text-sm text-gray-600 italic">&quot;{memory.message}&quot;</p>
+                            <p className="text-sm text-gray-600 italic break-words">
+                                &quot;{memory.message}&quot;
+                            </p>
                         </div>
                     )}
                 </div>
