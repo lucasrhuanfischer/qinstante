@@ -8,7 +8,7 @@ API NestJS 10 (Fastify) + Prisma 6 + PostgreSQL do Qinstante. Faz parte do monor
 # na raiz do monorepo
 pnpm install
 cp apps/api/.env.example apps/api/.env   # ajuste POSTGRES_*, JWT_*, etc.
-pnpm db:up                               # Postgres (:5438)
+pnpm db:up                               # Postgres (:5438) + Mailpit (:8025)
 pnpm db:migrate                          # prisma migrate deploy + generate
 pnpm dev:api                             # http://localhost:4000 · Swagger em /docs
 ```

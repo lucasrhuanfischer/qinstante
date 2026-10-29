@@ -85,7 +85,7 @@ Detalhada na skill **`/new-use-case`** (schema: **`/prisma-migration`**).
 | falha ao criar | `NotCreated` | 403 |
 | gateway externo falhou | `BadGateway` | 502 |
 
-- O `HttpExceptionFilter` responde `{ message, statusCode }` e registra o erro (rotas `/v1/*`). Não monte resposta de erro no controller. A Web exibe `message`: escreva a mensagem como copy de produto.
+- O `HttpExceptionFilter` responde `{ message, statusCode, code? }` e registra o erro (rotas `/v1/*`). Não monte resposta de erro no controller. A Web exibe `message`: escreva a mensagem como copy de produto. Quando a Web precisa reagir ao erro, passe um `code` estável como segundo argumento (`super('mensagem', 'EMAIL_ALREADY_EXISTS')`) e atualize `apps/web/src/shared/consts/apiErrorCodes.ts`.
 
 ### Resposta
 
