@@ -4,11 +4,14 @@ import { ApiTags } from '@nestjs/swagger';
 import { DeleteBulkMemoryService } from './deleteBulkMemory.service';
 import { DeleteBulkMemoryDTO } from './dto/deleteBulkMemory.dto';
 
+import User from '@/module/user/domain/user/user';
 import ITransactionManager, {
   ITransactionManagerSymbol,
 } from '@/shared/core/infra/transactionManager.interface';
 import { ValidatedBody } from '@/shared/decorators';
+import { GetUser } from '@/shared/decorators/getUser.decorator';
 import { JwtAuthGuard } from '@/shared/guards/jwtAuth.guard';
+import { UserTypeEnum } from '@/shared/types/user';
 
 @Controller('/memory/delete-bulk')
 @ApiTags('memory')
@@ -22,7 +25,13 @@ export class DeleteBulkMemoryController {
 
   @Post()
   @HttpCode(HttpStatus.NO_CONTENT)
-  async handle(@ValidatedBody() body: DeleteBulkMemoryDTO): Promise<void> {
-    await this.transactionManager.run(() => this.useCase.execute(body));
+  async handle(@GetUser() user: User, @ValidatedBody() body: DeleteBulkMemoryDTO): Promise<void> {
+    const payload: DeleteBulkMemoryDTO = {
+      ...body,
+      userId: user.id.toValue(),
+      isAdmin: user.type.value === UserTypeEnum.ADMIN,
+    };
+
+    await this.transactionManager.run(() => this.useCase.execute(payload));
   }
 }

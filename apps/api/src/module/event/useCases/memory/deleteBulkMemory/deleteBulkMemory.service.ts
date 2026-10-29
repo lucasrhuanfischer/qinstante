@@ -3,6 +3,11 @@ import { Inject, Injectable } from '@nestjs/common';
 import DeleteBulkMemoryErrors from './deleteBulkMemory.error';
 import { DeleteBulkMemoryDTO } from './dto/deleteBulkMemory.dto';
 
+import Memory from '@/module/event/domain/memory/memory';
+import {
+  IEventRepository,
+  IEventRepositorySymbol,
+} from '@/module/event/repositories/event.repository.interface';
 import {
   IMemoryRepository,
   IMemoryRepositorySymbol,
@@ -20,11 +25,12 @@ const MAX_MEMORY_IDS_TO_DELETE = 30;
 export class DeleteBulkMemoryService {
   constructor(
     @Inject(IMemoryRepositorySymbol) private readonly memoryRepo: IMemoryRepository,
+    @Inject(IEventRepositorySymbol) private readonly eventRepo: IEventRepository,
     @Inject(IFileRepositorySymbol) private readonly fileRepo: IFileRepository,
     @Inject(IFileStoreServiceSymbol) private readonly fileStoreService: IFileStoreService,
   ) {}
 
-  async execute({ memoryIds }: DeleteBulkMemoryDTO) {
+  async execute({ memoryIds, userId, isAdmin }: DeleteBulkMemoryDTO) {
     if (memoryIds.length > MAX_MEMORY_IDS_TO_DELETE) {
       throw new DeleteBulkMemoryErrors.MaxMemoryIdsToDeleteExceeded(MAX_MEMORY_IDS_TO_DELETE);
     }
@@ -32,6 +38,10 @@ export class DeleteBulkMemoryService {
     const memories = await this.memoryRepo.findAllByIds(memoryIds);
 
     if (memories.length !== memoryIds.length) {
+      throw new DeleteBulkMemoryErrors.MemoriesNotFound();
+    }
+
+    if (!isAdmin && !(await this.ownsAllEvents(memories, userId))) {
       throw new DeleteBulkMemoryErrors.MemoriesNotFound();
     }
 
@@ -51,5 +61,12 @@ export class DeleteBulkMemoryService {
     if (!allDeleted) {
       throw new DeleteBulkMemoryErrors.MemoriesNotDeleted();
     }
+  }
+
+  private async ownsAllEvents(memories: Memory[], userId: string): Promise<boolean> {
+    const eventIds = [...new Set(memories.map(({ eventId }) => eventId.toValue()))];
+    const events = await this.eventRepo.findByIds(eventIds);
+
+    return events.length === eventIds.length && events.every((event) => event.userId.toValue() === userId);
   }
 }
