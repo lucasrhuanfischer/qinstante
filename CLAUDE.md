@@ -29,7 +29,7 @@ O que **ainda falta** no produto está em [`specs/`](specs/README.md): backlog d
 
 ```bash
 pnpm install          # instala tudo (um único pnpm-lock.yaml, na raiz)
-pnpm db:up            # Postgres :5438 (docker-compose da API)
+pnpm db:up            # Postgres :5438 + Mailpit :8025 (docker-compose da API)
 pnpm db:migrate       # prisma migrate deploy + generate
 pnpm dev              # API :4000 + Web :3000
 pnpm dev:api | dev:web
@@ -52,7 +52,7 @@ pnpm --filter @qinstante/web <script>
 1. **Contrato API ↔ Web no mesmo PR.** Mudou rota, payload, resposta ou mensagem/status de erro de que a Web depende em `apps/api`? Atualize `apps/web/src/lib/services/*` e `apps/web/src/shared/types/dtos/*` no mesmo PR. É a razão do monorepo.
 2. **Slice vertical na ordem certa.** `apps/api` (schema/migration Prisma → domínio → repositório + mapper → use case → controller) → `apps/web` (DTO/tipos → service → hook React Query → UI). É também a ordem dos commits.
 3. **Use case é a unidade da API.** Uma pasta por ação em `src/module/<dominio>/useCases/<recurso>/<ação>/` com `controller`, `service` (`execute`), `error.ts`, `module`, `dto/` e `*.service.spec.ts`. Erro é `throw` de subclasse de `GenericErrors` (sem `Either`/`Result`), mensagem em pt-BR. Referência: `event` (`createEvent`).
-4. **Resposta é `{ data, meta }`, montada pelo interceptor.** O controller devolve o DTO cru (`Mapper.toDTO`); erro sai do `HttpExceptionFilter` como `{ message, statusCode }`. Não monte nenhum dos dois à mão.
+4. **Resposta é `{ data, meta }`, montada pelo interceptor.** O controller devolve o DTO cru (`Mapper.toDTO`); erro sai do `HttpExceptionFilter` como `{ message, statusCode, code? }`. Não monte nenhum dos dois à mão.
 5. **Persistência via repositório + mapper.** Interface + `Symbol` + implementação Prisma (`this.manager()`) + fake de teste; mapper com `toDomain`/`toPersistence`/`toDTO`. Soft delete é transparente. Escrita em vários repos vai dentro de `transactionManager.run`.
 6. **Migration aplicada é imutável.** Migrations rodam sozinhas no deploy (`prisma migrate deploy` no start do container). Revise o SQL no PR; nunca edite uma migration que já foi para a `main`. Models em `prisma/schema/*.prisma`, nunca em `prisma/schema.prisma`.
 7. **Autorização na API, sempre.** Organizador: `JwtAuthGuard` (+ `UserRoleGuard` para admin). Convidado: `JwtEventAuthGuard` (+ `EventEndAtGuard` quando a ação só vale durante o evento). Webhook: `StripeWebhookGuard`. Esconder botão na Web nunca é a única proteção.

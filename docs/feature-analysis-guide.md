@@ -120,10 +120,10 @@ Não há pacote de contrato compartilhado: os tipos da Web (`src/lib/services/<d
       embrulhada em `{ data, meta }`).
 - [ ] Tipos da Web correspondentes: `Create…Request`, `…Response`, `XxxDTO` estendendo `BaseDTO`, datas
       como string ISO.
-- [ ] Erros novos (status + `message` em pt-BR, no formato `{ message, statusCode }` do
+- [ ] Erros novos (status + `message` em pt-BR, no formato `{ message, statusCode, code? }` do
       `HttpExceptionFilter`) e quais a Web precisa tratar de forma específica. Se a Web vai reagir a um erro
-      em particular, decida aqui o identificador estável (`error.code` ou equivalente) em vez de comparar
-      texto de mensagem.
+      em particular, defina aqui o `code` estável (segundo argumento da classe de `GenericErrors`) em vez de
+      comparar texto de mensagem.
 - [ ] Mudança **quebra** consumidor existente na Web? Liste os usos (`rg` pelo path e pelo nome do tipo) e
       o plano de atualização no mesmo PR.
 - [ ] Ordem de deploy: a API publica no merge (Docker + Hostinger) e a Web pela Vercel. Mudança
@@ -168,8 +168,8 @@ Uma ação = uma pasta `src/module/<dominio>/useCases/<recurso>/<ação>/`. Use 
 - [ ] Falha por `throw` de subclasse de `GenericErrors.*` em `<ação>.error.ts`, mensagem pt-BR.
 - [ ] Liste os **erros novos**, a classe base e o status de cada um (`NotFound` 404, `InvalidParam` 400,
       `NotAuthorized` 401, `Conflict` 409, `NotCreated` 403, `BadGateway` 502).
-- [ ] Identificador estável para os erros a que a Web reage (o filtro hoje devolve só
-      `{ message, statusCode }`; mudança no filtro é retrocompatível e entra no blueprint).
+- [ ] `code` estável para os erros a que a Web reage (o filtro devolve `{ message, statusCode, code? }`;
+      a Web lê `FormattedError.code` e as constantes de `apps/web/src/shared/consts/apiErrorCodes.ts`).
 - [ ] Resposta: DTO cru no controller; o interceptor embrulha. Listagem com `PaginatedResult<T>`.
 
 ---

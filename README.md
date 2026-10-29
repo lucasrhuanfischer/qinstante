@@ -22,7 +22,7 @@ Pré-requisitos: Node 22.13.0 (`nvm use`), pnpm 10.15.1 (`npm i -g pnpm@10.15.1`
 pnpm install
 cp apps/api/.env.example apps/api/.env
 cp apps/web/.env.example apps/web/.env
-pnpm db:up        # Postgres :5438
+pnpm db:up        # Postgres :5438 + Mailpit (e-mails de dev em http://localhost:8025)
 pnpm db:migrate
 pnpm dev          # API :4000 (Swagger /docs) + Web :3000
 ```

@@ -39,21 +39,23 @@ Sem estes, o produto está inseguro ou uma cobrança pode ser burlada.
 ### 2. Webhook da Stripe: segredo e assinatura
 
 - [ ] `STRIPE_WEBHOOK_SECRET` (API) e `NEXT_API_SECRET` (Vercel) definidos e iguais em produção
+- [ ] `StripeWebhookGuard` aplicado no `ProcessPaymentController` (tarefa própria, depois do item acima)
 - [x] Decisão sobre validar a assinatura `stripe-signature`: fica sem validar por enquanto, por escolha. A rota da Web tem um comentário no ponto onde a validação entraria; o passo 2 abaixo vale quando o tema voltar.
 
-**Como funciona hoje.** A Stripe chama `POST /api/v1/webhook/process-payment` na Web. A rota acrescenta `x-api-secret = NEXT_API_SECRET` e repassa à API (`POST /v1/webhook/payment/process-payment`), onde o `StripeWebhookGuard` compara esse header com `STRIPE_WEBHOOK_SECRET`. Apesar do nome, o valor **não** é o `whsec_...` do endpoint da Stripe: é um segredo compartilhado entre Vercel e API. E:
+**Como funciona hoje.** A Stripe chama `POST /api/v1/webhook/process-payment` na Web. A rota acrescenta `x-api-secret = NEXT_API_SECRET` e repassa à API (`POST /v1/webhook/payment/process-payment`). Apesar do nome, `STRIPE_WEBHOOK_SECRET` **não** é o `whsec_...` do endpoint da Stripe: é um segredo compartilhado entre Vercel e API. E:
 
-- se `STRIPE_WEBHOOK_SECRET` estiver vazio, o guard **libera qualquer chamada**;
+- o `StripeWebhookGuard` (`apps/api/src/shared/guards/stripeWebhook.guard.ts`), que compara o `x-api-secret` com `STRIPE_WEBHOOK_SECRET`, **não está aplicado** no `ProcessPaymentController`. A rota da API aceita qualquer chamada, com ou sem `x-api-secret`. Aplicar o guard é uma tarefa própria: antes do deploy dela, os dois segredos precisam ter o mesmo valor em produção, ou todo pagamento deixa de confirmar;
+- mesmo aplicado, o guard **libera qualquer chamada** se `STRIPE_WEBHOOK_SECRET` estiver vazio;
 - ninguém valida a assinatura `stripe-signature` do evento (nem a Web nem a API usam `stripe.webhooks.constructEvent`). Quem chamar a rota pública da Web com um `checkout.session.completed` e o id de uma sessão de checkout publica o evento sem pagar. O organizador conhece o id da própria sessão: ele está na `paymentUrl`.
 
 **O que fazer.**
 1. Confira no painel da Vercel que `NEXT_API_SECRET` existe em Production e que o `API_ENV_FILE` tem `STRIPE_WEBHOOK_SECRET` com o mesmo valor. No Dashboard da Stripe (live) → Developers → Webhooks, confirme que o endpoint aponta para `https://qinstante.com.br/api/v1/webhook/process-payment` e escuta os quatro eventos de `checkout.session.*` tratados em `processPayment`.
 2. Abra uma spec (ou tarefa direta no `/analyze`) para validar a assinatura: a rota da Web precisa do corpo **bruto** (`request.text()`, não `request.json()`) e do `whsec_...` do endpoint live para chamar `constructEvent`; o guard da API passa a recusar quando o segredo compartilhado está vazio.
 
-**O que acontece sem.** Com o segredo vazio, qualquer pessoa marca qualquer evento como pago. Com o segredo certo mas sem assinatura, a rota pública da Web continua aceitando evento forjado.
+**O que acontece sem.** Sem o guard aplicado (situação atual), quem chamar a rota da API direto com um `checkout.session.completed` e o id de uma sessão de checkout marca o evento como pago, inclusive um evento trial. Com o guard aplicado e o segredo vazio, acontece o mesmo. Com o segredo certo mas sem assinatura, a rota pública da Web continua aceitando evento forjado.
 
 **Como verificar.**
-- `curl -s -o /dev/null -w '%{http_code}' -X POST https://<api>/v1/webhook/payment/process-payment -H 'Content-Type: application/json' -d '{}'` devolve **403** (sem `x-api-secret`). Se devolver 400/404/500, o guard deixou passar e o segredo está vazio.
+- `curl -s -o /dev/null -w '%{http_code}' -X POST https://<api>/v1/webhook/payment/process-payment -H 'Content-Type: application/json' -d '{}'` devolve **403** (sem `x-api-secret`) depois que o guard for aplicado. Hoje a rota não tem guard e o 403 não acontece. Com o guard aplicado, uma resposta diferente de 403 indica que o segredo está vazio.
 - Depois da assinatura: o mesmo `curl` contra a rota da Web, sem `stripe-signature`, devolve 400; um evento real reenviado pelo Dashboard da Stripe (Webhooks → evento → *Resend*) continua publicando o evento.
 
 ### 3. `POST /memory/download` sem autenticação
@@ -78,7 +80,7 @@ Sem estes, o produto está inseguro ou uma cobrança pode ser burlada.
 - [ ] API key do Resend criada com permissão de envio
 - [ ] Variáveis SMTP no `API_ENV_FILE`
 
-**O que fazer.** A `main` ainda não envia e-mail; o login por link mágico (hoje só numa branch de feature) depende disso.
+**O que fazer.** A API envia e-mail por SMTP quando `SMTP_HOST` está definido; sem ele, não envia nada e registra só o assunto no log. O cadastro sem senha e o login por link mágico dependem desse envio.
 
 1. Resend → Domains → *Add domain* `qinstante.com.br`. Publique no DNS os registros que ele mostrar (SPF/`TXT`, DKIM/`CNAME` ou `TXT`, e o `MX` de retorno se pedir). Um registro DMARC (`_dmarc`, `p=none` para começar) ajuda a entrega.
 2. Resend → API Keys → crie uma chave com *Sending access* restrita ao domínio.
@@ -89,11 +91,31 @@ Sem estes, o produto está inseguro ou uma cobrança pode ser burlada.
 
 **Como verificar.** O domínio aparece como *Verified* no Resend. Um pedido de link mágico em produção para um e-mail seu chega na caixa de entrada (não no spam) e aparece em Resend → Emails com status *Delivered*. Nos cabeçalhos da mensagem, `spf=pass` e `dkim=pass`.
 
+### 5. Ligar o evento trial
+
+- [ ] §4 concluído: domínio verificado e um link de teste entregue na caixa de entrada
+- [ ] Endpoint da Stripe escutando `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.expired` e `checkout.session.async_payment_failed`
+- [ ] `access_days` do plano `event_basic` conferido em produção
+- [ ] FAQ da home revisado para falar do teste grátis, em `apps/web/src/app/(home)/components/Faq/faqItems.ts` (a fonte única da tela e do JSON-LD `FAQPage`). Hoje as respostas sobre pagamento, prazo do QR code e acesso descrevem só o evento pago.
+- [ ] `TRIAL_SIGNUP_ENABLED=true` no `API_ENV_FILE` e Deploy API rodado
+
+**O que fazer.** A flag `TRIAL_SIGNUP_ENABLED` liga o cadastro só com e-mail (`POST /v1/auth/sign-up-passwordless`) e faz o "Criar meu evento" da home abrir o wizard do evento trial. Desligada (ou ausente), o cadastro responde 403 `PASSWORDLESS_SIGNUP_DISABLED` e o botão leva a `/entrar`, como antes.
+
+1. Termine o §4 e confirme que um link de acesso chega na caixa de entrada.
+2. No Dashboard da Stripe (live) → Developers → Webhooks, confira que o endpoint escuta os quatro eventos acima. O `expired` é o que devolve um trial com checkout abandonado a `draft`.
+3. Rode `select price, access_days from plan where type = 'event_basic'` no banco de produção. A janela do convidado no trial é o fim do dia de `endAt + min(7, access_days)`. Com `access_days` nulo ou menor que 1, o trial cai nos 7 dias e passa a dar mais tempo de galeria que o plano pago.
+4. Revise o FAQ da home para que ele descreva o teste grátis (limite de fotos, sem download, publicação paga) antes de ligar a flag.
+5. Acrescente `TRIAL_SIGNUP_ENABLED=true` ao `API_ENV_FILE` (a variável já está mapeada em `apps/api/docker-compose.prod.yml`) e rode **Actions → Deploy API → Run workflow**.
+
+**O que acontece sem.** Com a flag ligada antes do e-mail funcionar, o visitante cria a conta sem senha e não recebe o link para voltar: quando a sessão expirar, ele perde o acesso ao próprio evento. Sem o `expired` no webhook, um trial com checkout abandonado fica em `pending_payment` com uma `paymentUrl` vencida até o fim da janela.
+
+**Como verificar.** `GET https://<api>/v1/auth/sign-up-passwordless/status` responde `{ "data": { "enabled": true } }`, e "Criar meu evento" na home, sem estar logado, abre o wizard. Um trial de teste criado em produção recebe o link de acesso por e-mail.
+
 ---
 
 ## Limpeza
 
-### 5. Arquivar os repositórios antigos
+### 6. Arquivar os repositórios antigos
 
 - [ ] `event-mvp` arquivado no GitHub
 - [ ] `event-client` arquivado no GitHub

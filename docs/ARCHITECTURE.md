@@ -12,14 +12,14 @@ O Qinstante é um SaaS mobile-first (navegador, não app nativo) para eventos so
 4. As memórias formam uma **galeria coletiva** que os convidados veem e que o organizador pode **apresentar ao vivo** (slideshow em tela cheia), moderar (ocultar, apagar) e baixar.
 5. A galeria continua acessível até `availableUntil`, calculado a partir do fim do evento e dos dias de acesso do plano.
 
-Monetização: um plano pago por evento (`PlanTypeEnum.EVENT_BASIC`, preço e `accessDays` em `plan`). Admin pode criar evento de teste sem cobrança (`isForTesting`).
+Monetização: um plano pago por evento (`PlanTypeEnum.EVENT_BASIC`, preço e `accessDays` em `plan`). Admin pode criar evento de teste sem cobrança (`isForTesting`). O visitante também pode criar, pela home, um **evento trial** grátis e com limites, com conta só de e-mail; ele paga o mesmo plano quando decide publicar (ver [Pagamento e status do evento](#pagamento-e-status-do-evento)).
 
 ## Públicos
 
 | Público | Onde usa | Como entra | Prioridade |
 |---------|----------|------------|------------|
 | Visitante | `(home)` em `/` | — | SEO e conversão |
-| Organizador | `(painel)` em `/painel` | e-mail + senha | clareza de formulário e gestão |
+| Organizador | `(painel)` em `/painel` | e-mail + senha, ou magic link enviado por e-mail | clareza de formulário e gestão |
 | Admin | `(painel)` (mesmas telas, mais poderes) | conta com `type = admin` | operação: planos, usuários, eventos de qualquer dono |
 | Convidado | `(event)` em `/evento/[slug]` | link/QR com `?t=<id do acesso>` | performance, rede ruim, muita gente junta |
 | Stripe | rota de webhook | `x-api-secret` | idempotência do status de pagamento |
@@ -58,7 +58,7 @@ NestJS 10 sobre Fastify, Prisma 6, PostgreSQL. Clean Architecture/DDD por domín
 | `event` | `event`, `eventConfig` (cores, mensagem de boas-vindas), `eventAccess` (links de acesso `guest`/`owner`), `memory` |
 | `billing` | `plan`, `payment` (criação do checkout) |
 | `user` | usuários (`admin`/`common`) |
-| `auth` | `signUp`, `signIn`, `refresh`, `signInByToken` (convidado) |
+| `auth` | `signUp`, `signIn`, `refresh`, `signInByToken` (convidado), `signUpPasswordless` e `getSignUpPasswordlessStatus` (conta sem senha), `requestMagicLink`, `verifyMagicLink` e `createMagicLink` (magic link) |
 | `webhook` | `processPayment` (eventos de checkout da Stripe) |
 | `shared` | `file` (upload S3), `log` (registro de erros em tabela) |
 
@@ -68,11 +68,11 @@ O caminho de uma requisição:
 HTTP → guard → controller → transactionManager.run → service.execute
         → domínio (Entity/ValueObject, Guard) + repositório (interface → Prisma via this.manager())
         → mapper.toDTO → TransformResponseInterceptor → { data, meta }
-erro → throw GenericErrors.* → HttpExceptionFilter → { message, statusCode } (+ log em tabela nas rotas /v1)
+erro → throw GenericErrors.* → HttpExceptionFilter → { message, statusCode, code? } (+ log em tabela nas rotas /v1)
 ```
 
 - **ALS** (`nestjs-cls`, middleware em todas as rotas) carrega a transação ativa e o evento autenticado; o `BaseRepository.manager()` usa a transação e injeta `deletedAt: null` nos finds.
-- Erro não tem `code`: a Web exibe `message`. Ver [`AGENTS.md`](../AGENTS.md#erros).
+- O erro pode trazer um `code` estável (segundo argumento das classes de `GenericErrors`). A Web exibe `message` e decide fluxo só pelo `code`. Ver [`AGENTS.md`](../AGENTS.md#erros).
 
 ### `apps/web` (`@qinstante/web`)
 
@@ -112,7 +112,9 @@ Vazio. Reservado para `packages/contracts` (DTOs compartilhados), que substituir
 
 **Convidado.** Não tem conta. O link do evento carrega o id de um `EventAccess` (`?t=`); `signInByToken` troca esse id por um `eventToken` com validade até `availableUntil`. `JwtEventAuthGuard` põe o evento em `request.event` (`@GetEvent()`); `EventEndAtGuard` restringe ações ao período do evento. Evento encerrado leva o convidado direto para a galeria.
 
-**Webhook.** A Stripe chama `https://<web>/api/v1/webhook/process-payment`. A rota da Web acrescenta `x-api-secret = NEXT_API_SECRET` e repassa para `POST /v1/webhook/payment/process-payment` na API, onde `StripeWebhookGuard` compara com `STRIPE_WEBHOOK_SECRET`. ⚠️ Hoje ninguém valida a assinatura `stripe-signature` do evento, e o guard libera tudo quando `STRIPE_WEBHOOK_SECRET` está vazio. Pendência em [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md).
+**Webhook.** A Stripe chama `https://<web>/api/v1/webhook/process-payment`. A rota da Web acrescenta `x-api-secret = NEXT_API_SECRET` e repassa para `POST /v1/webhook/payment/process-payment` na API. ⚠️ O `StripeWebhookGuard`, que compararia o header com `STRIPE_WEBHOOK_SECRET`, não está aplicado no `ProcessPaymentController`: a rota da API aceita qualquer chamada. Ninguém valida a assinatura `stripe-signature` do evento, e o guard, quando aplicado, libera tudo se `STRIPE_WEBHOOK_SECRET` estiver vazio. Pendência em [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md).
+
+**Organizador sem senha.** Com `TRIAL_SIGNUP_ENABLED=true`, a home abre o wizard do trial: `POST /auth/sign-up-passwordless` cria a conta, devolve a sessão e envia um magic link. Para voltar depois, o organizador pede um link em `/entrar` (`POST /auth/magic-link`) e abre `/entrar/magic?token=...`, que troca o token por sessão (`POST /auth/magic-link/verify`). O link vale 30 minutos e uma vez só.
 
 ## Pagamento e status do evento
 
@@ -120,12 +122,16 @@ Vazio. Reservado para `packages/contracts` (DTOs compartilhados), que substituir
 2. A tela `confirmar-pagamento` redireciona para o checkout hospedado.
 3. `processPayment` traduz o evento da Stripe:
 
-| Evento Stripe | Evento | Pagamento |
-|---------------|--------|-----------|
-| `checkout.session.completed` | `published` | `approved` |
-| `checkout.session.async_payment_succeeded` | `published` | `approved` |
-| `checkout.session.expired` | `cancelled` | `expired` |
-| `checkout.session.async_payment_failed` | `pending_payment` | `rejected` |
+| Evento Stripe | Evento | Evento trial | Pagamento |
+|---------------|--------|--------------|-----------|
+| `checkout.session.completed` | `published` | `published`, sem limites de trial | `approved` |
+| `checkout.session.async_payment_succeeded` | `published` | `published`, sem limites de trial | `approved` |
+| `checkout.session.expired` | `cancelled` | `draft` | `expired` |
+| `checkout.session.async_payment_failed` | `pending_payment` | `draft` | `rejected` |
+
+No trial devolvido a `draft`, o evento continua funcionando com os mesmos limites e o organizador pode publicar de novo. Na aprovação, `Event.endTrial()` desliga `isTrial` e recalcula `availableUntil` com `plan.accessDays`. Um `expired` que chega depois de `completed` é ignorado.
+
+**Evento trial.** Nasce em `draft`, sem cobrança, com `availableUntil` no fim do dia de `endAt + min(7, plan.accessDays)`. O convidado entra com o trial em `draft` ou `pending_payment`. A API limita 10 envios por trial (apagados e ocultos contam), 1 trial por conta a cada 7 dias e bloqueia download. `POST /event/:id/convert-to-paid` só aceita trial em `draft` ou `pending_payment`: cria o checkout com o preço do `event_basic` (o mesmo que a tela mostra via `GET /plan/current`) e, se já houver checkout pendente, devolve a mesma `paymentUrl`. Plano com preço zero publica direto.
 
 Os status `in_progress` e `completed` existem no enum, mas nenhum código atual transiciona para eles automaticamente.
 
@@ -135,7 +141,7 @@ Os status `in_progress` e `completed` existem no enum, mas nenhum código atual 
 - UUID em todo id, `created_at/updated_at/deleted_at` em `timestamptz`, tabelas em snake_case (`@@map`).
 - **Soft delete** nas entidades de domínio, aplicado pelo `BaseRepository`.
 - Migrations em `prisma/migrations/`, aplicadas **no start do container** (`prisma migrate deploy` no `CMD` do `Dockerfile`). Um PR com migration mexe no banco de produção no deploy seguinte. Migration aplicada não se edita.
-- Local: `pnpm db:up` sobe Postgres em `:5438` (`apps/api/docker-compose.db.yml`). O e2e usa um schema próprio criado em `prisma/prisma-test-setup.ts`.
+- Local: `pnpm db:up` sobe Postgres em `:5438` e o Mailpit (SMTP em `:1025`, caixa de entrada em `http://localhost:8025`), pelo `apps/api/docker-compose.db.yml`. O e2e usa um schema próprio criado em `prisma/prisma-test-setup.ts`.
 - Arquivos (capa do evento, fotos) ficam no **AWS S3**; o banco guarda só `file` (nome, path, url, tamanho). Os hosts liberados para `next/image` estão em `apps/web/next.config.ts`.
 
 ## Infra de produção
@@ -148,10 +154,10 @@ Os status `in_progress` e `completed` existem no enum, mas nenhum código atual 
 | Arquivos | **AWS S3** | `AWS_S3_*`. |
 | Pagamento | **Stripe** | Checkout hospedado + webhook. `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`. |
 | Observabilidade | **New Relic** | `apps/api/newrelic.js`, `require('newrelic')` no topo do `main.ts`. Logs Pino. Alertas de erro no Discord (`messageLogger`). |
-| E-mail transacional | — | Não existe na `main`. Plano: Resend via SMTP, ver [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md). |
+| E-mail transacional | SMTP (`nodemailer`) | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`. Em dev, Mailpit. Sem `SMTP_HOST`, a API não envia e registra só o assunto no log. Produção: Resend via SMTP, ver [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md). |
 | Fila | AWS SQS | Implementação pronta, `SqsModule` desligado em `app.module.ts`. |
 
-Variáveis da API em produção: secret **`API_ENV_FILE`** do environment `production` no GitHub (um `KEY=valor` por linha), enviado à Hostinger a cada deploy. Sem ele, valem as variáveis do painel da Hostinger. Variáveis da Web: painel da Vercel.
+Variáveis da API em produção: secret **`API_ENV_FILE`** do environment `production` no GitHub (um `KEY=valor` por linha), enviado à Hostinger a cada deploy. Sem ele, valem as variáveis do painel da Hostinger. `TRIAL_SIGNUP_ENABLED=true` liga o cadastro sem senha e o CTA de trial da home; sem ela, os dois ficam desligados. Variáveis da Web: painel da Vercel.
 
 ## CI/CD
 

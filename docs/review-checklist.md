@@ -74,11 +74,11 @@ Referência: o recurso **`event`**, em `apps/api/src/module/event/useCases/event
       **não** monta resposta de erro à mão: o `HttpExceptionFilter` traduz.
 - [ ] Status certo pela classe lançada: `NotFound` 404 · `InvalidParam` 400 · `NotAuthorized` 401 ·
       `Conflict` 409 · `NotCreated` 403 · `BadGateway` 502.
-- [ ] Erro sai do filtro como `{ message, statusCode }`. Quando a Web precisa **reagir** a um erro
+- [ ] Erro sai do filtro como `{ message, statusCode, code? }`. Quando a Web precisa **reagir** a um erro
       específico (redirecionar, trocar de tela, mostrar CTA), ela não pode depender do texto da
-      `message`: o diff introduz um identificador estável (`error.code` ou equivalente) e mexe no filtro
-      de forma retrocompatível, ou registra por que o status basta. Mudança de status ou de identificador
-      tem o consumidor na Web atualizado no mesmo PR (§3).
+      `message`: o erro leva um `code` estável (segundo argumento da classe de `GenericErrors`) e a Web
+      compara `FormattedError.code` com `API_ERROR_CODES`, ou o diff registra por que o status basta.
+      Mudança de status ou de `code` tem o consumidor na Web atualizado no mesmo PR (§3).
 - [ ] **Injeção por interface + `Symbol`**: `@Inject(IXRepositorySymbol) private readonly xRepo:
       IXRepository`; módulo provê `{ provide: IXRepositorySymbol, useClass: XRepository }`. Nada de
       injetar a classe concreta.
@@ -252,7 +252,7 @@ boa parte eram afirmações de validação visual: o `/develop` tirou print, olh
 
 Vale para quem sobe processo, na prática o `analista-qa`. Agents e usuário disputam as mesmas portas:
 **3000** `web` · **4000** `api` · **5438** Postgres · **5555** Prisma Studio (`pnpm db:studio`) · **8025**
-UI do Mailpit (SMTP em 1025), quando o compose de dev o tiver. Processo pendurado no fim da validação quebra o próximo
+UI do Mailpit (SMTP em 1025, sobe com `pnpm db:up`). Processo pendurado no fim da validação quebra o próximo
 `pnpm dev` do usuário, e o processo é do agent.
 
 - [ ] **Checou a porta antes de subir**: `lsof -ti tcp:3000` e `lsof -ti tcp:4000` (vazio = livre).

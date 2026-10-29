@@ -35,9 +35,9 @@ O `TransformResponseInterceptor` (global, `apps/api/src/shared/interceptors/tran
 ## Erros
 
 - A API sinaliza falha com `throw` de uma subclasse de `GenericErrors` (`NotFound` 404, `InvalidParam` 400, `NotAuthorized` 401, `NotCreated` 403, `Conflict` 409, `BadGateway` 502, `Unexpected` 500). Erros específicos ficam no `<ação>.error.ts`, com mensagem em **pt-BR**.
-- O `HttpExceptionFilter` responde **`{ message, statusCode }`**. `message` pode ser string ou array (erros do `ValidationPipe`). **Não há campo `code` hoje.**
+- O `HttpExceptionFilter` responde **`{ message, statusCode, code? }`**. `message` pode ser string ou array (erros do `ValidationPipe`). `code` é um identificador estável e opcional, passado como segundo argumento da classe de `GenericErrors` (ex.: `super('Este e-mail já está cadastrado', 'EMAIL_ALREADY_EXISTS')`).
 - A Web mostra `message` ao usuário: `handleClientError(error)` (`apps/web/src/shared/utils/helpers/handleClientError.ts`) sobre `FormattedError`, dentro de `errorAlert` do `useAlert()`. Por isso a mensagem da API é copy de produto: escreva como o organizador ou o convidado vai ler.
-- Se a Web precisar **reagir** a um erro específico (redirecionar, mostrar outro estado), decida no plano entre status HTTP distinto e um identificador estável novo na resposta. As duas opções são mudança de contrato e entram nos dois lados no mesmo PR. Comparar texto de mensagem no front é proibido.
+- Se a Web precisar **reagir** a um erro específico (redirecionar, mostrar outro estado), a API lança o erro com um `code` e a Web decide pelo `FormattedError.code` (constantes em `apps/web/src/shared/consts/apiErrorCodes.ts`). Status ou `code` novo é mudança de contrato e entra nos dois lados no mesmo PR. Comparar texto de mensagem no front é proibido.
 - Nunca vaze stack trace ou mensagem interna como copy.
 
 ## Públicos e autenticação (resumo)
