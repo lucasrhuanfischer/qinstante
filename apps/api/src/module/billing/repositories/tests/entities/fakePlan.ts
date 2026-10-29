@@ -1,5 +1,5 @@
 import { prisma } from '@database/index';
-import { PlanModel } from '@prisma/client';
+import { Prisma, PlanModel } from '@prisma/client';
 
 import Plan from '@/module/billing/domain/plan/plan';
 import PlanType from '@/module/billing/domain/plan/planType';
@@ -41,4 +41,25 @@ export async function insertFakePlan(overrides: Partial<PlanModel> = {}): Promis
       ...overrides,
     },
   });
+}
+
+export const EVENT_BASIC_PLAN_FOR_TESTS = { price: 14990, accessDays: 30, enabled: true, deletedAt: null };
+
+/** O tipo do plano é único e os arquivos e2e dividem o mesmo schema: cria ou reaproveita o `event_basic`. */
+export async function upsertEventBasicPlan(): Promise<PlanModel> {
+  const where = { type: PlanTypeEnum.EVENT_BASIC };
+
+  try {
+    return await prisma.planModel.upsert({
+      where,
+      update: EVENT_BASIC_PLAN_FOR_TESTS,
+      create: { ...where, description: 'Plano de teste', ...EVENT_BASIC_PLAN_FOR_TESTS },
+    });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      return prisma.planModel.findUniqueOrThrow({ where });
+    }
+
+    throw error;
+  }
 }
