@@ -1,16 +1,17 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { addDays, differenceInDays, endOfDay, startOfDay } from 'date-fns';
+import { addDays, differenceInDays, endOfDay, startOfDay, subDays } from 'date-fns';
 
 import CreateEventErrors from './createEvent.error';
 import { CreateEventDTO } from './dto/createEvent.dto';
 
+import Plan from '@/module/billing/domain/plan/plan';
 import {
   IPlanRepository,
   IPlanRepositorySymbol,
 } from '@/module/billing/repositories/plan.repository.interface';
 import { CreatePaymentService } from '@/module/billing/useCases/payment/createPayment/createPayment.service';
 import Event from '@/module/event/domain/event/event';
-import EventSlug from '@/module/event/domain/event/eventSlug';
+import EventSlug, { EVENT_SLUG_MAX_LENGTH } from '@/module/event/domain/event/eventSlug';
 import EventStatus from '@/module/event/domain/event/eventStatus';
 import { AddAccessToEvent } from '@/module/event/domain/eventAccess/services/addAccessToEvent/addAccessToEvent.service';
 import EventConfig from '@/module/event/domain/eventConfig';
@@ -24,7 +25,12 @@ import UniqueEntityID from '@/shared/core/domain/UniqueEntityID';
 import { isEmpty } from '@/shared/core/utils/undefinedHelpers';
 import { PlanTypeEnum } from '@/shared/types/billing/plan';
 import { EventStatusEnum } from '@/shared/types/event/event';
-import { MAX_EVENT_DAYS_RANGE, TRIAL_ACCESS_DAYS } from '@/shared/utils';
+import {
+  MAX_EVENT_DAYS_RANGE,
+  MAX_TRIALS_PER_WINDOW,
+  TRIAL_ACCESS_DAYS,
+  TRIAL_CREATION_WINDOW_DAYS,
+} from '@/shared/utils';
 
 @Injectable()
 export class CreateEventService {
@@ -72,9 +78,8 @@ export class CreateEventService {
       }
     }
 
-    // Evento trial: usável de imediato (sem pagamento), com janela de acesso estendida.
     if (event.isTrial) {
-      event.availableUntil = endOfDay(addDays(event.endAt, TRIAL_ACCESS_DAYS));
+      event.availableUntil = endOfDay(addDays(event.endAt, this.resolveTrialAccessDays(plan)));
     }
 
     if (!isEmpty(dto.image)) {
@@ -128,6 +133,15 @@ export class CreateEventService {
       }
     }
 
+    if (dto.isTrial && !isAdmin) {
+      const since = subDays(new Date(), TRIAL_CREATION_WINDOW_DAYS);
+      const recentTrials = await this.eventRepo.countTrialsByUserIdSince(userId, since);
+
+      if (recentTrials >= MAX_TRIALS_PER_WINDOW) {
+        throw new CreateEventErrors.TrialWeeklyLimitReached(TRIAL_CREATION_WINDOW_DAYS);
+      }
+    }
+
     const eventSlug = EventSlug.create(slug);
 
     const existingEvent = await this.eventRepo.findBySlug(eventSlug);
@@ -146,14 +160,28 @@ export class CreateEventService {
 
   private async resolveUniqueSlug(base: EventSlug): Promise<EventSlug> {
     for (let suffix = 2; suffix <= 20; suffix++) {
-      const candidate = EventSlug.create(`${base.value}-${suffix}`);
+      const candidate = EventSlug.create(this.withSuffix(base.value, String(suffix)));
 
       if (!(await this.eventRepo.findBySlug(candidate))) {
         return candidate;
       }
     }
 
-    // Fallback improvável: sufixo aleatório curto.
-    return EventSlug.create(`${base.value}-${Math.random().toString(36).slice(2, 6)}`);
+    return EventSlug.create(this.withSuffix(base.value, Math.random().toString(36).slice(2, 6)));
+  }
+
+  private withSuffix(base: string, suffix: string): string {
+    const maxBaseLength = EVENT_SLUG_MAX_LENGTH - suffix.length - 1;
+
+    return `${base.slice(0, maxBaseLength).replace(/[-_]+$/, '')}-${suffix}`;
+  }
+
+  // O trial nunca dá mais tempo de galeria que o plano pago; sem plano válido vale a janela padrão do trial.
+  private resolveTrialAccessDays(plan?: Plan | null): number {
+    if (!plan?.accessDays || plan.accessDays < 1) {
+      return TRIAL_ACCESS_DAYS;
+    }
+
+    return Math.min(TRIAL_ACCESS_DAYS, plan.accessDays);
   }
 }

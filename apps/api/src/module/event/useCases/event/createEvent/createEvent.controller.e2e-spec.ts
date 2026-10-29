@@ -4,9 +4,11 @@ import { faker } from '@faker-js/faker';
 import { File } from '@nest-lab/fastify-multer';
 import { HttpStatus } from '@nestjs/common';
 import { addDays } from 'date-fns';
+import { v4 as uuid } from 'uuid';
 
 import { CreateEventDTO } from './dto/createEvent.dto';
 
+import { insertFakeEvent } from '@/module/event/repositories/tests/entities/fakeEvent';
 import { StripePaymentGateway } from '@/shared/infra/paymentGateway/implementations/stripe/stripe';
 import { S3StorageService } from '@/shared/services/fileStore/implementations/aws-s3/s3-storage.service';
 import { IAuthenticatedUserData } from '@/shared/test/helpers/getAuthenticatedUser';
@@ -129,6 +131,34 @@ describe('CreateEventController (e2e)', () => {
           'link de acesso informado deve ser um texto válido',
         ]),
       });
+    });
+
+    it('should return 403 TRIAL_WEEKLY_LIMIT_REACHED when the account deleted a trial created this week', async () => {
+      const trialOwner = await getAuthenticatedUser(uuid());
+
+      await insertFakeEvent({ userId: trialOwner.userId, isTrial: true, deletedAt: new Date() });
+
+      const startAt = addDays(new Date(), 1);
+      const endAt = addDays(startAt, 1);
+
+      const response = await request()
+        .post(`/v1/event`)
+        .set('authorization', `Bearer ${trialOwner.accessToken}`)
+        .field('name', faker.lorem.words(3))
+        .field('slug', faker.lorem.slug())
+        .field('startAt', startAt.toISOString())
+        .field('endAt', endAt.toISOString())
+        .field('isTrial', 'true')
+        .expect(HttpStatus.FORBIDDEN);
+
+      expect(response.body).toMatchObject({
+        statusCode: HttpStatus.FORBIDDEN,
+        code: 'TRIAL_WEEKLY_LIMIT_REACHED',
+      });
+
+      const trials = await prisma.eventModel.count({ where: { userId: trialOwner.userId, isTrial: true } });
+
+      expect(trials).toBe(1);
     });
   });
 });

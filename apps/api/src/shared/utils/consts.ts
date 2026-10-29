@@ -14,5 +14,11 @@ export const TRIAL_MEMORY_LIMIT = 10;
 /** Dias extras de acesso após o fim do evento em trial (availableUntil = endAt + N dias). */
 export const TRIAL_ACCESS_DAYS = 7;
 
+/** Janela móvel, em dias, do limite de criação de eventos trial por conta. */
+export const TRIAL_CREATION_WINDOW_DAYS = 7;
+
+/** Quantos eventos trial uma conta comum pode criar dentro de TRIAL_CREATION_WINDOW_DAYS. */
+export const MAX_TRIALS_PER_WINDOW = 1;
+
 /** TTL do token de magic link (single-use). */
 export const MAGIC_LINK_EXPIRE_MINUTES = 30;

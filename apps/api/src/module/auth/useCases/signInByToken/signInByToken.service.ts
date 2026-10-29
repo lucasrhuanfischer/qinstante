@@ -29,7 +29,7 @@ export class SignInByTokenService {
       throw new SignInByTokenErrors.InvalidToken();
     }
 
-    // Trial: erro específico quando a janela de acesso de 7 dias já passou.
+    // Trial: erro específico quando a janela de acesso já passou.
     const trialEvent = await this.eventRepo.findById(eventAccess.eventId.toValue());
 
     if (trialEvent?.isTrial && isAfter(new Date(), trialEvent.availableUntil)) {

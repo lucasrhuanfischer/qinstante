@@ -2,6 +2,9 @@ import ValueObject from '@/shared/core/domain/ValueObject';
 import GenericErrors from '@/shared/core/logic/genericErrors';
 import Guard from '@/shared/core/logic/guard';
 
+export const EVENT_SLUG_MIN_LENGTH = 3;
+export const EVENT_SLUG_MAX_LENGTH = 50;
+
 export interface EventSlugProps {
   value: string;
 }
@@ -32,7 +35,7 @@ export default class EventSlug extends ValueObject<EventSlugProps> {
   }
 
   private static isValidLength(slug: string): boolean {
-    return slug.length >= 3 && slug.length <= 50;
+    return slug.length >= EVENT_SLUG_MIN_LENGTH && slug.length <= EVENT_SLUG_MAX_LENGTH;
   }
 
   private static format(slug: string): string {

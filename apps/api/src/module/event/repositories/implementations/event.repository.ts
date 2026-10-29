@@ -160,6 +160,16 @@ export class EventRepository
     return { where, ordination, skip, take, page };
   }
 
+  async countTrialsByUserIdSince(userId: GenericId, since: Date): Promise<number> {
+    // Conta a partir do usuário para incluir trials apagados: apagar e recriar não pode furar o limite.
+    const user = await this.manager('userModel').findUnique({
+      where: { id: UniqueEntityID.raw(userId) },
+      select: { _count: { select: { events: { where: { isTrial: true, createdAt: { gte: since } } } } } },
+    });
+
+    return user?._count.events ?? 0;
+  }
+
   async findByPaymentIntegratorId(integratorId: string) {
     const event = await this.manager().findFirst({
       include: { payment: true },

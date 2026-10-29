@@ -25,6 +25,12 @@ export namespace CreateEventErrors {
       super(`O evento trial deve ter no máximo ${maxDays} dias de duração`, 'TRIAL_MAX_DURATION_EXCEEDED');
     }
   }
+
+  export class TrialWeeklyLimitReached extends GenericErrors.NotCreated {
+    constructor(days: number) {
+      super(`Você já criou um evento de teste nos últimos ${days} dias.`, 'TRIAL_WEEKLY_LIMIT_REACHED');
+    }
+  }
 }
 
 export default CreateEventErrors;

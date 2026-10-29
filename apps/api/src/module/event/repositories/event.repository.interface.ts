@@ -20,6 +20,7 @@ export interface IEventRepository extends IBaseRepository<Event> {
   findByPaymentIntegratorId(integratorId: string): SingleEntityResponse<Event>;
   list(query?: ListEventByQuery): Promise<PaginatedResult<Event>>;
   listForAdmin(query?: ListEventByQuery): Promise<PaginatedResult<Event>>;
+  countTrialsByUserIdSince(userId: GenericId, since: Date): Promise<number>;
 }
 
 export const IEventRepositorySymbol = Symbol('IEventRepository');
