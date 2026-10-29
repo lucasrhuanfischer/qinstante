@@ -147,7 +147,9 @@ Referência: `event` e `plan` (`src/lib/services/event/`, `src/shared/hooks/useE
 - [ ] **Frente do convidado (`(event)`)**: nenhum JS pesado novo no bundle de `/evento/[slug]` (lib grande
       importada estaticamente, re-render em lista de memórias, imagem sem `next/image` ou sem tamanho).
       É a frente usada no celular, em rede ruim, durante a festa.
-- [ ] SEO da `(home)`: `createMetadata()`, `sitemap.ts` e `robots.ts` coerentes com o padrão existente.
+- [ ] SEO: página pública nova usa `createMetadata()` com `path` (vira `og:url` e canonical); página
+      privada ou com token sai com `noindex`; `sitemap.ts` e `robots.ts` coerentes; JSON-LD só com o que está
+      no HTML (o FAQ da home tem fonte única).
 - [ ] Estados cobertos: loading, submit com `isPending` (bloqueia duplo clique), vazio, erro.
 - [ ] Organização por pastas entre parênteses (`(pages)`, `(components)`, `(hooks)`, `(store)`); o que é
       usado em mais de uma frente vai para `src/shared/`.
