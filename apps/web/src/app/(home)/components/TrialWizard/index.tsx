@@ -2,12 +2,12 @@
 
 import { Modal } from 'antd';
 import { useEffect, useState } from 'react';
-import { Button } from '@/shared/components/ui';
 import { TrialStep } from './types';
 import { EmailStep } from './steps/EmailStep';
 import { EventStep } from './steps/EventStep';
 import { CreatingStep } from './steps/CreatingStep';
 import { SuccessStep } from './steps/SuccessStep';
+import { ErrorStep } from './steps/ErrorStep';
 import { useTrialOnboarding } from './useTrialOnboarding';
 import type { EventStepValues } from './schema';
 
@@ -22,7 +22,7 @@ export default function TrialWizard({ open, onClose }: TrialWizardProps) {
     // Mantido no nível do wizard para preservar os dados ao "Tentar novamente".
     const [eventData, setEventData] = useState<Partial<EventStepValues>>({});
     const [coverImage, setCoverImage] = useState<File | null>(null);
-    const { start, requestMagicLink, createdEvent } = useTrialOnboarding();
+    const { start, createdEvent, error, errorCode, isAccountCreated } = useTrialOnboarding();
 
     // Reinicia o fluxo a cada abertura.
     useEffect(() => {
@@ -69,6 +69,7 @@ export default function TrialWizard({ open, onClose }: TrialWizardProps) {
                         defaultValues={eventData}
                         image={coverImage}
                         onImageChange={setCoverImage}
+                        canGoBack={!isAccountCreated}
                         onBack={() => setStep(TrialStep.EMAIL)}
                         onNext={handleEvent}
                     />
@@ -78,20 +79,13 @@ export default function TrialWizard({ open, onClose }: TrialWizardProps) {
                     <SuccessStep event={createdEvent} email={email} />
                 )}
                 {step === TrialStep.ERROR && (
-                    <div className="flex flex-col gap-4">
-                        <p className="text-sm text-gray-600 dark:text-gray-400">
-                            Não foi possível criar seu evento agora. Se você já tem uma conta com este e-mail,
-                            envie um link de acesso. Caso contrário, tente novamente.
-                        </p>
-                        <div className="flex flex-col gap-2">
-                            <Button type="primary" onClick={() => setStep(TrialStep.EVENT)} className="w-full">
-                                Tentar novamente
-                            </Button>
-                            <Button type="secondary" onClick={() => requestMagicLink(email)} className="w-full">
-                                Receber link de acesso por e-mail
-                            </Button>
-                        </div>
-                    </div>
+                    <ErrorStep
+                        email={email}
+                        error={error}
+                        errorCode={errorCode}
+                        onRetry={() => setStep(TrialStep.EVENT)}
+                        onChangeEmail={() => setStep(TrialStep.EMAIL)}
+                    />
                 )}
             </div>
         </Modal>

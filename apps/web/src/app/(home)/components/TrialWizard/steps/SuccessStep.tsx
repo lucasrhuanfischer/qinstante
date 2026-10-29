@@ -26,8 +26,9 @@ export function SuccessStep({ event, email }: SuccessStepProps) {
                     Seu evento de teste está pronto! 🎉
                 </h3>
                 <p className="text-sm text-gray-600 dark:text-gray-400">
-                    Enviamos um link de acesso para <span className="font-semibold">{email}</span> — use-o para
-                    voltar quando quiser.
+                    Também enviamos um link de acesso para <span className="font-semibold">{email}</span>. Ele
+                    vale por 30 minutos e funciona uma vez. Para voltar depois, use &quot;Receber link de acesso
+                    por e-mail&quot; na tela de entrar.
                 </p>
             </div>
 

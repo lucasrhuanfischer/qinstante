@@ -211,6 +211,9 @@ const useMemory = createWithEqualityFn<MemoryState & MemoryActions>()(
                             );
                         };
 
+                        // Formato que o navegador não decodifica (ex.: HEIC fora do Safari): segue com o original.
+                        img.onerror = () => resolve(file);
+
                         img.src = URL.createObjectURL(file);
                     });
                 },

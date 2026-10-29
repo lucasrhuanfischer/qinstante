@@ -8,6 +8,7 @@ import { EventStepValues, eventStepSchema } from '../schema';
 import { CoverUpload } from '../CoverUpload';
 
 interface EventStepProps {
+    canGoBack: boolean;
     onBack: () => void;
     onNext: (eventName: string, dates: [Date, Date]) => void;
     defaultValues?: Partial<EventStepValues>;
@@ -15,7 +16,7 @@ interface EventStepProps {
     onImageChange: (file: File | null) => void;
 }
 
-export function EventStep({ onBack, onNext, defaultValues, image, onImageChange }: EventStepProps) {
+export function EventStep({ canGoBack, onBack, onNext, defaultValues, image, onImageChange }: EventStepProps) {
     const form = useForm<EventStepValues>({ resolver: yupResolver(eventStepSchema), defaultValues });
 
     const submit: SubmitHandler<EventStepValues> = data => onNext(data.eventName, data.dates as [Date, Date]);
@@ -38,9 +39,11 @@ export function EventStep({ onBack, onNext, defaultValues, image, onImageChange 
                     )}
                 </div>
                 <div className="flex gap-2">
-                    <Button type="secondary" onClick={onBack} className="w-full">
-                        Voltar
-                    </Button>
+                    {canGoBack && (
+                        <Button type="secondary" onClick={onBack} className="w-full">
+                            Voltar
+                        </Button>
+                    )}
                     <Button type="primary" htmlType="submit" className="w-full">
                         Criar evento de teste
                     </Button>

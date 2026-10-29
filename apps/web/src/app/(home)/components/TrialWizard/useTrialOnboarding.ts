@@ -1,13 +1,13 @@
 'use client';
 
 import { useCallback, useState } from 'react';
-import { useApi, useAlert } from '@/shared/hooks';
+import { useApi } from '@/shared/hooks';
 import { useAuth } from '@/shared/store/useAuth';
-import { handleClientError } from '@/shared/utils';
+import useMemory from '@/shared/store/useMemory';
+import { handleClientError, slugify } from '@/shared/utils';
+import FormattedError from '@/shared/utils/helpers/formattedError';
 import { EventDTO } from '@/shared/types/dtos';
 import { TrialPayload } from './types';
-
-type OnboardingStatus = 'idle' | 'loading' | 'success' | 'error';
 
 const GENERIC_ERROR = 'Não foi possível criar seu evento agora. Verifique sua conexão e tente novamente.';
 
@@ -18,61 +18,46 @@ const GENERIC_ERROR = 'Não foi possível criar seu evento agora. Verifique sua 
 export function useTrialOnboarding() {
     const { client } = useApi();
     const signUpPasswordless = useAuth(state => state.signUpPasswordless);
-    const { successAlert } = useAlert();
+    const isAccountCreated = useAuth(state => state.isAuthenticated);
 
-    const [status, setStatus] = useState<OnboardingStatus>('idle');
     const [createdEvent, setCreatedEvent] = useState<EventDTO | null>(null);
     const [error, setError] = useState<string | null>(null);
+    const [errorCode, setErrorCode] = useState<string | null>(null);
 
     const start = useCallback(
         async (payload: TrialPayload): Promise<EventDTO | null> => {
-            setStatus('loading');
             setError(null);
+            setErrorCode(null);
 
             try {
-                // 1) cria a conta passwordless e estabelece a sessão (cookies + store).
-                await signUpPasswordless({ email: payload.email });
+                // Numa nova tentativa a conta já existe; cadastrar de novo devolveria 409.
+                if (!useAuth.getState().isAuthenticated) {
+                    await signUpPasswordless({ email: payload.email });
+                }
 
-                // 2) com a sessão ativa, cria o evento trial. O slug é deduplicado no backend.
-                const slug = payload.eventName.trim().toLowerCase().replace(/\s+/g, '-');
+                const image = payload.image
+                    ? await useMemory.getState().compressImage(payload.image)
+                    : undefined;
+
                 const { data: event } = await client.eventService.create({
                     name: payload.eventName,
-                    slug,
+                    slug: slugify(payload.eventName),
                     startAt: payload.dates[0],
                     endAt: payload.dates[1],
                     isTrial: true,
-                    ...(payload.image ? { image: payload.image } : {}),
+                    ...(image ? { image } : {}),
                 });
 
                 setCreatedEvent(event);
-                setStatus('success');
                 return event;
             } catch (err) {
-                // O passo de ERRO do wizard é a única superfície (sem toast duplicado).
-                // Mensagem amigável genérica para erros transitórios/de rede.
-                const message = handleClientError(err) || GENERIC_ERROR;
-                setError(message);
-                setStatus('error');
+                setError(handleClientError(err) || GENERIC_ERROR);
+                setErrorCode(err instanceof FormattedError ? (err.code ?? null) : null);
                 return null;
             }
         },
         [client, signUpPasswordless],
     );
 
-    /** Reenvia um magic link (caso o e-mail já tenha conta / re-entrada). */
-    const requestMagicLink = useCallback(
-        async (email: string): Promise<boolean> => {
-            try {
-                await client.authService.requestMagicLink(email);
-                successAlert('Enviamos um link de acesso para o seu e-mail.');
-                return true;
-            } catch (err) {
-                setError(handleClientError(err) || GENERIC_ERROR);
-                return false;
-            }
-        },
-        [client, successAlert],
-    );
-
-    return { start, requestMagicLink, status, createdEvent, error };
+    return { start, createdEvent, error, errorCode, isAccountCreated };
 }
