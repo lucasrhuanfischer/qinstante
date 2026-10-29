@@ -104,11 +104,13 @@ export default function Home() {
                     placeholder="blur"
                     className="object-cover object-[50%_5%]"
                 />
-                {/* Degradê opaco do topo até o fim do texto. Abaixo de md o título e o parágrafo quebram em
-                    mais linhas e descem até ~70% da altura do hero, por isso o véu vai mais longe no celular. */}
-                <div className="absolute inset-0 pointer-events-none dark:hidden bg-[linear-gradient(to_bottom,rgb(255_255_255)_0%,rgba(255,255,255,0.95)_35%,rgba(255,255,255,0.85)_70%,transparent_82%)] md:bg-[linear-gradient(to_bottom,rgb(255_255_255)_0%,rgba(255,255,255,0.95)_30%,rgba(255,255,255,0.6)_42%,transparent_50%)]" />
-                <div className="absolute inset-0 pointer-events-none hidden dark:block bg-[linear-gradient(to_bottom,rgb(28_28_28)_0%,rgba(28,28,28,0.95)_35%,rgba(28,28,28,0.85)_70%,transparent_82%)] md:bg-[linear-gradient(to_bottom,rgb(28_28_28)_0%,rgba(28,28,28,0.95)_30%,rgba(28,28,28,0.6)_42%,transparent_50%)]" />
-                <div className="relative flex flex-col items-center justify-center gap-4 pt-8 pb-20 px-4">
+                {/* O véu fica opaco atrás do título e do parágrafo inteiros e some abaixo dos botões. Abaixo de md
+                    o texto quebra em mais linhas e desce mais, por isso o degradê do celular é mais longo. */}
+                <div className="absolute inset-0 pointer-events-none dark:hidden bg-[linear-gradient(to_bottom,rgb(255_255_255)_0%,rgba(255,255,255,0.95)_35%,rgba(255,255,255,0.85)_70%,transparent_82%)] md:bg-[linear-gradient(to_bottom,rgb(255_255_255)_0%,rgba(255,255,255,0.95)_30%,rgba(255,255,255,0.85)_55%,transparent_68%)]" />
+                <div className="absolute inset-0 pointer-events-none hidden dark:block bg-[linear-gradient(to_bottom,rgb(28_28_28)_0%,rgba(28,28,28,0.95)_35%,rgba(28,28,28,0.85)_70%,transparent_82%)] md:bg-[linear-gradient(to_bottom,rgb(28_28_28)_0%,rgba(28,28,28,0.95)_30%,rgba(28,28,28,0.85)_55%,transparent_68%)]" />
+                {/* O #demonstracao sobe 112 px sobre o hero (144 px a partir de sm). O pb fica 16 px acima disso
+                    para o cartão nunca cobrir os botões, mesmo quando o texto empurra o hero além do min-h. */}
+                <div className="relative flex flex-col items-center justify-center gap-4 pt-8 pb-32 sm:pb-40 px-4">
                     <div className="flex flex-col py-8 max-w-2xl text-center">
                         <h1 className="text-4xl md:text-5xl font-playfair font-semibold text-matte-black dark:text-snow-white">
                             Fotos colaborativas para casamentos e eventos, em tempo real
