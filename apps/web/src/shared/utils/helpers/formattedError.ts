@@ -5,9 +5,12 @@ export default class FormattedError {
 
     public status: number;
 
+    public code?: string;
+
     constructor(error: unknown) {
         this.message = this.formatMessage(error);
         this.status = this.formatStatus(error);
+        this.code = this.formatCode(error);
     }
 
     static async create(error: unknown): Promise<FormattedError> {
@@ -19,6 +22,7 @@ export default class FormattedError {
                     const text = await error.response.data.text();
                     const errorData = JSON.parse(text);
                     formattedError.message = errorData.message || 'Erro no download';
+                    formattedError.code = typeof errorData.code === 'string' ? errorData.code : undefined;
                 }
             } catch {
                 if (axios.isAxiosError(error)) {
@@ -88,6 +92,15 @@ export default class FormattedError {
         console.error(error);
 
         return fallbackMessage;
+    }
+
+    formatCode(error: unknown): string | undefined {
+        if (axios.isAxiosError(error)) {
+            const code = error.response?.data?.code;
+            return typeof code === 'string' ? code : undefined;
+        }
+
+        return undefined;
     }
 
     formatStatus(error: unknown): number {

@@ -140,7 +140,7 @@ export const useAuth = createWithEqualityFn<AuthState & AuthActions>()(
                         state.error = errorMessage;
                     });
 
-                    throw new Error(errorMessage);
+                    throw error;
                 }
             },
 

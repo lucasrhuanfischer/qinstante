@@ -63,9 +63,7 @@ export interface EventDTO extends BaseDTO {
     availableUntil: Date;
     totalMemories: number;
 
-    /** Evento trial (criado pela CTA da home). Implica limites: 10 memórias, acesso +7d, sem download. */
     isTrial?: boolean;
-    /** Limite de memórias do trial (default 10). Usado pelo contador "X / N". */
     trialMemoryLimit?: number;
 
     config?: EventConfigDTO;

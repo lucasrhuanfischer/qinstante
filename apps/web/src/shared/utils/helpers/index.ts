@@ -6,4 +6,5 @@ export * from './formatPhone';
 export * from './formattedError';
 export * from './handleClientError';
 export * from './masks';
+export * from './slugify';
 export * from './token';
