@@ -22,3 +22,10 @@ ignoredBuiltDependencies:
   - '@tailwindcss/oxide'
   - nestjs-pino
   - protobufjs
+
+# O plugin do @nestjs/swagger faz require('typescript') sem declarar a dependência e acabava pegando o TS
+# hoisted da web; com versão diferente da do compilador do Nest, o build quebra com "Debug Failure".
+packageExtensions:
+  '@nestjs/swagger':
+    peerDependencies:
+      typescript: '*'
