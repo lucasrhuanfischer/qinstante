@@ -17,7 +17,7 @@ import { useEventPage } from '../../../(store)/useEventPage';
 import { useMutation } from '@tanstack/react-query';
 import { useApi } from '@/shared/hooks';
 import useFindCurrentPlan from '@/shared/hooks/useFindCurrentPlan';
-import { handleClientError } from '@/shared/utils';
+import { cn, handleClientError } from '@/shared/utils';
 
 export default function ConfirmPaymentPage() {
     const { id } = useParams() as { id: string };
@@ -53,6 +53,8 @@ export default function ConfirmPaymentPage() {
         },
         onError: error => errorAlert(handleClientError(error)),
     });
+
+    const isPublishDisabled = isLoadingPlan || hasPlanError || convertTrialMutation.isPending;
 
     const handlePay = async () => {
         if (!id) {
@@ -207,8 +209,11 @@ export default function ConfirmPaymentPage() {
                                 size="large"
                                 onClick={() => convertTrialMutation.mutate()}
                                 loading={convertTrialMutation.isPending}
-                                disabled={isLoadingPlan || hasPlanError || convertTrialMutation.isPending}
-                                className="w-2/3 md:w-1/2"
+                                disabled={isPublishDisabled}
+                                className={cn(
+                                    'w-2/3 md:w-1/2',
+                                    isPublishDisabled && 'opacity-50 hover:opacity-50',
+                                )}
                             >
                                 <Box type="primary" className="flex flex-row items-center justify-center gap-2">
                                     <span>Publicar evento</span>
