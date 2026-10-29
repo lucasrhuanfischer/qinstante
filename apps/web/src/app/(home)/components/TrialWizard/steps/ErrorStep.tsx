@@ -34,7 +34,7 @@ export function ErrorStep({ email, error, errorCode, onRetry, onChangeEmail }: E
     if (requestMagicLink.isSuccess) {
         return (
             <p className="text-sm text-gray-600 dark:text-gray-400">
-                Se houver uma conta com <span className="font-semibold">{email}</span>, enviamos um link de
+                Se existir uma conta com <span className="font-semibold">{email}</span>, enviamos um link de
                 acesso. Ele vale por 30 minutos e funciona uma vez. Confira também a caixa de spam.
             </p>
         );

@@ -51,7 +51,9 @@ export function useTrialOnboarding() {
                 setCreatedEvent(event);
                 return event;
             } catch (err) {
-                setError(handleClientError(err) || GENERIC_ERROR);
+                const isNetworkError = err instanceof FormattedError && err.isNetworkError;
+
+                setError(isNetworkError ? GENERIC_ERROR : handleClientError(err) || GENERIC_ERROR);
                 setErrorCode(err instanceof FormattedError ? (err.code ?? null) : null);
                 return null;
             }
