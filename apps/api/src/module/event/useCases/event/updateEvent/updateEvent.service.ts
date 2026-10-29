@@ -95,6 +95,7 @@ export class UpdateEventService {
         startAt: startOfDay(coalesce(dto.startAt, currentEvent.startAt)),
         endAt: endOfDay(endAt),
         availableUntil: endOfDay(availableUntil),
+        isTrial: currentEvent.isTrial,
         config: currentEvent.config,
         accesses: currentEvent.accesses,
       },

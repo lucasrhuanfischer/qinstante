@@ -161,4 +161,17 @@ describe('UpdateEventService', () => {
 
     expect(eventRepoMock.update).toHaveBeenCalledWith(expect.objectContaining({ status: event.status }));
   });
+
+  it('should keep the trial flag when a trial event is updated', async () => {
+    const event = fakeEvent({ isTrial: true });
+
+    eventRepoMock.findCompleteById.mockResolvedValueOnce(event);
+    eventRepoMock.update.mockResolvedValueOnce(event.id.toValue());
+
+    await service.execute({ id: event.id.toValue(), name: faker.lorem.words(3) });
+
+    const [updatedEvent] = eventRepoMock.update.mock.calls[0];
+
+    expect(updatedEvent.isTrial).toBe(true);
+  });
 });
