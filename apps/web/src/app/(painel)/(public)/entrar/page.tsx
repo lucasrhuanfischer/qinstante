@@ -164,7 +164,7 @@ function SignInForm() {
                         {isMagicLinkEnabled && (
                             <Button
                                 type="secondary"
-                                className="py-6 text-lg w-full rounded-xl"
+                                className="py-6 px-2 text-base sm:text-lg leading-tight whitespace-normal w-full rounded-xl"
                                 onClick={() => setMode('magic-link')}
                             >
                                 Receber link de acesso por e-mail
