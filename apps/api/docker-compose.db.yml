@@ -1,3 +1,4 @@
+name: qinstante
 version: '3.9'
 services:
   database:
