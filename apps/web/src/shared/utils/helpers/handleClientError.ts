@@ -1,5 +1,5 @@
 import { AxiosError } from 'axios';
-import FormattedError from './formattedError';
+import FormattedError, { CONNECTION_ERROR_MESSAGE } from './formattedError';
 
 export function handleClientError(error: any): string {
     if (error instanceof FormattedError) {
@@ -16,7 +16,7 @@ export function handleClientError(error: any): string {
             return `${error.response.status} - ${error.response.statusText || 'Erro na requisição'}`;
         }
 
-        return error.message || 'Erro na requisição';
+        return CONNECTION_ERROR_MESSAGE;
     }
 
     if (error instanceof Error) {
