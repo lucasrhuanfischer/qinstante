@@ -18,6 +18,10 @@ import { RefreshTokenResponse } from '@/lib/services/auth/types';
 import { setCookie } from '@/shared/utils/helpers/cookies';
 import { getTokenPayload } from '@/shared/utils/helpers/token';
 import { UserTokenPayload } from '@/shared/types/dtos/user/auth';
+import useSignUpPasswordlessStatus from '@/shared/hooks/useSignUpPasswordlessStatus';
+import { MagicLinkRequestForm } from './(components)/MagicLinkRequestForm';
+
+type SignInMode = 'password' | 'magic-link';
 
 function SignInForm() {
     const form = useForm({ resolver: yupResolver(signInRequestSchema) });
@@ -28,6 +32,11 @@ function SignInForm() {
     const searchParams = useSearchParams();
     const router = useRouter();
     const [isAttemptingReauth, setIsAttemptingReauth] = useState(false);
+    const [mode, setMode] = useState<SignInMode>(() =>
+        searchParams.get('acesso') === 'link' ? 'magic-link' : 'password',
+    );
+    // A flag do cadastro sem senha só é ligada com a entrega de e-mail verificada; sem ela o link não chegaria.
+    const { data: isMagicLinkEnabled } = useSignUpPasswordlessStatus();
 
     // Obter URL de redirecionamento dos query params
     const redirectUrl = useMemo(() => {
@@ -120,6 +129,14 @@ function SignInForm() {
         }
     };
 
+    if (mode === 'magic-link' && isMagicLinkEnabled) {
+        return (
+            <Box type="secondary" className="flex flex-col items-center justify-center">
+                <MagicLinkRequestForm onUsePassword={() => setMode('password')} />
+            </Box>
+        );
+    }
+
     return (
         <Box type="secondary" className="flex flex-col items-center justify-center">
             <FormProvider {...form}>
@@ -144,6 +161,15 @@ function SignInForm() {
                         >
                             Entrar
                         </Button>
+                        {isMagicLinkEnabled && (
+                            <Button
+                                type="secondary"
+                                className="py-6 text-lg w-full rounded-xl"
+                                onClick={() => setMode('magic-link')}
+                            >
+                                Receber link de acesso por e-mail
+                            </Button>
+                        )}
                     </Box>
                 </form>
             </FormProvider>

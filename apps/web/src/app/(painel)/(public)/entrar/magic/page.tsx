@@ -1,12 +1,20 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { LoadingScreen } from '@/shared/components/ui';
 import { useApi } from '@/shared/hooks';
 import { useAuth } from '@/shared/store/useAuth';
 import { setCookie } from '@/shared/utils/helpers/cookies';
 import { handleClientError } from '@/shared/utils';
+import FormattedError from '@/shared/utils/helpers/formattedError';
+import { API_ERROR_CODES } from '@/shared/consts/apiErrorCodes';
+
+const MAGIC_LINK_ERRORS: Record<string, string> = {
+    [API_ERROR_CODES.MAGIC_LINK_EXPIRED]: 'Este link de acesso expirou. Cada link vale por 30 minutos.',
+    [API_ERROR_CODES.MAGIC_LINK_INVALID]:
+        'Este link de acesso é inválido ou já foi usado. Cada link funciona uma vez.',
+};
 
 /**
  * Re-entrada por magic link: lê ?token=, troca por uma sessão, grava cookies e vai pro painel.
@@ -17,16 +25,19 @@ export default function MagicLinkPage() {
     const { client } = useApi();
     const setUser = useAuth(state => state.setUser);
     const [error, setError] = useState<string | null>(null);
+    // O token é de uso único: no Strict Mode o efeito roda duas vezes e a segunda troca falharia.
+    const startedRef = useRef(false);
 
     useEffect(() => {
+        if (startedRef.current) return;
+        startedRef.current = true;
+
         const token = new URLSearchParams(window.location.search).get('token');
 
         if (!token) {
             router.replace('/entrar');
             return;
         }
-
-        let active = true;
 
         (async () => {
             try {
@@ -41,26 +52,21 @@ export default function MagicLinkPage() {
 
                 setUser(user);
 
-                if (active) {
-                    // Navegação completa para o painel bootar com a sessão.
-                    window.location.href = '/painel';
-                }
+                // Navegação completa para o painel bootar com a sessão.
+                window.location.href = '/painel';
             } catch (err) {
-                if (active) setError(handleClientError(err));
+                const code = err instanceof FormattedError ? err.code : undefined;
+                setError((code && MAGIC_LINK_ERRORS[code]) || handleClientError(err));
             }
         })();
-
-        return () => {
-            active = false;
-        };
     }, [client, router, setUser]);
 
     if (error) {
         return (
             <div className="min-h-screen flex flex-col items-center justify-center gap-4 px-6 text-center">
                 <p className="text-sm text-gray-600 dark:text-gray-400">{error}</p>
-                <a href="/entrar" className="font-semibold text-soft-gold dark:text-soft-gold-dark">
-                    Voltar para o login
+                <a href="/entrar?acesso=link" className="font-semibold text-soft-gold dark:text-soft-gold-dark">
+                    Pedir um novo link
                 </a>
             </div>
         );
