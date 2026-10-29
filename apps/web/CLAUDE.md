@@ -66,7 +66,7 @@ Detalhada na skill **`/new-crud`**. A API vem antes (ver `apps/api/CLAUDE.md`).
 - Componente nunca importa `client`/`eventClient`: use `useApi()`, que escolhe pelo prefixo da rota (`/evento` → `eventClient`; resto → `client`).
 - No browser a base é `/api/v1` (proxy, tokens fora de CORS); no servidor, `NEXT_PUBLIC_API_URL/v1`. Não escreva URL da API em lugar nenhum além de `src/lib/clients/`.
 - O `client` anexa `Authorization: Bearer` e `refresh-token` a partir dos cookies; em 401 limpa a sessão e dispara o evento `auth:session-expired`.
-- A resposta chega como `{ data, meta }`; erro chega como `{ message, statusCode }` e é mostrado com `handleClientError`. Não compare texto de mensagem para decidir fluxo.
+- A resposta chega como `{ data, meta }`; o erro chega como `FormattedError` (`message`, `status` e `code` opcional) e é mostrado com `handleClientError`. Para decidir fluxo, compare `code` com `API_ERROR_CODES` (`src/shared/consts/apiErrorCodes.ts`), nunca o texto da mensagem.
 - Server action (`src/shared/actions/`) é exceção (ex.: `fetchEvent.ts` com cache para metadata do evento).
 
 ### Auth e rotas
