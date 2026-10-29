@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 
+import { GetSignUpPasswordlessStatusModule } from './getSignUpPasswordlessStatus/getSignUpPasswordlessStatus.module';
 import { RefreshModule } from './refresh/refresh.module';
 import { RequestMagicLinkModule } from './requestMagicLink/requestMagicLink.module';
 import { SignInModule } from './signIn/signIn.module';
@@ -15,6 +16,7 @@ import { VerifyMagicLinkModule } from './verifyMagicLink/verifyMagicLink.module'
     RefreshModule,
     SignInByTokenModule,
     SignUpPasswordlessModule,
+    GetSignUpPasswordlessStatusModule,
     RequestMagicLinkModule,
     VerifyMagicLinkModule,
   ],

@@ -44,6 +44,10 @@ export default () => ({
     /** Base do front (usada para montar o magic link). */
     frontendUrl: process.env.FRONTEND_URL || 'https://qinstante.com.br',
   },
+  trial: {
+    /** Liga o cadastro só com e-mail e o CTA de evento trial da home. Só ligar com a entrega de e-mail verificada. */
+    signupEnabled: process.env.TRIAL_SIGNUP_ENABLED === 'true',
+  },
   mail: {
     host: process.env.SMTP_HOST,
     port: process.env.SMTP_PORT ? parseInt(process.env.SMTP_PORT) : 587,

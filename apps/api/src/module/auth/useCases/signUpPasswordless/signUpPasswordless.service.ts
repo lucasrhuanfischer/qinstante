@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 
 import { randomUUID } from 'crypto';
 
@@ -20,9 +21,14 @@ export class SignUpPasswordlessService {
     @Inject(IUserRepositorySymbol) private readonly userRepo: IUserRepository,
     @Inject(IJwtServiceSymbol) private readonly jwtService: IJwtService,
     private readonly createMagicLink: CreateMagicLinkService,
+    private readonly config: ConfigService,
   ) {}
 
   async execute(dto: SignUpPasswordlessDTO) {
+    if (this.config.get<boolean>('trial.signupEnabled') !== true) {
+      throw new SignUpPasswordlessErrors.SignUpDisabled();
+    }
+
     const existingUser = await this.userRepo.findByEmail(dto.email);
 
     if (existingUser) {
