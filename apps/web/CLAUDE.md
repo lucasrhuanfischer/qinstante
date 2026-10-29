@@ -12,8 +12,8 @@ Next.js 16 (App Router, Turbopack) · React 19 · TypeScript `strict` · Tailwin
 
 | Frente | Rota | Público | Prioridade |
 |--------|------|---------|------------|
-| `(home)` | `/` | visitante | **SEO** e conversão (casamento). `components/Home.tsx`, `createMetadata()`, `sitemap.ts`, `robots.ts`. |
-| `(painel)` | `/painel/*`, `/entrar`, `/cadastro` | organizador e admin | UX de formulário e listagem. Privado, sem indexação. |
+| `(home)` | `/` | visitante | **SEO** e conversão (casamento). `components/Home.tsx`, `createMetadata()`, `sitemap.ts`, `robots.ts`, `manifest.ts`, JSON-LD em `src/shared/seo/`. |
+| `(painel)` | `/painel/*`, `/entrar`, `/cadastro` | organizador e admin | UX de formulário e listagem. `/painel/*` fica fora do rastreamento; `/entrar` e `/cadastro` são indexáveis, com canonical; `/entrar/magic` tem `noindex`. |
 | `(event)` | `/evento/[slug]`, `/evento/[slug]/fotos` | convidado, via link/QR, sem cadastro | **Performance acima de tudo**: celular modesto, rede ruim, muita gente ao mesmo tempo. |
 
 Rotas do painel (`src/app/(painel)/(private)/painel/(pages)/`): dashboard, `eventos` (lista), `eventos/cadastrar`, `eventos/[id]/editar`, `.../detalhes` (galeria com seleção, download, ocultar), `.../acessos` (QR/link), `.../apresentar` (slideshow em tela cheia), `.../confirmar-pagamento` (checkout Stripe), `planos` e `planos/[id]/editar`. Públicas: `(painel)/(public)/entrar` e `cadastro`.
@@ -29,7 +29,7 @@ src/
 │   ├── api/v1/[...path]/route.ts         # proxy catch-all → API :4000/v1
 │   ├── api/v1/webhook/process-payment/   # recebe o webhook da Stripe e repassa à API
 │   ├── layout.tsx · clientLayout.tsx     # providers; ConfigProvider do antd (tema)
-│   └── sitemap.ts · robots.ts
+│   └── sitemap.ts · robots.ts · manifest.ts
 ├── lib/
 │   ├── baseService.ts
 │   ├── clients/                          # client.ts (Bearer) · event.ts (event-token)
@@ -42,7 +42,7 @@ src/
 │   ├── store/                            # Zustand: useAuth · useMemory · useTheme
 │   ├── hooks/                            # useApi · useAlert · useXCrud · useFindXById…
 │   ├── types/dtos/<dominio>/ · types/utils/
-│   ├── seo/metadata.ts                   # createMetadata()
+│   ├── seo/                              # createMetadata() · structuredData (JSON-LD) · JsonLd
 │   └── utils/helpers/                    # cn · cookies · token · formattedError · handleClientError
 └── proxy.ts                              # middleware do Next 16 (proteção de rota)
 ```
@@ -98,7 +98,11 @@ Detalhada na skill **`/new-crud`**. A API vem antes (ver `apps/api/CLAUDE.md`).
 
 ### SEO
 
-- `createMetadata()` em toda página pública. `(home)` e `generateMetadata` de `/evento/[slug]` importam; `(painel)` não.
+- `createMetadata()` (`src/shared/seo/metadata.ts`) em toda página pública, com `path`: o caminho vira `og:url` sempre e canonical quando a página é indexável. `noindex: true` tira a página do índice e omite o canonical.
+- Indexáveis e no `sitemap.ts`: `/`, `/entrar` e `/cadastro`. O `robots.ts` bloqueia `/painel` e `/api`. `/evento/[slug]` continua rastreável para o preview do link, com `noindex` e sem `og:url`: assim o Facebook mantém como canônica a URL compartilhada, com o `?t=` que dá acesso ao convidado. `/entrar/magic` tem `noindex`.
+- Dados estruturados em `src/shared/seo/structuredData.ts`, renderizados por `JsonLd` num Server Component: `Organization` e `WebSite` no layout raiz; `SoftwareApplication` (sem `offers` enquanto não houver preço público) e `FAQPage` na home. JSON-LD só descreve o que está no HTML da página. O FAQ tem uma fonte única, `(home)/components/Faq/faqItems.ts`, que alimenta a tela e o `FAQPage`.
+- Manifest em `src/app/manifest.ts`, com ícones de 192 e 512 px em `public/images/shared/`. O `proxy.ts` deixa `manifest.webmanifest` e `/images/` fora do matcher.
+- A marca é grafada "Qinstante"; URLs, e-mails e perfis ficam em minúsculas.
 
 ### Pagamento
 
