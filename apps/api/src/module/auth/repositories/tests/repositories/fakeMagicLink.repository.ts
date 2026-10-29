@@ -4,4 +4,5 @@ import { FakeBaseRepository } from '@/shared/test/fakeBase.repository';
 
 export class FakeMagicLinkRepository extends FakeBaseRepository<MagicLink> implements IMagicLinkRepository {
   findByToken = jest.fn();
+  consumeIfAvailable = jest.fn();
 }

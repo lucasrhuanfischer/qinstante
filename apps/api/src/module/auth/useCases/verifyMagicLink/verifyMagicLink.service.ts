@@ -29,9 +29,13 @@ export class VerifyMagicLinkService {
       throw new VerifyMagicLinkErrors.MagicLinkExpired();
     }
 
-    // single-use: consome o token antes de emitir a sessão.
-    magicLink.consume();
-    await this.magicLinkRepo.update(magicLink);
+    const wasConsumed = await this.magicLinkRepo.consumeIfAvailable(magicLink.id, new Date());
+
+    if (!wasConsumed) {
+      throw magicLink.isExpired
+        ? new VerifyMagicLinkErrors.MagicLinkExpired()
+        : new VerifyMagicLinkErrors.MagicLinkInvalid();
+    }
 
     const user = await this.userRepo.findById(magicLink.userId.toValue());
 

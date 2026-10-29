@@ -42,7 +42,7 @@ describe('VerifyMagicLinkService', () => {
     });
 
     magicLinkRepoMock.findByToken.mockResolvedValueOnce(magicLink);
-    magicLinkRepoMock.update.mockResolvedValueOnce(magicLink.id.toValue());
+    magicLinkRepoMock.consumeIfAvailable.mockResolvedValueOnce(true);
     userRepoMock.findById.mockResolvedValueOnce(user);
     jwtServiceMock.generateTokens.mockResolvedValueOnce({
       accessToken: 'mock.jwt.token',
@@ -52,8 +52,7 @@ describe('VerifyMagicLinkService', () => {
 
     const result = await service.execute({ token: magicLink.token });
 
-    expect(magicLinkRepoMock.update).toHaveBeenCalled();
-    expect(magicLink.isConsumed).toBe(true);
+    expect(magicLinkRepoMock.consumeIfAvailable).toHaveBeenCalledWith(magicLink.id, expect.any(Date));
     expect(result.user).toBe(user);
     expect(result.tokens.accessToken).toBe('mock.jwt.token');
   });
@@ -69,7 +68,7 @@ describe('VerifyMagicLinkService', () => {
 
     await expect(service.execute({ token: 'used' })).rejects.toThrow(VerifyMagicLinkErrors.MagicLinkInvalid);
 
-    expect(magicLinkRepoMock.update).not.toHaveBeenCalled();
+    expect(magicLinkRepoMock.consumeIfAvailable).not.toHaveBeenCalled();
   });
 
   it('should throw MagicLinkExpired when the token is expired', async () => {
@@ -79,6 +78,61 @@ describe('VerifyMagicLinkService', () => {
 
     await expect(service.execute({ token: 'expired' })).rejects.toThrow(VerifyMagicLinkErrors.MagicLinkExpired);
 
-    expect(magicLinkRepoMock.update).not.toHaveBeenCalled();
+    expect(magicLinkRepoMock.consumeIfAvailable).not.toHaveBeenCalled();
+  });
+
+  it('should let only one of two simultaneous exchanges of the same token through', async () => {
+    const user = fakeUser();
+    const magicLink = fakeMagicLink({ userId: user.id.toValue(), expiresAt: addMinutes(new Date(), 10) });
+    let alreadyConsumed = false;
+    const consumeOnce = async () => {
+      if (alreadyConsumed) return false;
+      alreadyConsumed = true;
+      return true;
+    };
+
+    magicLinkRepoMock.findByToken.mockResolvedValueOnce(magicLink).mockResolvedValueOnce(magicLink);
+    magicLinkRepoMock.consumeIfAvailable
+      .mockImplementationOnce(consumeOnce)
+      .mockImplementationOnce(consumeOnce);
+    userRepoMock.findById.mockResolvedValueOnce(user);
+    jwtServiceMock.generateTokens.mockResolvedValueOnce({
+      accessToken: 'mock.jwt.token',
+      expiresIn: 1,
+      expiresAt: 2,
+    });
+
+    const results = await Promise.allSettled([
+      service.execute({ token: magicLink.token }),
+      service.execute({ token: magicLink.token }),
+    ]);
+
+    const fulfilled = results.filter((result) => result.status === 'fulfilled');
+    const rejected = results.filter((result): result is PromiseRejectedResult => result.status === 'rejected');
+
+    expect(fulfilled).toHaveLength(1);
+    expect(rejected).toHaveLength(1);
+    expect(rejected[0].reason).toBeInstanceOf(VerifyMagicLinkErrors.MagicLinkInvalid);
+    expect(jwtServiceMock.generateTokens).toHaveBeenCalledTimes(1);
+  });
+
+  it('should throw MagicLinkExpired when the token expires before it is consumed', async () => {
+    const magicLink = fakeMagicLink({ expiresAt: addMinutes(new Date(), 10) });
+
+    magicLinkRepoMock.findByToken.mockResolvedValueOnce(magicLink);
+    magicLinkRepoMock.consumeIfAvailable.mockImplementationOnce(async () => {
+      jest.useFakeTimers({ now: addMinutes(new Date(), 11) });
+      return false;
+    });
+
+    try {
+      await expect(service.execute({ token: magicLink.token })).rejects.toThrow(
+        VerifyMagicLinkErrors.MagicLinkExpired,
+      );
+    } finally {
+      jest.useRealTimers();
+    }
+
+    expect(userRepoMock.findById).not.toHaveBeenCalled();
   });
 });

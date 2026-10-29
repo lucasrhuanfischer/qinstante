@@ -13,10 +13,6 @@ import User from '@/module/user/domain/user/user';
 import { IMailService, IMailServiceSymbol } from '@/shared/services/mail/mail.service.interface';
 import { MAGIC_LINK_EXPIRE_MINUTES } from '@/shared/utils';
 
-/**
- * Use case (camada de aplicação) compartilhado por signUpPasswordless e requestMagicLink.
- * Orquestra infra (repositório + e-mail + config); por isso NÃO é um serviço de domínio.
- */
 @Injectable()
 export class CreateMagicLinkService {
   constructor(
@@ -25,7 +21,6 @@ export class CreateMagicLinkService {
     private readonly config: ConfigService,
   ) {}
 
-  /** Gera um magic link single-use, persiste e envia por e-mail. */
   async execute(user: User): Promise<void> {
     const token = `${randomUUID()}${randomUUID()}`.replace(/-/g, '');
     const expiresAt = addMinutes(new Date(), MAGIC_LINK_EXPIRE_MINUTES);

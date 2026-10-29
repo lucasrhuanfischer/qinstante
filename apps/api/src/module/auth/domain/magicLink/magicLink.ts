@@ -56,11 +56,6 @@ export default class MagicLink extends Entity<IMagicLinkProps> {
     return !!this.props.consumedAt;
   }
 
-  /** Marca o link como usado (single-use). */
-  consume(): void {
-    this.props.consumedAt = new Date();
-  }
-
   public static create(props: IMagicLinkProps, id?: UniqueEntityID) {
     const guardedProps = Guard.againstNullOrUndefinedBulk([
       { argument: props.userId, argumentName: 'usuário' },
