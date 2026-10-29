@@ -66,10 +66,14 @@ export class DownloadMemoriesService {
       throw new DownloadMemoriesErrors.MemoriesNotFound();
     }
 
-    // Trial: download é bloqueado no servidor (o front já esconde os botões — defesa em profundidade).
-    const event = await this.eventRepo.findById(memories[0].eventId.toValue());
+    const eventIds = [...new Set(memories.map((memory) => memory.eventId.toValue()))];
+    const events = await this.eventRepo.findByIds(eventIds);
 
-    if (event?.isTrial) {
+    if (events.length !== eventIds.length) {
+      throw new DownloadMemoriesErrors.MemoriesNotFound();
+    }
+
+    if (events.some((event) => event.isTrial)) {
       throw new DownloadMemoriesErrors.DownloadNotAllowedOnTrial();
     }
 

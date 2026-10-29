@@ -9,6 +9,7 @@ import { DownloadMemoriesDTO } from './dto/downloadMemories.dto';
 
 import { IEventRepositorySymbol } from '@/module/event/repositories/event.repository.interface';
 import { IMemoryRepositorySymbol } from '@/module/event/repositories/memory.repository.interface';
+import { fakeEvent } from '@/module/event/repositories/tests/entities/fakeEvent';
 import { fakeMemory } from '@/module/event/repositories/tests/entities/fakeMemory';
 import { FakeEventRepository } from '@/module/event/repositories/tests/repositories/fakeEvent.repository';
 import { FakeMemoryRepository } from '@/module/event/repositories/tests/repositories/fakeMemory.repository';
@@ -94,6 +95,7 @@ describe('DownloadMemoriesService', () => {
     memories[1].file = fakeFile();
 
     memoryRepoMock.findAllForDownload.mockResolvedValue(memories);
+    eventRepoMock.findByIds.mockResolvedValue([fakeEvent(), fakeEvent()]);
     fileStoreServiceMock.getFile.mockResolvedValue(createMockReadableStream());
 
     const spyLog = jest.spyOn(registerLogServiceMock, 'execute');
@@ -132,7 +134,59 @@ describe('DownloadMemoriesService', () => {
     memories[1].file = null;
 
     memoryRepoMock.findAllForDownload.mockResolvedValue(memories);
+    eventRepoMock.findByIds.mockResolvedValue([fakeEvent(), fakeEvent()]);
 
     await expect(service.execute(payload)).rejects.toThrow(DownloadMemoriesErrors.NoFilesToDownload);
+  });
+
+  it('should block the download when any requested memory belongs to a trial event', async () => {
+    const paidEvent = fakeEvent({ isTrial: false });
+    const trialEvent = fakeEvent({ isTrial: true });
+    const payload = makePayload();
+    const memories = [
+      fakeMemory({ id: payload.memoryIds[0], eventId: paidEvent.id.toValue() }),
+      fakeMemory({ id: payload.memoryIds[1], eventId: trialEvent.id.toValue() }),
+    ];
+
+    memoryRepoMock.findAllForDownload.mockResolvedValue(memories);
+    eventRepoMock.findByIds.mockResolvedValue([paidEvent, trialEvent]);
+
+    await expect(service.execute(payload)).rejects.toThrow(DownloadMemoriesErrors.DownloadNotAllowedOnTrial);
+
+    expect(eventRepoMock.findByIds).toHaveBeenCalledWith([paidEvent.id.toValue(), trialEvent.id.toValue()]);
+    expect(fileStoreServiceMock.getFile).not.toHaveBeenCalled();
+  });
+
+  it('should throw MemoriesNotFound when an event of the requested memories is missing', async () => {
+    const event = fakeEvent({ isTrial: false });
+    const payload = makePayload();
+    const memories = [
+      fakeMemory({ id: payload.memoryIds[0], eventId: event.id.toValue() }),
+      fakeMemory({ id: payload.memoryIds[1] }),
+    ];
+
+    memoryRepoMock.findAllForDownload.mockResolvedValue(memories);
+    eventRepoMock.findByIds.mockResolvedValue([event]);
+
+    await expect(service.execute(payload)).rejects.toThrow(DownloadMemoriesErrors.MemoriesNotFound);
+
+    expect(fileStoreServiceMock.getFile).not.toHaveBeenCalled();
+  });
+
+  it('should query each event once when several memories share it', async () => {
+    const event = fakeEvent({ isTrial: false });
+    const payload = makePayload();
+    const memories = payload.memoryIds.map((id) => fakeMemory({ id, eventId: event.id.toValue() }));
+
+    memories.forEach((memory) => (memory.file = fakeFile()));
+
+    memoryRepoMock.findAllForDownload.mockResolvedValue(memories);
+    eventRepoMock.findByIds.mockResolvedValue([event]);
+    fileStoreServiceMock.getFile.mockResolvedValue(createMockReadableStream());
+
+    await service.execute(payload);
+
+    expect(eventRepoMock.findByIds).toHaveBeenCalledWith([event.id.toValue()]);
+    expect(fileStoreServiceMock.getFile).toHaveBeenCalledTimes(2);
   });
 });
