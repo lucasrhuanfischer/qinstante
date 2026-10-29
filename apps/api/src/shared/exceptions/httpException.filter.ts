@@ -20,8 +20,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
     const request = ctx.getRequest();
     const url = request.url;
 
-    const shouldLogError =
-      !isTestEnvironment && String(url).startsWith(`/v${API_VERSION}`) && !isTestEnvironment;
+    const shouldLogError = !isTestEnvironment && String(url).startsWith(`/v${API_VERSION}`);
 
     let message: string | object = 'Erro interno do servidor';
     let statusCode = HttpStatus.INTERNAL_SERVER_ERROR;
@@ -42,8 +41,10 @@ export class HttpExceptionFilter implements ExceptionFilter {
     }
 
     if (exception instanceof AxiosError) {
-      message = exception.response?.data;
-      statusCode = exception.response?.status;
+      // Não repassa o corpo de erro do serviço externo ao cliente (pode vazar
+      // detalhes internos) e garante um status válido mesmo sem `response` (timeout/conexão).
+      message = 'Não foi possível processar essa ação com um serviço externo';
+      statusCode = exception.response?.status ?? HttpStatus.BAD_GATEWAY;
     }
 
     if (shouldLogError) {
@@ -55,7 +56,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
           logError,
         });
       } catch (error) {
-        console.info(error);
+        console.error(error);
       }
     }
 

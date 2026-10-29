@@ -19,6 +19,7 @@ export class EventAccessRepository
   implements IEventAccessRepository
 {
   mapper = EventAccessMapper;
+  usesSoftDelete = true;
 
   constructor(prisma: PrismaService, als: Als) {
     super('eventAccessModel', prisma, als);
@@ -39,7 +40,7 @@ export class EventAccessRepository
   }
 
   async findWithEvent(id: GenericId): Promise<EventAccess | null> {
-    const eventAccess = await this.prisma.eventAccessModel.findUnique({
+    const eventAccess = await this.manager().findUnique({
       where: { id: UniqueEntityID.raw(id) },
       include: { event: true },
     });

@@ -63,12 +63,25 @@ describe('SignInService', () => {
     expect(result).toEqual({ user, tokens: { accessToken: 'mock.jwt.token', refreshToken: 'mock.jwt.token' } });
   });
 
-  it('should throw a not found error if user does not exist', async () => {
+  it('should throw invalid credentials if user does not exist', async () => {
     await expect(
       service.execute({
         email: faker.internet.email(),
         password: faker.internet.password(),
       }),
-    ).rejects.toThrow(SignInErrors.NotFoundError);
+    ).rejects.toThrow(SignInErrors.InvalidCredentials);
+  });
+
+  it('should throw invalid credentials if the password does not match', async () => {
+    const user = fakeUser();
+
+    userRepoMock.findByEmail.mockResolvedValueOnce(user);
+
+    await expect(
+      service.execute({
+        email: user.email.value,
+        password: 'wrong-password',
+      }),
+    ).rejects.toThrow(SignInErrors.InvalidCredentials);
   });
 });

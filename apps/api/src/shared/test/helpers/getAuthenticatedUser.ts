@@ -28,9 +28,9 @@ async function generateToken(payload: ITokenPayload): Promise<ITokenResponse> {
   };
 }
 
-const userId = uuid();
+const defaultUserId = uuid();
 
-export default async function getAuthenticatedUser(): Promise<IAuthenticatedUserData> {
+export default async function getAuthenticatedUser(userId = defaultUserId): Promise<IAuthenticatedUserData> {
   const user = await prisma.userModel.upsert({
     where: { id: userId, deletedAt: null },
     update: {},

@@ -27,6 +27,7 @@ export class ProcessPaymentService {
 
     switch (dto.type) {
       case 'checkout.session.completed':
+      case 'checkout.session.async_payment_succeeded':
         newEventStatus = EventStatusEnum.PUBLISHED;
         newPaymentStatus = PaymentStatusEnum.APPROVED;
         break;
@@ -34,21 +35,37 @@ export class ProcessPaymentService {
         newEventStatus = EventStatusEnum.CANCELLED;
         newPaymentStatus = PaymentStatusEnum.EXPIRED;
         break;
-      case 'checkout.session.async_payment_succeeded':
-        newEventStatus = EventStatusEnum.PUBLISHED;
-        newPaymentStatus = PaymentStatusEnum.APPROVED;
-        break;
       case 'checkout.session.async_payment_failed':
         newEventStatus = EventStatusEnum.PENDING_PAYMENT;
         newPaymentStatus = PaymentStatusEnum.REJECTED;
         break;
     }
 
-    if (newEventStatus && newEventStatus !== event.status.value) {
-      event.status = EventStatus.create(newEventStatus);
-      event.payment.status = PaymentStatus.create(newPaymentStatus);
-
-      await this.eventRepo.update(event);
+    // Tipo de webhook não tratado ou pagamento ausente: nada a fazer.
+    if (!newEventStatus || !newPaymentStatus || !event.payment) {
+      return;
     }
+
+    const currentPaymentStatus = event.payment.status.value;
+
+    // Idempotência: webhooks podem ser reentregues; não reprocessa o mesmo status.
+    if (currentPaymentStatus === newPaymentStatus) {
+      return;
+    }
+
+    // Não rebaixa um pagamento já aprovado (webhooks podem chegar fora de ordem,
+    // ex.: `expired` depois de `completed`) — evita cancelar um evento já pago.
+    if (currentPaymentStatus === PaymentStatusEnum.APPROVED) {
+      return;
+    }
+
+    event.status = EventStatus.create(newEventStatus);
+    event.payment.status = PaymentStatus.create(newPaymentStatus);
+
+    if (newPaymentStatus === PaymentStatusEnum.APPROVED) {
+      event.payment.paidAt = new Date();
+    }
+
+    await this.eventRepo.update(event);
   }
 }

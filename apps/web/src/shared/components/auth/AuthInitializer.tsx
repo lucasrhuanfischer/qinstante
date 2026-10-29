@@ -34,6 +34,10 @@ export function AuthInitializer({ children }: AuthInitializerProps) {
 
     useEffect(() => {
         const handleSessionExpired = () => {
+            // Em rota pública não há sessão para expirar: o 401 é da própria tela (senha errada, link já usado)
+            // e ela mostra o erro.
+            if (isPublicRoute) return;
+
             warningAlert('Sessão expirada, faça login novamente');
             signOut();
 
@@ -47,7 +51,7 @@ export function AuthInitializer({ children }: AuthInitializerProps) {
         return () => {
             window.removeEventListener('auth:session-expired', handleSessionExpired);
         };
-    }, [signOut, warningAlert]);
+    }, [isPublicRoute, signOut, warningAlert]);
 
     useEffect(() => {
         const handleLogout = () => {

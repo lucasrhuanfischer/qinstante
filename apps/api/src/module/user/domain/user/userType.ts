@@ -8,7 +8,7 @@ export interface UserTypeProps {
 }
 
 export default class UserType extends ValueObject<UserTypeProps> {
-  private static userFriendlyName = 'tipo de transação';
+  private static userFriendlyName = 'tipo de usuário';
 
   private static userFriendlyTypeName = {
     [UserTypeEnum.ADMIN]: 'Administrador',

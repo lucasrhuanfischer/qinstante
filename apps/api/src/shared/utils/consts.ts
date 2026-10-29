@@ -1,4 +1,4 @@
-export const SALT_ROUNDS = 2;
+export const SALT_ROUNDS = 12;
 
 export const ACCESS_TOKEN_EXPIRE_DAYS = 7;
 export const REFRESH_TOKEN_EXPIRE_DAYS = 30;

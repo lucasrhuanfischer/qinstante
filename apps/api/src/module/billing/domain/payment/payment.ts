@@ -61,6 +61,10 @@ export default class Payment extends Entity<IPaymentProps> {
     return this.props.paidAt;
   }
 
+  set paidAt(value: Date | undefined) {
+    this.props.paidAt = value;
+  }
+
   get paymentUrl(): string {
     return this.props.paymentUrl;
   }
