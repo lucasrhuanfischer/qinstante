@@ -7,7 +7,7 @@ export namespace DeleteBulkMemoryErrors {
     }
   }
 
-  export class MemoriesNotFound extends GenericErrors.InvalidParam {
+  export class MemoriesNotFound extends GenericErrors.NotFound {
     constructor() {
       super(`Algumas memórias não foram encontradas, atualize a página e tente novamente`);
     }
