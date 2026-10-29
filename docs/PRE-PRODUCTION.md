@@ -103,3 +103,29 @@ Sem estes, o produto está inseguro ou uma cobrança pode ser burlada.
 **O que acontece sem.** Alguém (pessoa ou agent) abre PR no repositório errado, um workflow antigo roda com secrets antigos, ou a Vercel volta a buildar a web a partir do repositório velho.
 
 **Como verificar.** Os dois aparecem com o selo *Archived* e recusam push. O projeto da Vercel mostra o monorepo em Settings → Git.
+
+---
+
+## Indexação no Google e domínio canônico
+
+### 7. Domínio canônico, `NEXT_PUBLIC_APP_URL` e Search Console
+
+- [ ] Domínio canônico definido na Vercel: `qinstante.com.br` (sem www) como principal e `www.qinstante.com.br` redirecionando para ele
+- [ ] `NEXT_PUBLIC_APP_URL=https://qinstante.com.br` em Production na Vercel, seguido de um redeploy
+- [ ] Propriedade de domínio `qinstante.com.br` verificada no Google Search Console por registro DNS TXT
+- [ ] Sitemap `https://qinstante.com.br/sitemap.xml` enviado no relatório Sitemaps
+
+**O que fazer.**
+1. Vercel → projeto da web → Settings → Domains: deixe `qinstante.com.br` como domínio de produção e configure `www.qinstante.com.br` para redirecionar a ele (308).
+2. Vercel → Settings → Environment Variables → Production: `NEXT_PUBLIC_APP_URL=https://qinstante.com.br`, sem barra no fim. A variável é embutida no build, então o valor só passa a valer depois de um redeploy.
+3. Google Search Console → Adicionar propriedade → Domínio → `qinstante.com.br`. Copie o registro TXT, publique no provedor de DNS do domínio e clique em Verificar.
+4. Search Console → Sitemaps → envie `sitemap.xml`.
+
+**O que acontece sem.** Se o domínio servido (com ou sem www) for diferente do que aparece no canonical, no sitemap e no `og:url`, o Google escolhe a URL canônica por conta própria e pode dividir os sinais entre os dois endereços. Sem `NEXT_PUBLIC_APP_URL`, a metadata usa `VERCEL_PROJECT_PRODUCTION_URL`, enquanto o sitemap, o robots e o JSON-LD usam `https://qinstante.com.br`; se os dois valores diferirem, o canonical aponta para um domínio e o sitemap para outro. Sem o Search Console, ninguém vê os erros de indexação, e os sinais de pronto da spec `web-seo-baseline` (home indexada, 1ª posição para "qinstante" em até 60 dias) ficam sem medição.
+
+**Como verificar.**
+- `curl -sI https://www.qinstante.com.br/ | grep -i '^location'` aponta para `https://qinstante.com.br/`.
+- `curl -s https://qinstante.com.br/ | grep -o '<link rel="canonical"[^>]*>'` mostra `href="https://qinstante.com.br"`.
+- `curl -s https://qinstante.com.br/robots.txt` traz `Sitemap: https://qinstante.com.br/sitemap.xml`, e o `sitemap.xml` lista as três URLs com o mesmo domínio.
+- No Search Console, a propriedade aparece verificada, o sitemap aparece como processado sem erro e a inspeção de URL diz que a home está no Google.
+- No Sharing Debugger do Facebook, um link real de evento mostra o nome e a capa do evento, e não a home.
