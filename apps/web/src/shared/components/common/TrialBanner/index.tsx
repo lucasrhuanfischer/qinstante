@@ -4,11 +4,12 @@ import { TrialLimitsNotice } from '../TrialLimitsNotice';
 
 interface TrialBannerProps {
     onPublish: () => void;
+    isPaymentPending?: boolean;
     className?: string;
 }
 
 /** Banner do evento trial no painel: limites + CTA de conversão para pago. */
-export function TrialBanner({ onPublish, className }: TrialBannerProps) {
+export function TrialBanner({ onPublish, isPaymentPending = false, className }: TrialBannerProps) {
     return (
         <div
             className={cn(
@@ -21,7 +22,7 @@ export function TrialBanner({ onPublish, className }: TrialBannerProps) {
                 <TrialLimitsNotice compact />
             </div>
             <Button type="primary" onClick={onPublish} className="w-full md:w-auto whitespace-nowrap">
-                Publicar evento
+                {isPaymentPending ? 'Concluir pagamento' : 'Publicar evento'}
             </Button>
         </div>
     );

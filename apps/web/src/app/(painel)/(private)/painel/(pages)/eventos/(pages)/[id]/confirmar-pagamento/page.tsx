@@ -16,6 +16,7 @@ import { FaExternalLinkAlt } from 'react-icons/fa';
 import { useEventPage } from '../../../(store)/useEventPage';
 import { useMutation } from '@tanstack/react-query';
 import { useApi } from '@/shared/hooks';
+import useFindCurrentPlan from '@/shared/hooks/useFindCurrentPlan';
 import { handleClientError } from '@/shared/utils';
 
 export default function ConfirmPaymentPage() {
@@ -31,7 +32,16 @@ export default function ConfirmPaymentPage() {
     const isPendingPayment = event?.status === EventStatusEnum.PENDING_PAYMENT;
     // Trial ainda em DRAFT: precisa criar o pagamento (convert) antes de ir ao Stripe.
     const isTrialToConvert = !!event?.isTrial && event?.status === EventStatusEnum.DRAFT;
-    const hasPrice = (event?.payment?.amount ?? 0) > 0;
+    const isTrialWaitingPayment = !!event?.isTrial && isPendingPayment;
+
+    // Num trial em DRAFT o pagamento antigo (checkout expirado) pode ter outro valor: vale o plano vigente.
+    const {
+        data: currentPlan,
+        isPending: isLoadingPlan,
+        isError: hasPlanError,
+    } = useFindCurrentPlan({ enabled: isTrialToConvert });
+    const amount = isTrialToConvert ? currentPlan?.price : event?.payment?.amount;
+    const hasPrice = (amount ?? 0) > 0;
 
     // Converte o trial em pago e redireciona para o checkout do Stripe.
     const convertTrialMutation = useMutation({
@@ -144,9 +154,15 @@ export default function ConfirmPaymentPage() {
                                         Valor do Pagamento
                                     </Title>
                                     <Paragraph className="text-xl font-bold text-soft-gold dark:text-soft-gold-dark ">
-                                        {formatPrice((event.payment?.amount ?? 0) / 100)}
+                                        {formatPrice((amount ?? 0) / 100)}
                                     </Paragraph>
                                 </>
+                            )}
+
+                            {isTrialToConvert && hasPlanError && (
+                                <Paragraph className="text-sm text-gray-600 dark:text-gray-400">
+                                    Não foi possível carregar o valor agora. Tente de novo em instantes.
+                                </Paragraph>
                             )}
 
                             {isTrialToConvert && (
@@ -164,6 +180,21 @@ export default function ConfirmPaymentPage() {
                                             Aguardando confirmação do pagamento...
                                         </Paragraph>
                                     </Box>
+                                    {isTrialWaitingPayment && (
+                                        <div className="flex flex-col items-center gap-1 text-center">
+                                            <p className="text-sm text-gray-600 dark:text-gray-400">
+                                                Seu evento de teste continua funcionando enquanto o pagamento
+                                                não é confirmado.
+                                            </p>
+                                            <button
+                                                type="button"
+                                                onClick={() => router.push(`/painel/eventos/${id}/acessos`)}
+                                                className="text-sm font-semibold text-soft-gold dark:text-soft-gold-dark hover:opacity-80"
+                                            >
+                                                Voltar ao evento
+                                            </button>
+                                        </div>
+                                    )}
                                 </div>
                             )}
                         </div>
@@ -176,6 +207,7 @@ export default function ConfirmPaymentPage() {
                                 size="large"
                                 onClick={() => convertTrialMutation.mutate()}
                                 loading={convertTrialMutation.isPending}
+                                disabled={isLoadingPlan || hasPlanError || convertTrialMutation.isPending}
                                 className="w-2/3 md:w-1/2"
                             >
                                 <Box type="primary" className="flex flex-row items-center justify-center gap-2">

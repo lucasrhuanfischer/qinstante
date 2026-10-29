@@ -9,7 +9,7 @@ import PageBreadcrumb from '@/shared/components/ui/pageBreadCrumb';
 import { EventHeader } from './(components)/EventHeader';
 import { ActionBar } from './(components)/ActionBar';
 import { PhotoGrid } from './(components)/PhotoGrid';
-import { MemoryDTO } from '@/shared/types/dtos';
+import { EventStatusEnum, MemoryDTO } from '@/shared/types/dtos';
 import { useMemoryCrud } from '@/shared/hooks/useMemoryCrud';
 import { MemoryModal } from './(components)/MemoryModal';
 import useInfiniteMemoryQuery, { INFINITE_MEMORY_QUERY_KEY } from './(hooks)/useInfiniteMemoryQuery';
@@ -142,7 +142,10 @@ export default function DetailsPage() {
 
                 {isTrial && (
                     <div className="mt-4">
-                        <TrialBanner onPublish={handlePublishTrial} />
+                        <TrialBanner
+                            onPublish={handlePublishTrial}
+                            isPaymentPending={event?.status === EventStatusEnum.PENDING_PAYMENT}
+                        />
                     </div>
                 )}
 

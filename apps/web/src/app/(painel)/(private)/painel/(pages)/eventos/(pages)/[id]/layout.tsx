@@ -42,7 +42,7 @@ export default function EventLayout({ children }: { children: React.ReactNode })
         );
     }
 
-    if (event.status === EventStatusEnum.PENDING_PAYMENT) {
+    if (event.status === EventStatusEnum.PENDING_PAYMENT && !event.isTrial) {
         let isAccessDenied = false;
 
         FORBIDDEN_PAGES_TO_ACCESS_WITH_PENDING_PAYMENT.forEach(page => {

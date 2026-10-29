@@ -11,6 +11,7 @@ import { useAlert } from '@/shared/hooks';
 
 import { useEventPage } from '../../../(store)/useEventPage';
 import { TrialBanner } from '@/shared/components/common/TrialBanner';
+import { EventStatusEnum } from '@/shared/types/dtos';
 
 const HelperSection = () => (
     <Box className="p-2">
@@ -92,7 +93,12 @@ export default function EventAccessesPage() {
             >
                 {event && (
                     <div className="space-y-6">
-                        {isTrial && <TrialBanner onPublish={handlePublishTrial} />}
+                        {isTrial && (
+                            <TrialBanner
+                                onPublish={handlePublishTrial}
+                                isPaymentPending={event.status === EventStatusEnum.PENDING_PAYMENT}
+                            />
+                        )}
 
                         <Box className="p-6 bg-white dark:bg-matte-black rounded-lg">
                             <div className="flex flex-col md:flex-row gap-6 items-center ">

@@ -1,7 +1,7 @@
 import { cn } from '@/shared/utils';
 
 const TRIAL_LIMITS = [
-    'Até 10 fotos no álbum',
+    'Até 10 fotos enviadas no total',
     'Acesso por até 7 dias após o término',
     'Download de fotos indisponível no teste',
 ];

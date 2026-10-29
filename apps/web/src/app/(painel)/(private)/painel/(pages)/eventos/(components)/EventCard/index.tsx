@@ -14,7 +14,7 @@ interface EventCardProps {
 export const EventCard = ({ event, detailed }: EventCardProps) => {
     const router = useRouter();
 
-    const isPendingPayment = event.status === EventStatusEnum.PENDING_PAYMENT;
+    const isPendingPayment = event.status === EventStatusEnum.PENDING_PAYMENT && !event.isTrial;
     const urlToShowInfo = isPendingPayment
         ? `/painel/eventos/${event.id}/confirmar-pagamento`
         : `/painel/eventos/${event.id}/detalhes`;
