@@ -6,66 +6,92 @@ conteúdo. Contrato, statuses e frontmatter: [`README.md`](README.md).
 `specs/` contém **apenas o que não foi entregue**. Spec concluída é arquivada junto da feature e passa a
 constar na seção [Entregues](#entregues).
 
-> **Última rodada:** 2026-10-22 · **origem:** `/write` retroativo das features de evento trial e de SEO da
-> web.
+> **Última rodada:** 2026-10-29 · **origem:** `/spec --sync` · **`main` em:** `239008f` · **branch auditada:**
+> `api/feat/trial-event-and-passwordless-auth` (`8edbcfa`, 71 commits à frente da `main`, nenhum pushado:
+> `git branch -r --contains HEAD` não devolve nada).
 >
 > **O que esta rodada fez:**
-> 1. Escreveu a spec [`trial-event-and-passwordless-auth`](trial-event-and-passwordless-auth.md)
->    (`proposed`, `source: user`). É retroativa: a maior parte do código já está na branch
->    `guilhermebittelbrunn/ai-workflow-feature-rework`, fora da `main`, e a spec separa o que foi construído
->    do que falta para fechar o corte.
-> 2. Tirou a feature da seção [Em andamento fora do backlog](#em-andamento-fora-do-backlog). As duas specs
->    que dependiam dela continuam com o mesmo `depends_on`, que agora aponta para uma spec do backlog.
-> 3. Corrigiu a branch citada: o código do trial está em `guilhermebittelbrunn/ai-workflow-feature-rework`,
->    não mais em `feat/trial-event-and-passwordless-auth`.
-> 4. Escreveu a spec [`web-seo-baseline`](web-seo-baseline.md) (`proposed`, `source: user`), também
->    retroativa e na mesma branch, com a nota de pesquisa
->    [`research/seo-platform-requirements.md`](research/seo-platform-requirements.md). O commit de marca
->    `f5894aa` ficou documentado nela, e a spec do trial deixou de listá-lo como carona.
-> 5. Registrou um achado sobre o campo `feature: -` do frontmatter (ver [Achados](#achados-correções-pontuais-não-specs)).
-> 6. Não rodou `/spec --sync` nem mediu gates.
+> 1. Conferiu no código as duas specs `in-progress`. O corte inteiro de
+>    [`trial-event-and-passwordless-auth`](trial-event-and-passwordless-auth.md) e de
+>    [`web-seo-baseline`](web-seo-baseline.md) está construído e passou pelo `/test` na branch, mas nada está
+>    na `main` (`git grep` na `main` por `signUpPasswordless`, `isTrial`, `faqItems` e `X-Robots-Tag` não
+>    encontra nada). As duas continuam `in-progress` e **nada foi arquivado**.
+> 2. Reescreveu as duas specs para refletir as decisões do pipeline (deriva aceita pelo usuário): no trial, a
+>    conversão aceita `pending_payment`, a janela do convidado é `min(7, accessDays)`, o CTA segue a flag
+>    `TRIAL_SIGNUP_ENABLED`, o teto conta fotos apagadas e ocultas e o delete de memória checa dono; no SEO,
+>    a página de evento não emite `og:url` (DS1), ganhou o cabeçalho `X-Robots-Tag` e o hero foi ajustado.
+> 3. Reduziu [`transactional-email-resend`](transactional-email-resend.md) ao delta de operação (conta,
+>    DNS, variáveis e verificação de entrega). Com a decisão do remetente (item 8), a spec voltou a alterar
+>    `configuration.ts` e o `.env.example`.
+> 4. Atualizou [`magic-link-rate-limit`](magic-link-rate-limit.md): o consumo atômico do link entrou na
+>    branch, o limite de envio não. Achado novo: `POST /auth/magic-link` não depende da flag do trial, então
+>    o SMTP configurado já abre a cota para abuso.
+> 5. Escreveu três specs `proposed` a partir dos follow-ups do pipeline:
+>    [`event-memory-ownership-checks`](event-memory-ownership-checks.md),
+>    [`stripe-webhook-authentication`](stripe-webhook-authentication.md) e
+>    [`design-tokens-contrast`](design-tokens-contrast.md), com as notas de pesquisa
+>    [`research/api-authorization-and-webhooks.md`](research/api-authorization-and-webhooks.md) e
+>    [`research/wcag-contrast.md`](research/wcag-contrast.md). Achado novo desta auditoria: `GET /memory`
+>    não tem guard e devolve fotos ocultas de qualquer evento.
+> 6. Registrou os demais follow-ups como correções pontuais (ver [Achados](#achados-correções-pontuais-não-specs)).
+> 7. Moveu as decisões D2 e D3, que apareceram pela segunda vez com a mesma resposta, para
+>    [Decisões estacionadas](#decisões-estacionadas-51).
+> 8. Aplicou as decisões da triagem do usuário em 2026-10-29: `event-memory-ownership-checks` segue
+>    `proposed` e absorveu o 400 ao editar evento pelo painel (saiu da tabela de pontuais);
+>    `stripe-webhook-authentication` foi adiada (`deferred`); `design-tokens-contrast` tem a abordagem
+>    decidida (escurecer o dourado do fundo, texto branco mantido); a descoberta do convidado fica para
+>    depois; o remetente do e-mail é `nao-responda@qinstante.com.br`, o que devolveu código (e
+>    `configuration.ts`) a `transactional-email-resend`.
 >
-> **Rodada anterior (2026-10-21):** semeadura inicial, com três specs `discovery`.
+> **Rodadas anteriores:** 2026-10-22 (`/write` retroativo do trial e do SEO) e 2026-10-21 (semeadura inicial,
+> três specs `discovery`).
 
 ## Contadores
 
-Sobre as **5 specs em `specs/`**, contadas do frontmatter em 2026-10-22. Nenhuma spec arquivada em
+Sobre as **8 specs em `specs/`**, contadas do frontmatter em 2026-10-29. Nenhuma spec arquivada em
 `docs/features/`.
 
 | status | qtd |
 |--------|-----|
-| `proposed` | 3 |
+| `proposed` | 5 |
 | `approved` | 0 |
 | `in-progress` | 2 |
 | `done` (arquivadas) | 0 |
-| `deferred` | 0 |
+| `deferred` | 1 |
 | `rejected` | 0 |
 | `superseded` | 0 |
 
-**Por audiência:** `organizador` 3 · `convidado` 0 · `admin` 0 · `interno` 2.
-**Por esforço:** P 3 · M 2 · G 0. **Por valor:** alto 3 · médio 2 · baixo 0.
-**Por origem:** `discovery` 3 · `user` 2 · `finding` 0.
+**Por audiência:** `organizador` 4 · `convidado` 0 · `admin` 0 · `interno` 4.
+**Por esforço:** P 4 · M 4 · G 0. **Por valor:** alto 5 · médio 3 · baixo 0.
+**Por origem:** `discovery` 3 · `user` 2 · `finding` 3.
 
-> **Elegíveis: 3 de 5**, `trial-event-and-passwordless-auth`, `web-seo-baseline` e
-> `shared-contracts-package` (todas com `depends_on` vazio). As duas primeiras foram aprovadas e entraram
-> no `/analyze` em 2026-10-22 (`in-progress`); `shared-contracts-package` segue `proposed`. As outras duas esperam o trial entrar na `main`.
+> **Elegíveis: 1 de 8**, `shared-contracts-package`, a única `proposed` com `depends_on` vazio; a própria
+> spec recomenda esperar o trial (D2, estacionada). As outras quatro `proposed` dependem de
+> `trial-event-and-passwordless-auth`, que não está na `main`, e `stripe-webhook-authentication` está
+> `deferred`. **O próximo passo do backlog é o merge da branch**, não uma spec.
 
-> **Lacuna do backlog:** nenhuma spec para o **convidado**, que é o público da frente mais sensível do
-> produto. A próxima descoberta (`/spec`) deve olhar a experiência de `/evento/[slug]` (envio de foto em
-> rede ruim, galeria, apresentação ao vivo).
+> **Lacuna do backlog, reavaliada em 2026-10-29: continua valendo.** Nenhuma spec tem o **convidado** como
+> público. Os únicos itens da frente `(event)` são correções pontuais (frase do trial vencido para quem
+> volta pelo cookie), a galeria vazia ilegível no escuro, que entrou em `design-tokens-contrast`, e dois
+> buracos de segurança que expõem as fotos dele (`event-memory-ownership-checks`).
+>
+> **Decisão do usuário em 2026-10-29:** não rodar a descoberta do convidado agora. A lacuna fica registrada,
+> com uma pré-condição para quando ela voltar: provisionar um bucket S3 de desenvolvimento (correção
+> pontual em [Infra local](#infra-local-testes-e-processo)). Hoje o `.env` local aponta para o bucket de
+> produção, e nenhum `/test` consegue medir o envio de foto, que é a ação principal do convidado.
 
 ## Em andamento fora do backlog
 
-Features em execução que não nasceram de spec deste backlog, mas que specs daqui citam em `depends_on`.
-Uma dependência dessas só está satisfeita quando o código está na `main`.
-
-Nenhuma no momento. A feature `trial-event-and-passwordless-auth`, que ocupava esta seção, virou spec em
-2026-10-22.
+Nenhuma feature. A branch `api/feat/trial-event-and-passwordless-auth` leva também os commits de carona
+`2990c49` (hardening da API, webhook idempotente, soft delete em `memory`) e `b371bb2` (mobile e Tailwind
+dinâmico), revisados na seção "Carona da branch" do
+[`review.md`](../docs/features/trial-event-and-passwordless-auth/review/review.md). Quando a branch entrar na
+`main`, eles vão para [Tarefas diretas entregues](#tarefas-diretas-entregues-sem-spec).
 
 ## Ordem recomendada
 
-Respeita `depends_on` e prioriza valor × esforço × custo de adiar. A #1 e a #2 estão `in-progress` desde
-2026-10-22, com plano em `docs/features/<id>/analyze/plan.md`.
+Respeita `depends_on` e prioriza valor × esforço × custo de adiar. As #1 e #2 estão `in-progress`, com o
+pipeline completo em `docs/features/<id>/`; falta o merge.
 
 > **Critério de execução, sem exceção:** o que uma rodada autônoma consegue provar. O `/cycle` não
 > provisiona infraestrutura, então spec cujos critérios dependem de conta em provedor volta com parte dos
@@ -73,77 +99,102 @@ Respeita `depends_on` e prioriza valor × esforço × custo de adiar. A #1 e a #
 
 | # | id | valor · esforço | situação |
 |---|----|-----------------|----------|
-| 1 | [`trial-event-and-passwordless-auth`](trial-event-and-passwordless-auth.md) | alto · M | `in-progress` (feature [`trial-event-and-passwordless-auth`](../docs/features/trial-event-and-passwordless-auth/STATE.md)), sem dependência. Retroativa: a maior parte está construída na branch `guilhermebittelbrunn/ai-workflow-feature-rework`, fora da `main`; o esforço é o do delta (itens a até m do corte). A #3, a #4 e a #5 esperam por ela |
-| 2 | [`web-seo-baseline`](web-seo-baseline.md) | médio · P | `in-progress` (feature [`web-seo-baseline`](../docs/features/web-seo-baseline/STATE.md)), sem dependência. Retroativa e na mesma branch da #1, por isso entra na `main` junto com ela. O delta é pequeno: FAQ com fonte única e no HTML inicial, `og:url` de cada página (o link de evento mostra a home no Facebook), canonical em `/entrar` e `/cadastro`, description da home, `noindex` no magic link, ajustes no manifest e no `apps/web/CLAUDE.md`. Custo de infra zero. As metas de Search Console ficam 🔒 até o deploy |
-| 3 | [`transactional-email-resend`](transactional-email-resend.md) | alto · P | `proposed`. **Bloqueada** até a #1 entrar na `main`. Pela regra da #1, o CTA de trial da home só aparece com o e-mail ativo, então é esta spec que liga o trial em produção. A #1 já constrói o envio SMTP e o modo sem SMTP; depois do merge, o `/spec --sync` deve reduzir o corte desta ao provisionamento da Resend e à verificação de entrega, quase tudo 🔒 |
-| 4 | [`magic-link-rate-limit`](magic-link-rate-limit.md) | alto · P | `proposed`. **Bloqueada** pela #1. Deve vir logo depois da #3, porque o limite diário do plano gratuito é compartilhado por todos os envios |
-| 5 | [`shared-contracts-package`](shared-contracts-package.md) | médio · M | `proposed`, sem dependência formal. A própria spec recomenda esperar a #1 entrar na `main`, para o piloto em `event` não colidir com os DTOs que o trial altera |
+| 1 | [`trial-event-and-passwordless-auth`](trial-event-and-passwordless-auth.md) | alto · M | `in-progress` (feature [`trial-event-and-passwordless-auth`](../docs/features/trial-event-and-passwordless-auth/STATE.md), etapas até `test` em `done`). Corte construído e testado na branch; falta o merge. A #3 a #6 esperam por ela |
+| 2 | [`web-seo-baseline`](web-seo-baseline.md) | médio · P | `in-progress` (feature [`web-seo-baseline`](../docs/features/web-seo-baseline/STATE.md), etapas até `test` em `done`). Mesma branch da #1, entra na `main` junto. Search Console e Sharing Debugger ficam 🔒 até o deploy |
+| 3 | [`event-memory-ownership-checks`](event-memory-ownership-checks.md) | alto · M | `proposed` (sem aprovação na triagem de 2026-10-29), **bloqueada** pelo merge da #1. Vulnerabilidade que já está em produção: qualquer conta lê ou edita evento alheio pelo id, e `GET /memory` sem login devolve fotos ocultas. Inclui o 400 ao editar evento pelo painel, a reproduzir na `main`. Vem antes de ligar a flag do trial, que barateia a criação de conta. Se o merge atrasar, `GET /memory` e o download podem começar antes |
+| 4 | [`transactional-email-resend`](transactional-email-resend.md) | alto · P | `proposed`, **bloqueada** pelo merge da #1. Operação (conta, DNS, variáveis, entrega) mais a troca do remetente padrão para `nao-responda@qinstante.com.br`. É o que permite ligar o trial em produção |
+| 5 | [`magic-link-rate-limit`](magic-link-rate-limit.md) | alto · P | `proposed`, **bloqueada** pelo merge da #1. Logo depois da #4, em série: as duas alteram `configuration.ts`, e com SMTP configurado `POST /auth/magic-link` gasta cota mesmo com o trial desligado |
+| 6 | [`design-tokens-contrast`](design-tokens-contrast.md) | médio · M | `proposed`, **bloqueada** pelo merge da #1 (as telas do trial fazem parte da medição). Abordagem decidida: escurecer o dourado do fundo, texto branco mantido |
+| 7 | [`shared-contracts-package`](shared-contracts-package.md) | médio · M | `proposed`, elegível, mas a recomendação estacionada é esperar a #1 entrar na `main` (D2) |
+
+### Fora da fila
+
+| id | status | motivo |
+|----|--------|--------|
+| [`stripe-webhook-authentication`](stripe-webhook-authentication.md) | `deferred` | adiada pelo usuário em 2026-10-29 na triagem do `/spec --sync`; a rota pública do webhook continua aceitando evento forjado até ela voltar à fila. O risco segue descrito em `docs/PRE-PRODUCTION.md` §2 |
 
 ## Lotes paralelos
 
-Para rodar o ciclo em 2 ou 3 workspaces do Conductor ao mesmo tempo. Calculado em 2026-10-22 a partir do
+Para rodar o ciclo em 2 ou 3 workspaces do Conductor ao mesmo tempo. Calculado em 2026-10-29 a partir do
 `contends_on` de cada spec, lido do disco, pelo algoritmo de
 [`/spec-audit` §6](../.claude/skills/spec-audit/SKILL.md): elegíveis → ordem do backlog → guloso por
-disjunção → teto de 3.
+disjunção → teto de 3. Todos os caminhos declarados existem no disco.
 
 **A ordem recomendada e estes lotes respondem perguntas diferentes.** A ordem diz *o que vale mais a pena
 fazer*; o lote diz *o que pode ser feito junto sem uma spec pisar na outra*. Se você só vai rodar uma
 coisa, rode a #1 da ordem.
 
-**Elegíveis agora: 3 de 5.** O trial e o SEO já estão em execução (`in-progress`); `shared-contracts-package` ainda precisa da sua aprovação.
+### Agora
+
+**Elegíveis: 1 de 8.** Só `shared-contracts-package`, com a recomendação estacionada de esperar (D2). Não há
+lote para rodar antes do merge da branch.
 
 | lote | specs | o que toca (`contends_on`) | por que não colide |
 |------|-------|----------------------------|--------------------|
-| 1 | `trial-event-and-passwordless-auth`, `shared-contracts-package` | trial: `processPayment.service.ts`, `createEvent.service.ts`, `(home)/components/Home.tsx`; contratos: `apps/api/Dockerfile`, `turbo.json`, `apps/web/src/shared/types/dtos/index.ts` | os dois conjuntos de arquivos são disjuntos |
-| 2 | `web-seo-baseline` | `(home)/components/Home.tsx`, `apps/web/src/shared/seo/metadata.ts`, `(painel)/(public)/entrar/layout.tsx` | spec única no lote |
+| 1 | `shared-contracts-package` | `apps/api/Dockerfile`, `turbo.json`, `apps/web/src/shared/types/dtos/index.ts` | spec única |
 
-**Antes de rodar o lote 1 inteiro, leia isto.** A disjunção vale para o `contends_on`, mas as duas specs
-mexem no `EventDTO`. O piloto de `shared-contracts-package` é justamente o domínio `event`, e o item (g) da
-spec do trial (preço antes de publicar) tende a alterar a leitura do evento. Nenhuma das duas lista os
-arquivos de DTO de evento no `contends_on`. A recomendação [D2](#precisam-de-decisão) é rodar a
-`trial-event-and-passwordless-auth` sozinha e deixar `shared-contracts-package` para depois do merge.
+### Projeção para depois do merge da branch
 
-Por que cada spec ficou fora do lote 1:
+Vale só quando `trial-event-and-passwordless-auth` estiver na `main`. A próxima auditoria recalcula.
+`stripe-webhook-authentication` não entra: está `deferred`.
 
-- **`web-seo-baseline`**: colide com o trial em `apps/web/src/app/(home)/components/Home.tsx`, que as duas
-  alteram (o trial na CTA, o SEO no FAQ). Com `shared-contracts-package` não há arquivo em comum. Além
-  disso, o trial e o SEO estão na mesma branch, então o delta das duas roda em série no mesmo workspace,
-  não em paralelo.
-- **`transactional-email-resend`**: não é elegível, porque o `depends_on` aponta para a
-  `trial-event-and-passwordless-auth`, que não está na `main`.
-- **`magic-link-rate-limit`**: não é elegível pelo mesmo motivo. Quando as duas ficarem elegíveis,
-  **não entram no mesmo lote**: ambas alteram `apps/api/src/shared/config/configuration.ts` e mexem no
-  módulo de auth e e-mail que o trial cria. Rodam em série.
+| lote | specs | o que toca (`contends_on`) | por que não colide |
+|------|-------|----------------------------|--------------------|
+| 1 | `event-memory-ownership-checks`, `transactional-email-resend`, `design-tokens-contrast` | posse: `updateEvent.service.ts`, `downloadMemories.controller.ts`, `listMemories.controller.ts`; e-mail: `configuration.ts`, `apps/api/.env.example`; contraste: `globals.css`, `ui/button/index.tsx` | os três conjuntos são disjuntos |
+| 2 | `magic-link-rate-limit`, `shared-contracts-package` | limite: `configuration.ts`, `main.ts`, `[...path]/route.ts`; contratos: `Dockerfile`, `turbo.json`, `dtos/index.ts` | os dois conjuntos são disjuntos |
+
+Por que cada spec ficou fora do lote 1 da projeção:
+
+- **`magic-link-rate-limit`**: colide com `transactional-email-resend` em
+  `apps/api/src/shared/config/configuration.ts` (o e-mail troca o remetente padrão; o limite lê os tetos por
+  env). Roda em série, depois do e-mail, que é também a ordem estacionada em D3.
+- **`shared-contracts-package`**: sem colisão no `contends_on`; ficou fora pelo teto de 3 e pela
+  recomendação de esperar (D2). O piloto é o domínio `event`, que `event-memory-ownership-checks` também
+  mexe nos use cases.
 
 **Nota de processo:** só **um** workspace roda a auditoria (`/cycle --audit-only` ou o job de auditoria);
 os demais usam `--no-audit`. Sem isso, o `BACKLOG.md` é reescrito por vários agents ao mesmo tempo.
 
-**A ressalva honesta:** lote disjunto em `contends_on` **reduz** conflito, não elimina. O caso do
-`EventDTO` acima é um exemplo.
+**A ressalva honesta:** lote disjunto em `contends_on` **reduz** conflito, não elimina. A correção pontual do
+"fetch failed" do proxy mexe em `[...path]/route.ts`, o mesmo arquivo de `magic-link-rate-limit`: rode as
+duas em série. E, se a correção do 400 de `event-memory-ownership-checks` for no `buildFormData`
+(`apps/web/src/shared/utils/helpers/formDataHelper.ts`), ela atinge todo formulário com `FormData`.
 
 ## Precisam de decisão
 
 | # | pergunta | recomendação | por quê |
 |---|----------|--------------|---------|
-| D1 | ~~Aprovar `trial-event-and-passwordless-auth`?~~ Aprovada em 2026-10-22 | aprovar | o corte foi fechado na entrevista do `/write`, a maior parte já está construída e as outras três specs esperam por ela |
-| D2 | Aprovar `shared-contracts-package` agora ou esperar o trial entrar na `main`? | esperar | o piloto em `event` colide com o `EventDTO` que o trial altera, e os DTOs de auth do trial seriam migrados duas vezes |
-| D3 | Quando o trial entrar, aprovar `transactional-email-resend` e `magic-link-rate-limit` juntas? | sim, em série, e-mail primeiro | o CTA de trial só aparece com e-mail ativo; sem limite de envio, a cota gratuita pode ser queimada por abuso |
-| D4 | ~~Aprovar `web-seo-baseline`?~~ Aprovada em 2026-10-22 | aprovar | o corte foi fechado na entrevista do `/write`, quase tudo já está construído na mesma branch do trial, o delta é P e sem custo de infra, e corrige dois defeitos reais: o link de evento que mostra a home no Facebook e as respostas do FAQ que não chegam ao HTML |
+| D1 | ~~Aprovar `trial-event-and-passwordless-auth`?~~ Aprovada em 2026-10-22 | — | — |
+| D4 | ~~Aprovar `web-seo-baseline`?~~ Aprovada em 2026-10-22 | — | — |
+| D5 | Aprovar `event-memory-ownership-checks`? Em 2026-10-29 você a manteve `proposed`; volta na próxima triagem, depois do merge | aprovar | vulnerabilidade em produção que expõe fotos ocultas de convidados e permite editar evento alheio (OWASP API1:2023), e agora também o 400 que pode impedir o organizador comum de editar o próprio evento |
+| D6 | ~~Aprovar `stripe-webhook-authentication`?~~ Adiada (`deferred`) pelo usuário em 2026-10-29 | — | a pergunta sobre a assinatura `stripe-signature` fica na spec até ela voltar à fila |
+| D7 | ~~Abordagem de contraste?~~ Decidido em 2026-10-29: escurecer o dourado do fundo, texto branco mantido | — | registrado em `design-tokens-contrast` |
+| D8 | ~~O 400 ao editar evento?~~ Decidido em 2026-10-29: entra em `event-memory-ownership-checks`, com reprodução na `main` antes da correção | — | — |
+| D9 | ~~Rodar `/spec` focado no convidado?~~ Decidido em 2026-10-29: não agora; pré-condição registrada (bucket S3 de dev) | — | ver a lacuna em [Contadores](#contadores) |
+| D10 | ~~Remetente do e-mail?~~ Decidido em 2026-10-29: `nao-responda@qinstante.com.br` | — | registrado em `transactional-email-resend` |
 
 ## Decisões estacionadas (§5.1)
 
-Nenhuma ainda. Decisão que aparecer em duas rodadas com a mesma resposta sai do relatório por um dos
-caminhos de [`cycle-policy` §5.1](../.claude/cycle-policy.md).
+Decisões que apareceram em duas rodadas com a mesma resposta. Saem do relatório e só voltam quando você
+mexer nelas ([`cycle-policy` §5.1](../.claude/cycle-policy.md)).
+
+| # | decisão | resposta registrada | dono | volta quando |
+|---|---------|---------------------|------|--------------|
+| D2 | Aprovar `shared-contracts-package` agora ou esperar o trial entrar na `main`? | esperar (rodadas de 2026-10-22 e 2026-10-29) | usuário | a branch do trial estiver na `main` |
+| D3 | Aprovar `transactional-email-resend` e `magic-link-rate-limit` juntas, e-mail primeiro? | sim, em série, e-mail primeiro (rodadas de 2026-10-22 e 2026-10-29); já refletido na ordem e nos riscos das duas specs | usuário | você triar as duas |
 
 ## Dependências e bloqueios
 
-| spec | `depends_on` | situação em 2026-10-22 |
+| spec | `depends_on` | situação em 2026-10-29 |
 |------|--------------|------------------------|
-| [`trial-event-and-passwordless-auth`](trial-event-and-passwordless-auth.md) | — | ✅ sem dependência. Código parcial na branch `guilhermebittelbrunn/ai-workflow-feature-rework`, fora da `main` |
-| [`web-seo-baseline`](web-seo-baseline.md) | — | ✅ sem dependência. Código parcial na mesma branch, fora da `main` |
-| [`transactional-email-resend`](transactional-email-resend.md) | `trial-event-and-passwordless-auth` | ⛔ não satisfeita: spec `in-progress`, código fora da `main` |
+| [`trial-event-and-passwordless-auth`](trial-event-and-passwordless-auth.md) | — | ✅ sem dependência. Construída e testada na branch, fora da `main` |
+| [`web-seo-baseline`](web-seo-baseline.md) | — | ✅ sem dependência. Construída e testada na mesma branch, fora da `main` |
+| [`event-memory-ownership-checks`](event-memory-ownership-checks.md) | `trial-event-and-passwordless-auth` | ⛔ não satisfeita: spec `in-progress`, código fora da `main` |
+| [`stripe-webhook-authentication`](stripe-webhook-authentication.md) | `trial-event-and-passwordless-auth` | ⏸ `deferred`; a dependência também não está satisfeita |
+| [`transactional-email-resend`](transactional-email-resend.md) | `trial-event-and-passwordless-auth` | ⛔ não satisfeita: idem |
 | [`magic-link-rate-limit`](magic-link-rate-limit.md) | `trial-event-and-passwordless-auth` | ⛔ não satisfeita: idem |
-| [`shared-contracts-package`](shared-contracts-package.md) | — | ✅ sem dependência |
+| [`design-tokens-contrast`](design-tokens-contrast.md) | `trial-event-and-passwordless-auth` | ⛔ não satisfeita: idem |
+| [`shared-contracts-package`](shared-contracts-package.md) | — | ✅ sem dependência formal; espera por recomendação (D2) |
 
 ## Todas as specs
 
@@ -151,13 +202,17 @@ caminhos de [`cycle-policy` §5.1](../.claude/cycle-policy.md).
 |----|--------|-----------|-------|---------|--------|--------|------------|
 | [`trial-event-and-passwordless-auth`](trial-event-and-passwordless-auth.md) | Evento trial grátis pela home, com conta sem senha e acesso por magic link | organizador | alto | M | `in-progress` | user | — |
 | [`web-seo-baseline`](web-seo-baseline.md) | SEO base da web (indexação, metadata e dados estruturados) | organizador | médio | P | `in-progress` | user | — |
+| [`event-memory-ownership-checks`](event-memory-ownership-checks.md) | Checagem de dono nas rotas de evento e de memória, e edição de evento pelo organizador | interno | alto | M | `proposed` | finding | ⛔ `trial-event-and-passwordless-auth` |
+| [`stripe-webhook-authentication`](stripe-webhook-authentication.md) | Autenticação do webhook de pagamento da Stripe | interno | alto | P | `deferred` | finding | ⛔ `trial-event-and-passwordless-auth` |
 | [`transactional-email-resend`](transactional-email-resend.md) | E-mail transacional em produção via Resend | organizador | alto | P | `proposed` | discovery | ⛔ `trial-event-and-passwordless-auth` |
 | [`magic-link-rate-limit`](magic-link-rate-limit.md) | Limite de envio nos endpoints de magic link e cadastro passwordless | interno | alto | P | `proposed` | discovery | ⛔ `trial-event-and-passwordless-auth` |
+| [`design-tokens-contrast`](design-tokens-contrast.md) | Contraste de texto dos tokens do design system | organizador | médio | M | `proposed` | finding | ⛔ `trial-event-and-passwordless-auth` |
 | [`shared-contracts-package`](shared-contracts-package.md) | Pacote de contratos compartilhados entre API e Web | interno | médio | M | `proposed` | discovery | — |
 
 ## Entregues
 
-Specs concluídas e **arquivadas** junto da feature que as implementou. Nenhuma ainda.
+Specs concluídas e **arquivadas** junto da feature que as implementou. Nenhuma ainda: as duas features
+concluídas no pipeline estão fora da `main`.
 
 | id | entregue em | spec arquivada |
 |----|-------------|----------------|
@@ -166,15 +221,55 @@ Specs concluídas e **arquivadas** junto da feature que as implementou. Nenhuma 
 ## Tarefas diretas entregues (sem spec)
 
 Nenhuma registrada ainda. Tarefa executada pelo pipeline sem spec (correção pontual, achado de auditoria)
-entra aqui com o slug de `docs/features/` e a PR.
+entra aqui com o slug de `docs/features/` e a PR. Os commits de carona da branch do trial entram aqui depois
+do merge.
 
 ## Achados: correções pontuais, não specs
 
-A auditoria e as revisões anotam aqui, com `arquivo:linha`, o que é pequeno demais para spec.
+A auditoria e as revisões anotam aqui, com `arquivo:linha`, o que é pequeno demais para spec. Os caminhos
+abaixo valem para a branch `api/feat/trial-event-and-passwordless-auth`; o que só existe nela está marcado.
+
+**Critério usado em 2026-10-29 para separar spec de correção pontual.** Vira spec o que precisa competir por
+prioridade com as outras specs: falha de segurança com exposição em produção, mudança de contrato em várias
+rotas, decisão de produto ou visual, ou coordenação de operação no deploy. Fica aqui o que é localizado,
+cabe em menos de um dia e não pede decisão de produto, mesmo quando leva uma migration aditiva.
+
+### API
 
 | achado | onde | correção sugerida | situação |
 |--------|------|-------------------|----------|
-| O valor `feature: -` quebra o parse YAML estrito. O js-yaml 4.1.0 lê o `-` sem valor como item de lista e falha com "bad indentation of a mapping entry"; o frontmatter de todas as specs deixa de ser lido por qualquer ferramenta que use um parser estrito. | `specs/README.md:106`, `specs/TEMPLATE.md:12` e a linha 12 de cada spec | Trocar por `feature: "-"` (ou `feature: null`) no README, no template e nas specs, na mesma mudança, e conferir se o `/spec-audit` lê o campo. Testado em 2026-10-22: com aspas, todas as specs carregam. | registrado em 2026-10-22; a convenção atual continua até alguém decidir |
+| Trial pela API com a flag desligada (R3): `POST /event` com `isTrial=true` cria trial para qualquer conta logada mesmo com `TRIAL_SIGNUP_ENABLED` desligada. Pela tela não há caminho | `apps/api/src/module/event/useCases/event/createEvent/createEvent.service.ts:103-104,136-143` (só na branch) | se a flag tiver de desligar a feature inteira, `createEvent` recusa `isTrial` com ela desligada | registrado em 2026-10-29, aceito pelo usuário no `/review` |
+| A conversão do trial não é registrada (D3): `Event.endTrial()` apaga `is_trial` e nada guarda que o evento foi trial, então o sinal de pronto "percentual de trials convertidos" fica sem instrumento | `apps/api/src/module/event/domain/event/event.ts:191-201`, `apps/api/prisma/schema/event.prisma:13` (só na branch) | coluna anulável `trial_converted_at` em migration aditiva, preenchida pelo `endTrial`; consultas do funil usam `is_trial or trial_converted_at is not null`. Migration em commit próprio | registrado em 2026-10-29 (decisão D3 do `/analyze`) |
+| Token do magic link em texto puro: quem ler o banco entra com um link ainda válido | `apps/api/src/module/auth/repositories/implementations/magicLink.repository.ts:24-25` (só na branch) | gravar e buscar o sha256 do token. Links em aberto no deploy deixam de valer, o que custa no máximo 30 minutos | registrado em 2026-10-29 (revisão do trial) |
+| Exclusão de conta com magic link falha: a FK `magic_link_user_id_fkey` é `ON DELETE RESTRICT`, e toda conta sem senha tem magic link | `apps/api/prisma/migrations/20260615010715_trial_event_and_magic_link/migration.sql:25` (só na branch) | migration nova trocando para `CASCADE`, ou o `deleteUser` apagando os links antes. Nunca editar a migration existente | registrado em 2026-10-29 (follow-up 4 do plano do trial) |
+| Frase do trial vencido só aparece com `?t=` na URL. Quem volta por `/evento/<slug>` recebe 401 sem `code` do guard do convidado, porque o `eventToken` vence em `availableUntil`, e vê o texto genérico | `apps/api/src/shared/guards/jwtEventAuth.guard.ts`, `apps/api/src/module/event/domain/event/services/validateEventAccess/validateEventAccess.service.ts:40`, `apps/web/src/shared/context/EventContext.tsx:29` (só na branch) | o guard ou o `validateEventAccess` responde `TRIAL_ACCESS_EXPIRED` com `code` para trial fora da janela. Frente do convidado | registrado em 2026-10-29 (follow-up 9 da revisão, medido no reteste) |
+| E-mail em claro na tabela `log` nas rotas públicas de auth (`/auth/magic-link`, `/auth/sign-up-passwordless`, e `/auth/sign-in` já na `main`). O token é mascarado | `apps/api/src/shared/interceptors/logRequest.interceptor.ts:69-70` | mascarar `email` no `redactSensitive`. Dado pessoal em log é ponto de LGPD | registrado em 2026-10-29 (revisão do trial) |
+| Cadastro sem senha: dois pedidos simultâneos com o mesmo e-mail dão 500 na constraint única, não 409; e o e-mail sai dentro da transação, então um commit que falha deixa um link apontando para nada | `apps/api/src/module/auth/useCases/signUpPasswordless/signUpPasswordless.service.ts:32-46`, `signUpPasswordless.controller.ts:26` (só na branch) | tratar a violação de unicidade como 409 e enviar o e-mail depois do commit | registrado em 2026-10-29 (revisão do trial) |
+
+### Web
+
+| achado | onde | correção sugerida | situação |
+|--------|------|-------------------|----------|
+| `EventForm` gera slug sem tirar acento: "Jô" gera um slug com "ô", que a API recusa | `apps/web/src/app/(painel)/(private)/painel/(pages)/eventos/(components)/EventForm/index.tsx:39` | usar o `slugify` de `apps/web/src/shared/utils/helpers/slugify.ts` (só na branch) | registrado em 2026-10-29 |
+| Proxy da Web com a API fora do ar responde 500 com a mensagem do Node ("fetch failed"), que chega em inglês às telas | `apps/web/src/app/api/v1/[...path]/route.ts:181-189` | responder com mensagem pt-BR (ou um status que a Web trate como erro de rede). Mesmo arquivo de `magic-link-rate-limit` | registrado em 2026-10-29 |
+| "1 fotos": plural fixo no card do evento, no modal de exclusão e na galeria do convidado | `apps/web/src/app/(painel)/(private)/painel/(pages)/eventos/(components)/EventCard/index.tsx:108-113`, `eventos/(pages)/[id]/detalhes/page.tsx:219`, `apps/web/src/app/(event)/(private)/evento/[slug]/(pages)/fotos/page.tsx:101` | singular para 1 | registrado em 2026-10-29 |
+| A 320 px, "Receber link de acesso por e-mail" quebra no hífen de "e-mail" e deixa "mail" sozinho na linha | `apps/web/src/app/(painel)/(public)/entrar/page.tsx:170` (só na branch) | hífen inseparável (`e&#8209;mail`) ou `whitespace-nowrap` em "por e-mail" | registrado em 2026-10-29 |
+| Avisos de hidratação em dev: id aleatório do `InstagramEmbed` na home, `<div>` dentro de `<p>` no `subTitle` do `Container` em `/acessos`, e o `<details>` do FAQ aberto antes da hidratação | `apps/web/src/app/(home)/components/Home.tsx:205`, `apps/web/src/shared/components/ui/container/index.tsx:23`, `apps/web/src/app/(home)/components/Faq/index.tsx:8-12` | id estável no embed; `subTitle` em `<div>`; `suppressHydrationWarning` no `<details>` (opcional, não aparece em produção) | registrado em 2026-10-29 |
+| Chunk de 810 KB sem compressão, com `Collapse`, `Table`, `Select`, `Tree`, `Menu` e `Modal` do antd, carregado pela home, `/entrar`, `/cadastro`, `/entrar/magic` e o painel. Nenhum arquivo importa `Collapse`: vem do barrel do antd. Pesa no LCP do celular | build do `pnpm check` (`.next/static/chunks/`) | descobrir qual import puxa o barrel e importar por caminho | registrado em 2026-10-29 (revisão do SEO) |
+| Imagem OG: o logo de 512x512 e a capa do evento são declarados como 1200x630 | `apps/web/src/shared/seo/metadata.ts:108-109,129-130` | arte de 1200x630 e dimensões reais no `og:image`. Precisa de arte | registrado em 2026-10-29 (fora do corte do SEO) |
+| `/_not-found` sai com duas meta robots (`noindex` do Next e `index, follow` do layout raiz). Sem efeito prático: a resposta é 404 | `apps/web/src/shared/seo/metadata.ts:87-89` | não emitir robots no layout quando a página for 404 | registrado em 2026-10-29, opcional |
+| Hero da home, decisões visuais aceitas como estão: pouca foto de 640 a 767 px, véu sobre os rostos de 1024 a 1279 px, e uma linha visível a 55% da altura no tema claro | `apps/web/src/app/(home)/components/Home.tsx:109-110` (só na branch) | se voltar ao tema: `sm:` no lugar de `md:` nos véus, parágrafo mais curto no desktop, parada intermediária no degradê | aceito pelo usuário em 2026-10-29; follow-up de design |
+| Acessibilidade: o botão flutuante de tema não tem nome acessível, e `/entrar` tem dois `h1` | `apps/web/src/shared/components/ui/themeToggleButton/`, `apps/web/src/app/(painel)/(public)/entrar/page.tsx` | `aria-label` no botão; um só `h1` em `/entrar` | registrado em 2026-10-29 (`/test` do SEO, "Fora do escopo") |
+
+### Infra local, testes e processo
+
+| achado | onde | correção sugerida | situação |
+|--------|------|-------------------|----------|
+| O `.env` local da API usa `POSTGRES_VOLUME_PATH=/var/lib/postgresql/data`, o mesmo caminho do Postgres do comanda10 na VM do Docker. E o compose monta o bind em `/var/lib/postgresql3/data`, que o Postgres não usa: os dados vão para um volume anônimo, e cada `db:down` deixa um volume órfão | `apps/api/docker-compose.db.yml:14`, `apps/api/.env.example:9` | valor próprio do projeto no `.env.example` e destino do bind corrigido, numa mudança de infra local separada | registrado em 2026-10-29 (`/test` do trial) |
+| `pnpm dev:api` passa pelo Turbo (`turbo run dev --filter`), e o modo estrito de env não repassa variável da linha de comando (`TRIAL_SIGNUP_ENABLED=true pnpm dev:api` não chega à API) | `package.json:10`, `turbo.json:97-103` | documentar que a variável vai no `.env`, ou acrescentar `TRIAL_SIGNUP_ENABLED` e `NEW_RELIC_ENABLED` ao `passThroughEnv` do `dev` | registrado em 2026-10-29 (`/test` do trial) |
+| e2e instável em paralelo: os workers do Jest dividem o banco, e o `PrismaClient` de `@database/index` não é desconectado | `apps/api/jest.config-e2e.ts` | acompanhar o job `api-e2e`; se falhar por timeout, `--runInBand` ou `testTimeout` maior, e `$disconnect` no `afterAll` | registrado em 2026-10-29 (`/test` do trial, que rodou 47/47 em série) |
+| Sem bucket S3 de desenvolvimento: o `.env` local aponta para o bucket de produção, então o `/test` não mede upload (capa grande, teto de fotos no celular, erro de rede no envio do convidado) | `apps/api/.env` (local, fora do git) | bucket de desenvolvimento com ciclo de vida curto e credencial própria; registrar no `.env.example` | registrado em 2026-10-29 (lacunas dos dois `/test`) |
+| O valor `feature: -` quebra o parse YAML estrito. O js-yaml 4.1.0 lê o `-` sem valor como item de lista e falha com "bad indentation of a mapping entry" | `specs/README.md:106`, `specs/TEMPLATE.md:12` e a linha `feature:` das seis specs fora de execução (`proposed` e `deferred`) | trocar por `feature: "-"` (ou `feature: null`) no README, no template e nas specs, na mesma mudança, e conferir se o `/spec-audit` lê o campo. Testado em 2026-10-22: com aspas, todas as specs carregam | registrado em 2026-10-22; conferido aberto em 2026-10-29 |
 
 ## Lacunas avaliadas e **não** especificadas
 

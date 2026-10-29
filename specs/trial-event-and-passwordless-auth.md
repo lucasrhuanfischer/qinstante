@@ -11,16 +11,17 @@ depends_on: []
 contends_on: [apps/api/src/module/webhook/useCases/payment/processPayment/processPayment.service.ts, apps/api/src/module/event/useCases/event/createEvent/createEvent.service.ts, apps/web/src/app/(home)/components/Home.tsx]
 feature: trial-event-and-passwordless-auth
 created: 2026-10-22
-updated: 2026-10-22
+updated: 2026-10-29
 ---
 
 # Evento trial grátis pela home, com conta sem senha e acesso por magic link
 
-> **Spec retroativa.** A maior parte desta funcionalidade já foi construída na branch
-> `guilhermebittelbrunn/ai-workflow-feature-rework`, que não está na `main`. O código veio da antiga branch
-> `feat/trial-event-and-passwordless-auth` (commits 5db25ed, 7c02660 e cc00b36; o último está marcado como
-> "wip"). Esta spec registra o que foi construído, as decisões de produto fechadas na entrevista do `/write`
-> e o que falta para fechar o corte. Nada daqui está em produção.
+> **Spec retroativa, corte construído, fora da `main`.** O corte inteiro passou por `/analyze`, `/develop`,
+> `/review` e `/test` na branch `api/feat/trial-event-and-passwordless-auth`, que em 2026-10-29 estava 71
+> commits à frente da `main` (`239008f`) e não tinha sido pushada. Nada daqui está em produção, e a spec
+> continua `in-progress` até o merge. A auditoria de 2026-10-29 incorporou ao texto as decisões tomadas no
+> pipeline, que mudaram partes do que a versão de 2026-10-22 pedia (ver
+> [Decisões do pipeline](#decisões-do-pipeline-deriva-aceita)).
 
 ## Problema
 
@@ -36,255 +37,261 @@ que parte deles converta em plano pago. Não há dado medido que confirme isso h
 
 ## O que já existe no repo
 
-Na `main` não há trial nem login sem senha:
+Na `main` (`239008f`) não há trial nem login sem senha:
 
 - `apps/web/src/app/(home)/components/Home.tsx:99` (versão da `main`) — o CTA chama `push('/entrar')`.
-- `docs/ARCHITECTURE.md:119` — `createEvent` cria o evento do organizador comum em `pending_payment`.
 - `apps/api/src/shared/config/configuration.ts` (versão da `main`) — nenhuma configuração de e-mail.
+- `git grep` na `main` por `signUpPasswordless`, `isTrial`, `magicLink`, `convertToPaid` e
+  `TRIAL_SIGNUP_ENABLED` não encontra nada.
 
-Construído na branch `guilhermebittelbrunn/ai-workflow-feature-rework`, fora da `main`. Na API:
+Na branch `api/feat/trial-event-and-passwordless-auth`, conferido no código em 2026-10-29. Na API:
 
-- `apps/api/src/module/auth/useCases/signUpPasswordless/signUpPasswordless.service.ts:25-52` — cria a conta
-  só com o e-mail (senha aleatória que ninguém usa, `:36`; nome tirado do e-mail, `:55-64`), envia o magic
-  link e devolve a sessão. E-mail já cadastrado recebe 409 `EMAIL_ALREADY_EXISTS`.
-- `apps/api/src/module/auth/useCases/createMagicLink/createMagicLink.service.ts:29-48` — gera o token com
-  validade de 30 minutos (`apps/api/src/shared/utils/consts.ts:18`) e envia o link
-  `${FRONTEND_URL}/entrar/magic?token=...` num e-mail em pt-BR.
-- `apps/api/src/module/auth/useCases/requestMagicLink/requestMagicLink.service.ts:15-25` — reenvio do link.
-  Responde sempre `{ sent: true }` e só envia se a conta existir.
-- `apps/api/src/module/auth/useCases/verifyMagicLink/verifyMagicLink.service.ts:21-48` — troca o token por
-  sessão, uma vez só. Erros `MAGIC_LINK_INVALID` e `MAGIC_LINK_EXPIRED` (401).
-- `apps/api/src/module/event/useCases/event/createEvent/createEvent.service.ts` — aceita `isTrial` de usuário
-  comum. O trial nasce `DRAFT` (`:93-103`), com `availableUntil` no fim do dia de `endAt + 7 dias`
-  (`:75-78`), duração máxima de 7 dias com `TRIAL_MAX_DURATION_EXCEEDED` (`:118-121`) e sufixo no slug
-  repetido em vez de erro (`:135-139`, `:147-158`). A capa é opcional.
-- `apps/api/src/module/event/domain/event/services/validateEventAccess/validateEventAccess.service.ts:44-52`
-  — o convidado entra em trial `DRAFT`. Em `PENDING_PAYMENT` ele é barrado.
-- `apps/api/src/module/event/mappers/event.mapper.ts:46,74,94-95` — `isTrial` em todas as leituras do
-  evento e `trialMemoryLimit` quando o evento é trial.
-- `apps/api/src/module/event/useCases/memory/createMemory/createMemory.service.ts:30-37` — teto de 10
-  memórias com `TRIAL_MEMORY_LIMIT_REACHED`. A contagem ignora memórias apagadas, então apagar libera vaga,
-  o que contraria a regra decidida (item f do corte).
-- `apps/api/src/module/auth/useCases/signInByToken/signInByToken.service.ts:32-37` e
-  `apps/api/src/module/event/useCases/event/findEventByIdForGuest/findEventByIdForGuest.service.ts:23-26` —
-  `TRIAL_ACCESS_EXPIRED` depois de `availableUntil`.
-- `apps/api/src/module/event/useCases/memory/downloadMemories/downloadMemories.service.ts:69-74` —
-  `DOWNLOAD_NOT_ALLOWED_ON_TRIAL`, mas a checagem olha só o evento da primeira memória da lista (`:70`).
-- `apps/api/src/module/event/useCases/event/convertToPaid/convertToPaid.service.ts:27-62` —
-  `POST /event/:id/convert-to-paid`, para o dono ou um admin, idempotente quando já existe pagamento
-  pendente. Não confere se o evento é trial nem se está em `DRAFT` (`:34-58`), ao contrário do que o
-  contrato pede.
-- `apps/api/src/module/webhook/useCases/payment/processPayment/processPayment.service.ts:73-86` — pagamento
-  aprovado publica o evento, desliga `isTrial` e recalcula `availableUntil` pelo `plan.accessDays`. Checkout
-  expirado cancela o evento (`:42-44`).
-- `apps/api/src/shared/exceptions/httpException.filter.ts:32,65` — o envelope de erro passa a levar `code`.
-- `apps/api/src/shared/services/mail/implementations/nodemailer/nodemailer.service.ts:13-42` — envio por
-  SMTP configurado por variável de ambiente (`apps/api/src/shared/config/configuration.ts:43-54`). Sem
-  `SMTP_HOST`, o serviço só registra o e-mail no log, com o link completo (`:31-33`). Falha de envio vira
-  log e não interrompe o cadastro.
-- `apps/api/prisma/migrations/20260615010715_trial_event_and_magic_link` — migration aditiva: marca de
-  trial no evento (padrão falso) e tabela de magic links.
+- `apps/api/src/module/auth/useCases/signUpPasswordless/signUpPasswordless.service.ts:28` — o cadastro só
+  com e-mail responde 403 `PASSWORDLESS_SIGNUP_DISABLED` quando `TRIAL_SIGNUP_ENABLED` não é `true`
+  (`apps/api/src/shared/config/configuration.ts:47-50`).
+- `apps/api/src/module/auth/useCases/getSignUpPasswordlessStatus/getSignUpPasswordlessStatus.service.ts:11`
+  — `GET /auth/sign-up-passwordless/status`, que a home e `/entrar` consultam.
+- `apps/api/src/module/auth/repositories/implementations/magicLink.repository.ts:30-40` — o consumo do link
+  é um `UPDATE` condicional: de duas trocas simultâneas, só uma emite sessão.
+- `apps/api/src/shared/utils/consts.ts:12,18,21,24` — teto de 10 envios, janela de 7 dias para criar trial,
+  1 trial por janela e link válido por 30 minutos.
+- `apps/api/src/module/event/useCases/event/createEvent/createEvent.service.ts:81-82,180-185` — janela do
+  convidado no trial pelo plano (D4); `:136-143` — limite de 1 trial por janela móvel de 7 dias, com admin
+  isento.
+- `apps/api/src/module/event/useCases/event/convertToPaid/convertToPaid.service.ts:21,34-44` — conversão só
+  de trial, em `draft` ou `pending_payment`, pelo dono ou por admin; com checkout aberto devolve o mesmo
+  evento.
+- `apps/api/src/module/webhook/useCases/payment/processPayment/processPayment.service.ts:69-73` — checkout
+  de trial expirado ou recusado devolve o evento a `draft`; `:78-84` — pagamento aprovado chama
+  `Event.endTrial()` com o `accessDays` do plano.
+- `apps/api/src/module/event/repositories/implementations/memory.repository.ts:83-91` — o teto conta
+  envios a partir do evento, com fotos apagadas e ocultas.
+- `apps/api/src/module/event/useCases/memory/downloadMemories/downloadMemories.service.ts:69-78` — o
+  bloqueio de download confere os eventos de todas as memórias pedidas.
+- `apps/api/src/module/event/useCases/memory/deleteMemory/deleteMemory.service.ts:29-33` e
+  `deleteBulkMemory/deleteBulkMemory.service.ts:44-45,66-70` — apagar memória de evento de outra conta
+  responde 404; admin isento.
+- `apps/api/src/module/billing/useCases/plan/findCurrentPlan/findCurrentPlan.controller.ts:10,16` —
+  `GET /plan/current`, com o preço que a tela de conversão mostra.
+- `apps/api/src/shared/services/mail/implementations/nodemailer/nodemailer.service.ts:29-45` — sem
+  `SMTP_HOST`, registra só o assunto; falha de envio registra só `code` e `responseCode`.
+- `apps/api/src/shared/exceptions/httpException.filter.ts:65` — o envelope de erro leva `code` quando
+  existe.
+- `apps/api/prisma/migrations/20260615010715_trial_event_and_magic_link` — migration aditiva (coluna
+  `is_trial` com padrão falso e tabela `magic_link`), sem edição desde o commit `5db25ed`.
 
 Na Web:
 
-- `apps/web/src/app/(home)/components/Home.tsx:33-40` — o CTA abre o wizard de trial para o visitante.
-  Quem já está logado vai para o cadastro pago em `/painel/eventos/cadastrar`.
-- `apps/web/src/app/(home)/components/TrialWizard/useTrialOnboarding.ts:27-60` — cria a conta e depois o
-  evento trial. O slug sai do nome só com letras minúsculas e espaços trocados por hífen (`:37`), e o
-  "Tentar novamente" repete o cadastro da conta.
-- `apps/web/src/app/(home)/components/TrialWizard/steps/SuccessStep.tsx:29-30` — diz que o link do e-mail
-  serve "para voltar quando quiser", embora ele valha 30 minutos e uma vez só.
-- `apps/web/src/app/(painel)/(public)/entrar/magic/page.tsx:15-70` — troca o token por sessão e abre o
-  painel.
-- `apps/web/src/app/(painel)/(public)/entrar/page.tsx:135` — o login só aceita senha. Não há onde pedir o
-  link de acesso.
-- `apps/web/src/shared/components/common/TrialBanner/index.tsx` e
-  `apps/web/src/shared/components/common/TrialLimitsNotice/index.tsx:3-7` — banner "Este é um evento de
-  teste" com o botão "Publicar evento" em `/acessos` e `/detalhes`. Os limites estão escritos no próprio
-  componente.
-- `apps/web/src/app/(painel)/(private)/painel/(pages)/eventos/(pages)/[id]/confirmar-pagamento/page.tsx:33-45,152-185`
-  — "Publicar evento" chama a conversão e redireciona para a Stripe. O preço só aparece quando o pagamento
-  já existe (`:34`), então o trial em `DRAFT` não mostra valor nenhum.
-- `apps/web/src/app/(event)/(private)/evento/[slug]/(pages)/fotos/page.tsx:106-111,139` — o convidado vê o
-  aviso "Evento de demonstração" e não vê o botão de download.
+- `apps/web/src/app/(home)/components/Home.tsx:36-52` — quem está logado vai ao cadastro pago; com a flag
+  desligada, o botão leva a `/entrar`, como na `main`; com a flag ligada, abre o wizard.
+- `apps/web/src/app/(home)/components/TrialWizard/useTrialOnboarding.ts:32-35` — "Tentar novamente" não
+  recadastra a conta; `:44` — slug pelo `slugify`; `:54-56` — falha de rede mostra mensagem em pt-BR.
+- `apps/web/src/app/(home)/components/TrialWizard/steps/SuccessStep.tsx:30` — avisa que o link vale 30
+  minutos e funciona uma vez.
+- `apps/web/src/app/(painel)/(public)/entrar/page.tsx:39,170` — "Receber link de acesso por e-mail", só com
+  a flag ligada.
+- `apps/web/src/app/(painel)/(public)/entrar/magic/page.tsx:70` e
+  `apps/web/src/shared/components/auth/AuthInitializer.tsx:39` — link vencido ou reaberto mostra "Pedir um
+  novo link" em vez de derrubar para `/entrar`.
+- `apps/web/src/app/(painel)/(private)/painel/(pages)/eventos/(pages)/[id]/confirmar-pagamento/page.tsx:42-43`
+  — o preço do plano aparece antes de "Publicar evento".
+- `apps/web/src/app/(event)/(private)/evento/[slug]/(pages)/fotos/page.tsx:139` — sem botão de download no
+  trial; o convidado vê o aviso de demonstração.
+- `apps/web/src/shared/context/EventContext.tsx:29` — frase própria para `TRIAL_ACCESS_EXPIRED`.
 
-**Lacuna:** o caminho feliz funciona de ponta a ponta. Os problemas aparecem fora dele: o checkout
-abandonado mata o trial, o organizador sem senha não tem como pedir o link de volta, a conversão aceita
-evento que não é trial, e as regras fechadas na entrevista ainda não estão no código (ver corte).
+Testes medidos pelo `/test` em 2026-10-29: 190 testes unitários, e2e 47 de 47 em série, `pnpm check` verde
+([`report.md`](../docs/features/trial-event-and-passwordless-auth/test/report.md)).
 
-> **Sobreposição com [`transactional-email-resend`](transactional-email-resend.md).** Esta branch já tem o
-> envio por SMTP configurado por ambiente, o Mailpit em desenvolvimento, o modo sem SMTP que não derruba a
-> API e as variáveis mapeadas em `apps/api/docker-compose.prod.yml`. Isso cobre os itens 1 e 4 do corte
-> daquela spec. Depois que esta entrar na `main`, o `/spec --sync` deve reduzir `transactional-email-resend`
-> ao que sobra: conta na Resend, domínio verificado, variáveis em produção e a verificação de entrega.
+**Lacuna:** nenhuma no corte. Falta o merge na `main`. Os achados que ficaram fora estão em "Fora do corte".
+
+> **Sobreposição com [`transactional-email-resend`](transactional-email-resend.md).** Esta branch constrói
+> o envio por SMTP configurado por ambiente, o Mailpit em desenvolvimento, o modo sem SMTP que não derruba a
+> API e as variáveis em `apps/api/docker-compose.prod.yml`. A auditoria de 2026-10-29 reduziu aquela spec ao
+> que sobra: conta e domínio na Resend, variáveis em produção e verificação de entrega.
 
 ## Evidência
 
 - **Relato do usuário** (`source: user`): pediu para documentar no fluxo de specs a funcionalidade do CTA
   "Criar evento grátis" da home. O visitante cria um evento trial informando só o e-mail, numa conta sem
-  senha acessada por magic link, testa a aplicação com limites e depois converte em pago. O código já
-  existia; a entrevista do `/write` fechou as decisões registradas em "Regras de negócio".
-- **Contrato**: [`docs/contrato-trial-funnel.md`](../docs/contrato-trial-funnel.md) define endpoints,
-  shapes, `error.code` e o checklist de aceite que API e Web seguiram.
+  senha acessada por magic link, testa a aplicação com limites e depois converte em pago. A entrevista do
+  `/write` fechou as decisões de 2026-10-22; o `/analyze` (D1 a D6) e o `/review` (R1 a R4) fecharam as
+  demais.
+- **Contrato**: [`docs/contrato-trial-funnel.md`](../docs/contrato-trial-funnel.md), documento anterior à
+  implementação. A revisão registrou que parte dele está desatualizada (por exemplo, "400/401" no verify).
 - **Uso/negócio**: não há dado do funil atual. A medição passa a sair do banco (ver "Sinais de pronto").
 - **Mercado**: não pesquisado. O usuário manteve os números do trial (10 fotos, 7 dias) sem comparação com
   concorrentes.
 
 ## Proposta — corte de MVP
 
-Construído na branch, fora da `main`:
+Tudo construído na branch, fora da `main`:
 
 - [x] O visitante deslogado cria conta e evento trial pela home informando e-mail, nome do evento, período
-      e capa opcional. (construído na branch, fora da main)
+      e capa opcional.
 - [x] O cadastro sem senha devolve a sessão na hora e envia um magic link de 30 minutos e uso único. Quem
-      já tem conta recebe a oferta de pedir o link. (construído na branch, fora da main)
-- [x] A página `/entrar/magic` troca o link por sessão. (construído na branch, fora da main)
-- [x] O evento trial nasce em rascunho e funciona na hora: QR code e links de convidado abertos, galeria
-      até o fim do dia de `endAt + 7 dias`, download bloqueado, duração de até 7 dias e sufixo no link
-      repetido. (construído na branch, fora da main)
+      já tem conta recebe a oferta de pedir o link.
+- [x] A página `/entrar/magic` troca o link por sessão; link vencido ou reaberto mostra o erro e a opção de
+      pedir outro.
+- [x] O trial nasce em rascunho e funciona na hora: QR code e links de convidado abertos, galeria até o fim
+      do dia de `endAt + min(7, accessDays do plano)`, download bloqueado, duração de até 7 dias e sufixo
+      no link repetido.
 - [x] O painel mostra o banner do trial com "Publicar evento", e o convidado vê o aviso de demonstração.
-      (construído na branch, fora da main)
-- [x] "Publicar evento" leva ao checkout da Stripe. O pagamento aprovado publica o evento, remove os limites
-      e aplica a janela de acesso do plano. (construído na branch, fora da main)
-- [x] O e-mail sai por SMTP configurado por ambiente, com Mailpit em desenvolvimento e registro em log
-      quando não há SMTP. (construído na branch, fora da main)
-
-Falta para fechar o corte:
-
-- [ ] (a) A conversão só aceita evento trial em rascunho. Evento já pago, ou em qualquer outro status,
+- [x] "Publicar evento" mostra o preço e leva ao checkout da Stripe. O pagamento aprovado publica o evento,
+      remove os limites e aplica a janela de acesso do plano.
+- [x] O e-mail sai por SMTP configurado por ambiente, com Mailpit em desenvolvimento e só o assunto no log
+      quando não há SMTP.
+- [x] (a) A conversão só aceita trial em `draft` ou `pending_payment`. Evento pago, ou em outro status,
       recebe erro e nenhuma cobrança nova é criada.
-- [ ] (b) Checkout abandonado não derruba o trial. Enquanto o pagamento não é aprovado, o evento segue
-      funcionando como trial para os convidados. Se o checkout expirar ou falhar, o evento volta a ser
-      trial e o organizador pode publicar de novo.
-- [ ] (c) A tela `/entrar` oferece "Receber link de acesso por e-mail", e a tela de sucesso do wizard avisa
-      que o link vale 30 minutos e uma vez só.
-- [ ] (d) O CTA de trial da home fica escondido enquanto o envio de e-mail não estiver ativo.
-- [ ] (e) A API aceita no máximo 1 evento trial por conta por semana.
-- [ ] (f) O teto do trial conta 10 envios no total: apagar uma foto não libera vaga, e foto oculta conta.
-- [ ] (g) A tela de conversão mostra o preço antes de "Publicar evento".
-- [ ] (h) O wizard aceita nomes de evento comuns em pt-BR (com acento, com "&", curtos ou longos) e gera um
-      link de acesso válido.
-- [ ] (i) "Tentar novamente" no wizard funciona depois que a conta já foi criada, sem cair no 409 de e-mail
-      existente.
-- [ ] (j) Sem SMTP, o log do e-mail não grava o link nem o token.
-- [ ] (k) O bloqueio de download do trial confere todas as memórias pedidas, não só a primeira. A falta de
-      autenticação na rota de download é pendência anterior a esta spec
-      ([`docs/PRE-PRODUCTION.md`](../docs/PRE-PRODUCTION.md) §3) e fica fora do corte.
-- [ ] (l) Os testes que faltam: ponta a ponta dos quatro endpoints novos (cadastro sem senha, pedido de
-      link, verificação do link e conversão) e unitários do sufixo de slug, da janela de acesso do trial,
-      do webhook que remove os limites e das regras (a), (b), (e) e (f).
-- [ ] (m) `docs/GLOSSARY.md` e `docs/ARCHITECTURE.md` descrevem o trial, o `code` no envelope de erro e o
-      envio de e-mail. Hoje os dois dizem que `error.code` e e-mail não existem.
+- [x] (b) Checkout abandonado não derruba o trial: expirado ou recusado, o evento volta a `draft` e o
+      organizador pode publicar de novo.
+- [x] (c) `/entrar` oferece "Receber link de acesso por e-mail", e a tela de sucesso do wizard avisa que o
+      link vale 30 minutos e uma vez só.
+- [x] (d) Com a flag `TRIAL_SIGNUP_ENABLED` desligada, "Criar meu evento" não abre o wizard e o pedido de
+      link some de `/entrar`.
+- [x] (e) Cada conta comum cria no máximo 1 trial a cada 7 dias.
+- [x] (f) O teto do trial conta 10 envios no total, com fotos apagadas e ocultas.
+- [x] (g) A tela de conversão mostra o preço antes de "Publicar evento".
+- [x] (h) O wizard aceita nomes comuns em pt-BR e gera um link válido ("Casamento Ana & João" vira
+      `casamento-ana-e-joao`).
+- [x] (i) "Tentar novamente" no wizard funciona depois que a conta já foi criada.
+- [x] (j) Sem SMTP, o log não grava o link nem o token.
+- [x] (k) O bloqueio de download confere todas as memórias pedidas.
+- [x] (l) Testes unitários e e2e das rotas novas e das regras (a), (b), (e) e (f).
+- [x] (m) `docs/GLOSSARY.md` e `docs/ARCHITECTURE.md` descrevem o trial, o `code` no envelope de erro e o
+      envio de e-mail.
+- [x] (n) Editar um trial não apaga a marca de trial (achado do `/analyze`).
+
+### Decisões do pipeline (deriva aceita)
+
+A implementação diverge da versão de 2026-10-22 desta spec nos pontos abaixo. Todos foram decididos pelo
+usuário durante o pipeline; a spec foi corrigida para refletir o código.
+
+| tema | a spec pedia | o código faz | origem |
+|------|--------------|--------------|--------|
+| (a) conversão | só trial em `draft` | trial em `draft` ou `pending_payment`; com checkout aberto devolve o mesmo evento, com checkout vencido cria outro. É o que permite o (b) | plano §4.3, revisão "Conformidade com a spec" |
+| (d) CTA sem e-mail | CTA escondido enquanto o e-mail não estiver ativo | flag `TRIAL_SIGNUP_ENABLED` na API. Desligada, o botão "Criar meu evento" continua na home e leva a `/entrar`, como na `main`; o cadastro sem senha responde 403. A flag não confere se o SMTP existe: quem liga é a operação, depois do e-mail verificado (`docs/PRE-PRODUCTION.md` §5) | D1 |
+| (d) pedido de link | não previsto | o botão de pedir link em `/entrar` segue a mesma flag | R2 |
+| janela do convidado | fim do dia de `endAt + 7` | fim do dia de `endAt + min(7, plan.accessDays)`; sem plano, ou com `accessDays` nulo ou menor que 1, vale 7 | D4 |
+| (e) contagem | "um trial por conta, por semana" | janela móvel de 7 dias a partir da criação, contando trials apagados; admin isento; trial já convertido não conta | D2 |
+| apagar memória | não previsto | `DELETE /memory/:id` e o delete em lote respondem 404 para memória de evento de outra conta (na `main`, 204). Sem isso, outra conta consumia o teto de um trial alheio. O lote passou de 400 para 404 também para memória inexistente | rodada de correção do `/develop`, decisão do usuário |
+| listagem de eventos | não previsto | a listagem deixou de trazer memórias apagadas (efeito do soft delete em `memory`, que veio de carona no `2990c49`) | R4 |
+| trial pela API | o CTA só aparece com e-mail ativo | `POST /event` com `isTrial` cria trial para conta logada mesmo com a flag desligada. Pela tela não há caminho | R3, aceito como follow-up |
+| métrica de conversão | percentual de trials convertidos, medido no banco | sem instrumento: `endTrial` apaga `is_trial` e nada registra que o evento foi trial | D3, follow-up |
 
 ### Regras de negócio
 
-Decididas pelo usuário na entrevista, exceto onde está indicado que a regra vem do código.
+Decididas pelo usuário na entrevista do `/write` ou no pipeline, exceto onde está indicado que vêm do
+código.
 
-- Quem cria trial: o visitante deslogado, pelo CTA da home. Usuário logado que clica no CTA vai para o
-  cadastro pago (comportamento do código, mantido).
-- Trials por conta: "Um trial por conta, na API, por semana" (resposta do usuário, registrada como foi
-  dita). A forma de contar a semana está em "Perguntas em aberto".
+- Quem cria trial: o visitante deslogado, pelo CTA da home, com a flag ligada. Usuário logado que clica no
+  CTA vai para o cadastro pago.
+- Trials por conta: 1 a cada 7 dias, em janela móvel, contando os apagados. Admin não tem limite.
 - Fotos: até 10 envios no total por evento trial. Apagar não libera vaga, e foto oculta conta.
-- Galeria do convidado: aberta até o fim do dia de `endAt + 7 dias`. Depois disso, a API responde
-  `TRIAL_ACCESS_EXPIRED`.
-- Duração do evento: até 7 dias. É o mesmo teto que já vale para o evento pago de organizador comum
-  (`apps/api/src/shared/utils/consts.ts:9`), então não é uma restrição exclusiva do trial (código).
-- Download: indisponível no trial, tanto no painel quanto na galeria do convidado. A API recusa com
-  `DOWNLOAD_NOT_ALLOWED_ON_TRIAL`.
-- Magic link: vale 30 minutos e uma vez só. O pedido de link dá a mesma resposta exista a conta ou não
-  (código e contrato).
-- Status: o trial nasce em rascunho e já funciona. Ao publicar, continua funcionando como trial até o
-  pagamento ser aprovado. Pagamento aprovado publica o evento, tira todos os limites e aplica a janela de
-  acesso do plano. Checkout expirado ou recusado devolve o evento ao trial.
+- Galeria do convidado: aberta até o fim do dia de `endAt + min(7, accessDays do plano)`. Depois disso, a
+  API responde `TRIAL_ACCESS_EXPIRED`.
+- Duração do evento: até 7 dias, o mesmo teto do evento pago de organizador comum
+  (`apps/api/src/shared/utils/consts.ts:9`, código).
+- Download: indisponível no trial, no painel e na galeria do convidado (`DOWNLOAD_NOT_ALLOWED_ON_TRIAL`).
+- Magic link: vale 30 minutos e uma vez só. O pedido de link dá a mesma resposta exista a conta ou não.
+- Status: o trial nasce em rascunho e já funciona. Com o checkout aberto, continua funcionando como trial.
+  Pagamento aprovado publica o evento, tira os limites e aplica a janela do plano. Checkout expirado ou
+  recusado devolve o evento a rascunho, com os mesmos limites e a mesma janela.
 - Preço: o organizador vê o valor antes de clicar em "Publicar evento".
-- E-mail: a funcionalidade pode ir para produção antes de o e-mail transacional estar configurado, mas o
-  CTA de trial da home só aparece quando o envio de e-mail estiver ativo. O mecanismo fica para o
-  `/analyze`.
+- Ligar em produção: a flag `TRIAL_SIGNUP_ENABLED` só deve ser ligada depois do e-mail verificado, do
+  webhook escutando os quatro eventos de checkout, do `accessDays` conferido e do FAQ revisado
+  (`docs/PRE-PRODUCTION.md` §5).
+- Apagar memória: só o dono do evento ou um admin.
 - `isTrial` é um conceito separado de `isForTesting`, que continua sendo o evento sem cobrança criado por
-  admin (contrato).
+  admin.
 
 ### Fora do corte
 
-- E-mail transacional em produção pela Resend: spec [`transactional-email-resend`](transactional-email-resend.md).
-- Limite de envio nos endpoints de magic link e de cadastro sem senha: spec
+- E-mail transacional em produção pela Resend: [`transactional-email-resend`](transactional-email-resend.md).
+- Limite de envio nos endpoints de magic link e de cadastro sem senha:
   [`magic-link-rate-limit`](magic-link-rate-limit.md).
+- Checagem de dono em `GET`/`PUT /event/:id`, nas rotas de memória do organizador e no download, e o 400 ao
+  editar evento pelo painel: [`event-memory-ownership-checks`](event-memory-ownership-checks.md).
+- `StripeWebhookGuard` aplicado ao webhook de pagamento (D5):
+  [`stripe-webhook-authentication`](stripe-webhook-authentication.md), adiada (`deferred`) pelo usuário em
+  2026-10-29.
+- Contraste dos tokens do design system abaixo de 4.5:1: [`design-tokens-contrast`](design-tokens-contrast.md).
+- Correções pontuais registradas no [`BACKLOG.md`](BACKLOG.md#achados-correções-pontuais-não-specs):
+  `trial_converted_at` (D3), trial pela API com a flag desligada (R3), hash do token do magic link,
+  exclusão de conta com magic link (FK `RESTRICT`), frase do trial vencido para quem volta pelo cookie,
+  slug do `EventForm` com acento.
 - Senha opcional para a conta criada sem senha.
 - E-mails de ciclo de vida (aviso de fim do trial, lembrete de conversão).
 - Limpeza de trials não convertidos e de magic links vencidos.
-- Contador "X de 10 fotos" no painel e na galeria.
-- Selo de trial na listagem de eventos do painel.
-- Autenticação na rota de download (`docs/PRE-PRODUCTION.md` §3).
-- As outras mudanças da mesma branch. O hardening da API (2990c49) e os ajustes de mobile (b371bb2) entram
-  como carona, registrados pelo `/review`. O SEO da home é outra feature,
-  [`web-seo-baseline`](web-seo-baseline.md), documentada à parte, e é nela que fica também a padronização
-  da marca (f5894aa). O webhook idempotente do 2990c49
-  (`processPayment.service.ts:59-68`) é pré-requisito técnico da conversão: sem ele, um webhook reentregue
-  ou fora de ordem pode rebaixar um pagamento já aprovado.
+- Contador "X de 10 fotos" no painel e na galeria; selo de trial na listagem de eventos.
 
 ## Impacto por camada
 
 | Camada | Impacto |
 |--------|---------|
-| `apps/api` | Regras novas na conversão e no webhook de pagamento (a, b); limite semanal na criação de trial (e); contagem de envios que inclui fotos apagadas (f); preço do trial disponível antes da cobrança (g); log de e-mail sem token (j); download conferindo todas as memórias (k); testes (l). A migration aditiva da branch roda sozinha no deploy. |
-| `apps/web` | `(home)`: CTA condicionado ao e-mail ativo (d), slug e "Tentar novamente" do wizard (h, i), texto da tela de sucesso (c). `(painel)`: pedido de link em `/entrar` (c), preço na tela de conversão (g), trial com pagamento pendente continuando a funcionar (b). `(event)`: nada além do que já está na branch. |
-| Contrato API ↔ Web | Já na branch: cadastro sem senha, pedido e verificação de link, conversão, `isTrial` na criação de evento e os `code` de erro do contrato. Novo: erro para conversão de evento que não é trial em rascunho, erro para o limite semanal de trials, preço na leitura do trial e o sinal de "e-mail ativo" que a home consulta (forma a definir no `/analyze`). |
-| Infra/env | `FRONTEND_URL`, `SMTP_*` e `MAIL_FROM` no `API_ENV_FILE`, já mapeadas no `docker-compose.prod.yml`. Sem SMTP em produção, o CTA fica escondido. A Stripe só entra na conversão, pelo fluxo que já existe. |
+| `apps/api` | Módulo de auth sem senha (cadastro, pedido e verificação de link, status da flag), regras do trial em `createEvent`, `createMemory`, `downloadMemories`, `convertToPaid` e no webhook, posse no delete de memória, `GET /plan/current`, `code` no envelope de erro, envio por SMTP. Migration aditiva, que roda sozinha no deploy. |
+| `apps/web` | `(home)`: CTA pela flag e wizard. `(painel)`: pedido de link em `/entrar`, `/entrar/magic`, banner do trial, preço na conversão. `(event)`: aviso de demonstração, sem download no trial, frase do trial vencido. |
+| Contrato API ↔ Web | Rotas novas: `POST /auth/sign-up-passwordless`, `GET /auth/sign-up-passwordless/status`, `POST /auth/magic-link`, `POST /auth/magic-link/verify`, `POST /event/:id/convert-to-paid`, `GET /plan/current`. `isTrial` e `trialMemoryLimit` no evento. `code` nos erros do trial. Delete de memória alheia passa a 404. |
+| Infra/env | `TRIAL_SIGNUP_ENABLED`, `FRONTEND_URL`, `SMTP_*` e `MAIL_FROM` no `API_ENV_FILE`, já mapeadas no `docker-compose.prod.yml`. Sem a flag, o trial fica desligado e o cadastro sem senha responde 403. |
 
 ## Riscos e trade-offs
 
-- Cadastro com e-mail de outra pessoa: o cadastro sem senha devolve a sessão sem provar que quem preencheu
-  é dono do e-mail. Alguém pode criar conta e evento com o endereço de um terceiro, que recebe um link que
-  não pediu e, se entrar, encontra um evento que não criou. É um ponto de LGPD e de abuso que o limite de
-  envio cobre só em parte.
-- O magic link vale para qualquer conta, inclusive admin. Quem controlar a caixa de e-mail de um admin
-  entra no painel com poderes de admin, sem senha.
-- Token em log: até o item (j) ficar pronto, uma API em produção sem SMTP grava no log o link de acesso
-  completo, que funciona como credencial por 30 minutos.
-- Custo sem limpeza: cada trial guarda até 10 fotos e uma capa no S3 e nunca é apagado, e a tabela de
-  magic links cresce sem limpeza. Cada cadastro e cada pedido de link gastam um e-mail da cota do provedor
-  (a cota da Resend está a confirmar em `transactional-email-resend`).
-- Trial como plano grátis: até o item (e) ficar pronto, um usuário logado consegue criar quantos trials
-  quiser chamando a API diretamente.
-- Merge na `main` é deploy. Com o item (d), o CTA só aparece com e-mail ativo, mas a migration roda no
-  deploy e os endpoints ficam publicados mesmo com o CTA escondido.
-- Frente do convidado: o trial não muda o envio de foto. O convidado de um trial vencido é mandado para a
-  home pelo cliente da Web; o `/test` precisa conferir no celular se a mensagem fica clara antes do
-  redirecionamento.
-- Casamento de um dia (início e fim na mesma data) pode ser recusado pela validação que exige fim depois do
-  início, dependendo do horário que o seletor de datas envia. O `/test` precisa conferir.
+- **Cadastro com e-mail de outra pessoa.** O cadastro sem senha devolve a sessão sem provar que quem
+  preencheu é dono do e-mail. Alguém pode criar conta e evento com o endereço de um terceiro, que recebe um
+  link que não pediu. É um ponto de LGPD e de abuso que o limite de envio cobre só em parte.
+- **Magic link de admin.** O link vale para qualquer conta, inclusive admin; quem controlar a caixa de
+  e-mail de um admin entra no painel com poderes de admin, sem senha.
+- **Token em texto puro no banco.** `magic_link.token` é gravado e buscado sem hash
+  (`magicLink.repository.ts:25`); quem ler o banco entra com um link ainda válido (correção pontual no
+  backlog).
+- **Contas sem senha ampliam o alcance de falhas de posse que já existem na `main`.** Qualquer conta logada
+  lê ou edita evento alheio pelo id e altera memórias de outros eventos
+  ([`event-memory-ownership-checks`](event-memory-ownership-checks.md)). O `/cadastro` já cria conta na
+  hora, então o trial não cria a falha, mas facilita a conta.
+- **Conversão forjável.** O webhook de pagamento não tem guard aplicado (D5). Quem chamar a rota com um
+  `checkout.session.completed` e o id da própria sessão publica o evento sem pagar, inclusive um trial
+  ([`stripe-webhook-authentication`](stripe-webhook-authentication.md), adiada pelo usuário em 2026-10-29).
+- **Custo sem limpeza.** Cada trial guarda até 10 fotos e uma capa no S3 e nunca é apagado, e a tabela de
+  magic links cresce sem limpeza. Cada cadastro e cada pedido de link gastam um e-mail da cota do provedor.
+- **Trial pela API com a flag desligada** (R3). Uma conta logada cria trial chamando `POST /event`
+  diretamente; o trial continua limitado a 10 fotos, sem download e 1 por semana.
+- **Merge é deploy.** A migration roda no start do container e as rotas novas ficam publicadas mesmo com a
+  flag desligada (o cadastro responde 403).
+- **Frente do convidado.** O convidado que volta por `/evento/<slug>` depois do fim da janela vê o texto
+  genérico, não a frase do trial vencido: o guard do convidado recusa com 401 sem `code` antes do service
+  (correção pontual no backlog). O envio de foto com rede ruim no trial não foi medido, porque o bucket do
+  `.env` local é o de produção.
 
 ## Sinais de pronto
 
-Critérios de produto; o formato executável sai no `/test`.
+Medidos localmente pelo `/test` em 2026-10-29 (23 de 28 critérios passaram; 5 ficaram sem cobertura, por
+depender de upload ao S3 de produção ou do bug de edição anterior à feature):
 
-- Um visitante deslogado cria conta e evento trial pela home, com nome de evento acentuado, e vê o QR code
-  funcionando.
-- Um convidado envia 10 fotos e a 11ª é recusada, mesmo que o organizador tenha apagado alguma.
+- Um visitante deslogado cria conta e evento trial pela home, com nome acentuado, e vê o QR code
+  funcionando. Evento de um dia só também é aceito.
+- O 11º envio é recusado mesmo que o organizador tenha apagado alguma foto (e2e na API; no celular, 🔒).
 - O organizador vê o preço, clica em "Publicar evento", abandona o checkout, e o evento continua recebendo
   convidados. Depois que o checkout expira, ele consegue publicar de novo.
-- Com o pagamento aprovado, o evento fica publicado, o download é liberado e o teto de fotos some.
+- Com o pagamento aprovado, o evento fica publicado e a marca de trial some (download e 11º envio, 🔒).
 - Pedir a conversão de um evento já pago devolve erro e não cria cobrança.
-- Um organizador sem senha pede o link em `/entrar`, recebe o e-mail e volta ao painel.
-- A segunda tentativa de criar trial na mesma conta dentro da semana é recusada pela API.
-- Com o envio de e-mail desligado, o CTA de trial não aparece na home.
-- O funil é medido pelo banco, sem ferramenta nova: trials criados por semana, percentual de trials com
-  pelo menos uma foto de convidado e percentual de trials convertidos em pago.
+- Um organizador sem senha pede o link em `/entrar`, recebe o e-mail (Mailpit) e volta ao painel.
+- A segunda tentativa de criar trial na mesma conta dentro de 7 dias é recusada pela API.
+- Com a flag desligada, "Criar meu evento" leva a `/entrar` e o cadastro sem senha responde 403.
+
+Depois do merge e do deploy (🔒):
+
+- O funil é medido pelo banco: trials criados por semana e percentual de trials com pelo menos uma foto de
+  convidado. O percentual de trials convertidos em pago fica sem instrumento até a correção pontual
+  `trial_converted_at` (D3).
 
 ## Perguntas em aberto
 
-- Como contar "um trial por conta, na API, por semana"? — **recomendação:** janela móvel de 7 dias a partir
-  da criação do último trial da conta, contando também trials apagados, para que apagar e recriar não vire
-  brecha. Confirmar no `/analyze`.
-- Qual é o `accessDays` do plano `event_basic` em produção? Se for menor que 7, o trial dá ao convidado mais
-  tempo de galeria que o evento pago. — **recomendação:** conferir no banco antes do `/analyze` e, se for
-  menor, alinhar a janela do trial ao plano.
-- Qual a meta numérica do funil? — **recomendação:** medir as quatro primeiras semanas depois que o CTA
-  aparecer e só então fixar a meta.
+- ~~Como contar "um trial por conta, por semana"?~~ Decidido (D2): janela móvel de 7 dias, contando
+  apagados, admin isento.
+- ~~Qual o `accessDays` do plano `event_basic` em produção?~~ Decidido (D4): a janela do trial é
+  `min(7, accessDays)`. Conferir o valor em produção está no `docs/PRE-PRODUCTION.md` §5.
+- ~~Quem revisa o FAQ da home quando o trial entrar?~~ Decidido (D6): caixa no `docs/PRE-PRODUCTION.md` §5,
+  antes de ligar a flag.
+- Qual a meta numérica do funil? — **recomendação:** medir as quatro primeiras semanas depois que a flag
+  for ligada e só então fixar a meta.
 - Um organizador que já tem conta com senha pode criar trial? Hoje o CTA o leva ao cadastro pago. —
-  **recomendação:** manter assim no MVP; o limite semanal já vale por conta se isso mudar depois.
-- Quando o evento volta ao trial depois de um checkout expirado, o teto de fotos e a janela de acesso
-  continuam os mesmos de antes? — **recomendação:** sim. Nada muda até o pagamento ser aprovado.
-- O FAQ da home diz que o QR code chega "após a confirmação do pagamento" e que o pagamento é só por
-  cartão de crédito (`apps/web/src/app/(home)/components/Home.tsx:234,241`). Com o trial gratuito, quem
-  revisa esse texto, que também alimenta o JSON-LD da home? — **recomendação:** revisar a fonte única do FAQ
-  (criada pela [`web-seo-baseline`](web-seo-baseline.md)) na mesma entrega do trial.
+  **recomendação:** manter assim; o limite semanal já vale por conta se isso mudar depois.
