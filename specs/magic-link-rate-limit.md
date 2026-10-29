@@ -8,9 +8,9 @@ audience: interno
 area: [apps/api, apps/web]
 source: discovery
 depends_on: [trial-event-and-passwordless-auth]
-contends_on: [apps/api/src/shared/config/configuration.ts, apps/api/src/main.ts]
+contends_on: [apps/api/src/shared/config/configuration.ts, apps/api/src/main.ts, "apps/web/src/app/api/v1/[...path]/route.ts"]
 feature: -
-updated: 2026-10-21
+updated: 2026-10-29
 ---
 
 # Limite de envio nos endpoints de magic link e cadastro passwordless
@@ -25,13 +25,30 @@ seguinte). O cadastro passwordless também cria usuário a cada chamada com e-ma
 
 ## O que já existe no repo
 
-- `apps/api/src/main.ts:20-34` — Fastify com `@fastify/helmet`; nenhum plugin de rate limit registrado.
-- `apps/api/package.json` — sem `@nestjs/throttler` nem `@fastify/rate-limit`.
+Na `main` (`239008f`) e na branch da feature de trial, conferido em 2026-10-29:
+
+- `apps/api/src/main.ts:33-34` — Fastify com `@fastify/helmet`; nenhum plugin de rate limit registrado, nos
+  dois lados.
+- `apps/api/package.json` — sem `@nestjs/throttler` nem `@fastify/rate-limit`, nos dois lados.
 - `apps/api/src/module/auth/useCases/signIn/signIn.controller.ts:11-16` — `POST /auth/sign-in` também sem
   limite (fora do corte desta spec, mas o mecanismo serve depois).
-- Na branch `feat/trial-event-and-passwordless-auth` (ainda não na `main`): os dois endpoints acima e a
-  regra "sempre 200" do `POST /auth/magic-link`, para não revelar se a conta existe
-  (`docs/contrato-trial-funnel.md` daquela branch, §1.2).
+
+Só na branch `api/feat/trial-event-and-passwordless-auth`, fora da `main`:
+
+- `apps/api/src/module/auth/useCases/signUpPasswordless/signUpPasswordless.controller.ts:14,23` —
+  `POST /auth/sign-up-passwordless`, que cria a conta e envia um e-mail a cada e-mail novo. Com a flag
+  `TRIAL_SIGNUP_ENABLED` desligada responde 403 e não envia nada (`signUpPasswordless.service.ts:28`).
+- `apps/api/src/module/auth/useCases/requestMagicLink/requestMagicLink.service.ts:15-25` —
+  `POST /auth/magic-link` responde sempre `{ sent: true }` e envia o link a qualquer conta existente. **Não
+  depende da flag**: com o SMTP configurado, a rota gasta cota mesmo com o trial desligado.
+- `apps/api/src/module/auth/repositories/implementations/magicLink.repository.ts:30-40` — o consumo do link
+  é atômico (só uma de duas trocas simultâneas emite sessão). Isso fecha a corrida na verificação, não o
+  volume de pedidos.
+- `apps/api/src/shared/utils/consts.ts:18,21` — 1 trial por conta a cada 7 dias. Limita trials, não
+  cadastros nem e-mails.
+- `apps/web/src/app/api/v1/[...path]/route.ts:56-63` — o proxy da Web repassa todos os cabeçalhos menos
+  `host`, `origin`, `referer` e `user-agent`, então o `x-forwarded-for` da Vercel provavelmente chega à
+  API; o Fastify não tem `trustProxy` configurado. Não medido.
 - **Lacuna:** nenhum limite por e-mail nem por IP em endpoint que dispara custo.
 
 ## Evidência
@@ -79,9 +96,11 @@ seguinte). O cadastro passwordless também cria usuário a cada chamada com e-ma
 
 ## Riscos e trade-offs
 
-- Divide arquivos com [`transactional-email-resend`](transactional-email-resend.md): as duas mexem em
-  `configuration.ts` e no módulo de auth/e-mail que a feature de trial cria. Rodar as duas em paralelo
-  produz conflito; em série, a ordem tanto faz.
+- Divide `configuration.ts` com [`transactional-email-resend`](transactional-email-resend.md), que troca o
+  remetente padrão. As duas rodam em série, e-mail primeiro: o SMTP configurado abre `POST /auth/magic-link`
+  para gastar cota mesmo com o trial desligado, então esta spec entra logo depois do e-mail.
+- O proxy da Web (`[...path]/route.ts`) também é alvo da correção pontual do "fetch failed" em inglês;
+  as duas mudanças não devem rodar em paralelo.
 - Se o IP não chegar correto, o limite por IP vira limite global (todo mundo atrás do mesmo IP do proxy) e
   bloqueia usuários legítimos. Medir antes de ligar.
 - Estado em memória zera a cada deploy da API. Aceitável no MVP.
