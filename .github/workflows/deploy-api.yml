@@ -18,7 +18,7 @@ jobs:
     outputs:
       tag: ${{ steps.vars.outputs.tag }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: vars
         run: echo "tag=sha-$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
       - uses: docker/setup-buildx-action@v3
@@ -54,7 +54,7 @@ jobs:
           [ -n "${{ vars.HOSTINGER_PROJECT_NAME }}" ] || { echo "::error::Defina a variable HOSTINGER_PROJECT_NAME com o nome do projeto Docker que já existe no VPS"; missing=1; }
           exit $missing
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # Chamamos a API da Hostinger direto (em vez de hostinger/deploy-on-vps), enviando o
       # conteúdo do compose. A action manda só a URL do arquivo no GitHub, e a Hostinger

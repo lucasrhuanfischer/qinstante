@@ -33,7 +33,7 @@ jobs:
       web: ${{ steps.src.outputs.web == 'true' || steps.shared.outputs.deps == 'true' || steps.shared.outputs.ci == 'true' || github.event_name == 'workflow_dispatch' }}
       api_deploy: ${{ steps.src.outputs.api_runtime == 'true' || steps.shared.outputs.runtime_deps == 'true' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # Código das apps, sem documentação (quantificador "every": o arquivo precisa casar com
       # TODOS os padrões da lista, então os "!" funcionam como exclusão).
@@ -86,7 +86,7 @@ jobs:
     if: needs.changes.outputs.api == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         with:
           filter: '@qinstante/api...'
@@ -131,7 +131,7 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         with:
           filter: '@qinstante/api...'
@@ -147,7 +147,7 @@ jobs:
     env:
       NEXT_PUBLIC_API_URL: http://localhost:4000
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         with:
           filter: '@qinstante/web...'
