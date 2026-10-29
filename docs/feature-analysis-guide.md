@@ -184,7 +184,7 @@ Uma ação = uma pasta `src/module/<dominio>/useCases/<recurso>/<ação>/`. Use 
 - [ ] Rota privada nova coberta pelo `config.matcher` de `src/proxy.ts`.
 - [ ] SEO: `createMetadata()` com `path` em toda página pública e `generateMetadata` em `/evento/[slug]`
       (`noindex`). `/painel` fica fora do rastreamento; `/entrar` e `/cadastro` são indexáveis, com
-      canonical; `/entrar/magic` tem `noindex`. Dado estruturado só descreve o que está no HTML.
+      canonical. Dado estruturado só descreve o que está no HTML.
 - [ ] **Frente do convidado**: orçamento de JS e imagem. Nada de lib pesada importada estaticamente,
       imagens via `next/image` com tamanho, compressão antes do upload (`useMemory.compressImage`).
 
