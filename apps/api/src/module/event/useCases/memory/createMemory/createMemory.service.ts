@@ -27,11 +27,10 @@ export class CreateMemoryService {
       throw new GenericErrors.InvalidParam('Nenhuma imagem enviada');
     }
 
-    // Evento trial: aplica o teto de memórias no servidor (defesa em profundidade).
     if (dto.event?.isTrial) {
-      const totalMemories = await this.memoryRepo.countByEventId(dto.eventId);
+      const totalUploads = await this.memoryRepo.countUploadsByEventId(dto.eventId);
 
-      if (totalMemories >= TRIAL_MEMORY_LIMIT) {
+      if (totalUploads >= TRIAL_MEMORY_LIMIT) {
         throw new CreateMemoryErrors.TrialMemoryLimitReached(TRIAL_MEMORY_LIMIT);
       }
     }

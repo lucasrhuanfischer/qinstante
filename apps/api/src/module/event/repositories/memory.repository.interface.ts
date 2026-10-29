@@ -19,7 +19,7 @@ export interface IMemoryRepository extends IBaseRepository<Memory> {
   findCompleteById(id: GenericId): SingleEntityResponse<Memory>;
   listWithFiles(eventId: GenericId, query?: ListMemoriesWithFilesByQuery): Promise<PaginatedResult<Memory>>;
   findAllForDownload(ids: GenericId[]): Promise<Memory[]>;
-  countByEventId(eventId: GenericId): Promise<number>;
+  countUploadsByEventId(eventId: GenericId): Promise<number>;
 }
 
 export const IMemoryRepositorySymbol = Symbol('IMemoryRepository');

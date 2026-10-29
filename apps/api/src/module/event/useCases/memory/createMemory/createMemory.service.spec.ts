@@ -123,10 +123,35 @@ describe('CreateMemoryService', () => {
     const event = fakeEvent({ isTrial: true });
     const payload = makePayload({ event });
 
-    memoryRepoMock.countByEventId.mockResolvedValueOnce(TRIAL_MEMORY_LIMIT);
+    memoryRepoMock.countUploadsByEventId.mockResolvedValueOnce(TRIAL_MEMORY_LIMIT);
 
     await expect(service.execute(payload)).rejects.toThrow(CreateMemoryErrors.TrialMemoryLimitReached);
 
+    expect(memoryRepoMock.countUploadsByEventId).toHaveBeenCalledWith(payload.eventId);
     expect(memoryRepoMock.create).not.toHaveBeenCalled();
+  });
+
+  it('should accept an upload to a trial event below the cap', async () => {
+    const event = fakeEvent({ isTrial: true });
+    const payload = makePayload({ event });
+
+    memoryRepoMock.countUploadsByEventId.mockResolvedValueOnce(TRIAL_MEMORY_LIMIT - 1);
+    memoryRepoMock.create.mockResolvedValueOnce(fakeMemory(payload));
+
+    await service.execute(payload);
+
+    expect(memoryRepoMock.create).toHaveBeenCalled();
+  });
+
+  it('should not count uploads for a paid event', async () => {
+    const event = fakeEvent({ isTrial: false });
+    const payload = makePayload({ event });
+
+    memoryRepoMock.create.mockResolvedValueOnce(fakeMemory(payload));
+
+    await service.execute(payload);
+
+    expect(memoryRepoMock.countUploadsByEventId).not.toHaveBeenCalled();
+    expect(memoryRepoMock.create).toHaveBeenCalled();
   });
 });

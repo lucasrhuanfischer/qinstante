@@ -81,7 +81,13 @@ export class MemoryRepository
     return memories.map(this.mapper.toDomain);
   }
 
-  async countByEventId(eventId: GenericId): Promise<number> {
-    return this.manager().count({ where: { eventId: UniqueEntityID.raw(eventId) } });
+  async countUploadsByEventId(eventId: GenericId): Promise<number> {
+    // Conta a partir do evento para incluir memórias apagadas e ocultas: o teto do trial é de envios.
+    const event = await this.manager('eventModel').findUnique({
+      where: { id: UniqueEntityID.raw(eventId) },
+      select: { _count: { select: { memories: true } } },
+    });
+
+    return event?._count.memories ?? 0;
   }
 }
