@@ -3,12 +3,20 @@ import { Box, Button, Paragraph, Title } from '../../ui';
 import { EVENT_REDIRECT_SECONDS } from '@/shared/consts/event';
 import { useEffect, useState } from 'react';
 
+const DEFAULT_MESSAGE =
+    'Infelizmente o evento em que você está tentando acessar não está mais disponível no momento ou você não tem permissão para acessá-lo.';
+
 interface EventRedirectProps {
     seconds?: number;
     className?: string;
+    message?: string;
 }
 
-export default function EventRedirect({ seconds = EVENT_REDIRECT_SECONDS, className }: EventRedirectProps) {
+export default function EventRedirect({
+    seconds = EVENT_REDIRECT_SECONDS,
+    className,
+    message = DEFAULT_MESSAGE,
+}: EventRedirectProps) {
     const [countdown, setCountdown] = useState(seconds);
 
     useEffect(() => {
@@ -27,10 +35,7 @@ export default function EventRedirect({ seconds = EVENT_REDIRECT_SECONDS, classN
             )}
         >
             <Box className="flex flex-col items-center gap-4 max-w-3/4">
-                <Title className="text-sm text-matte-black dark:text-snow-white text-center">
-                    Infelizmente o evento em que você está tentando acessar não está mais disponível no momento
-                    ou você não tem permissão para acessá-lo.
-                </Title>
+                <Title className="text-sm text-matte-black dark:text-snow-white text-center">{message}</Title>
 
                 <Paragraph className="text-sm text-matte-black dark:text-snow-white">
                     Você será redirecionado em {countdown}...

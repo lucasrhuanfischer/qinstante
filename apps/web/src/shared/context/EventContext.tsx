@@ -13,6 +13,8 @@ import useApi from '../hooks/useApi';
 import EventRedirect from '../components/common/eventRedirect';
 import { isAfter, startOfDay } from 'date-fns';
 import { useRedirect } from '../hooks';
+import FormattedError from '../utils/helpers/formattedError';
+import { API_ERROR_CODES } from '../consts/apiErrorCodes';
 
 interface EventContextData {
     isEventAuthenticated: boolean;
@@ -23,6 +25,10 @@ interface EventContextData {
 
 const EventContext = createContext({} as EventContextData);
 
+const ACCESS_ERROR_MESSAGES: Record<string, string> = {
+    [API_ERROR_CODES.TRIAL_ACCESS_EXPIRED]: 'O período de acesso deste evento de demonstração terminou.',
+};
+
 const getTokenFromCookies = () => {
     const eventToken = getCookie('eventToken');
     return { eventToken };
@@ -32,6 +38,7 @@ export const EventProvider = ({ children }: { children: React.ReactNode }) => {
     const [event, setEvent] = useState<EventDTO | undefined>(undefined);
     const [isClient, setIsClient] = useState(false);
     const [isAuthenticating, setIsAuthenticating] = useState(true);
+    const [accessErrorMessage, setAccessErrorMessage] = useState<string | undefined>(undefined);
     const { client } = useApi();
     const { redirect } = useRedirect();
 
@@ -65,10 +72,14 @@ export const EventProvider = ({ children }: { children: React.ReactNode }) => {
         },
     });
 
-    const handleFailedAuthentication = useCallback(() => {
+    const handleFailedAuthentication = useCallback((error?: unknown) => {
+        const code = error instanceof FormattedError ? error.code : undefined;
+        const message = code ? ACCESS_ERROR_MESSAGES[code] : undefined;
+
         setEvent(undefined);
+        setAccessErrorMessage(message);
         setIsAuthenticating(false);
-        warningAlert('Não foi possível acessar o evento');
+        warningAlert(message ?? 'Não foi possível acessar o evento');
     }, []);
 
     // const revalidateAuthentication = useCallback(async () => {
@@ -171,7 +182,13 @@ export const EventProvider = ({ children }: { children: React.ReactNode }) => {
                 isFinished: isFinished ?? true,
             }}
         >
-            {!isClient || isAuthenticating ? <LoadingScreen /> : event ? children : <EventRedirect />}
+            {!isClient || isAuthenticating ? (
+                <LoadingScreen />
+            ) : event ? (
+                children
+            ) : (
+                <EventRedirect message={accessErrorMessage} />
+            )}
         </EventContext.Provider>
     );
 };
