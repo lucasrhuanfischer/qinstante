@@ -104,7 +104,7 @@ export default function PhotosPage() {
                 </div>
 
                 {event?.isTrial && (
-                    <div className="mt-3 rounded-lg border border-soft-gold/30 bg-soft-gold/5 px-3 py-2">
+                    <div className="mt-3 rounded-lg border border-soft-gold/30 bg-soft-gold/5 px-3 py-2 dark:border-soft-gold-dark/50 dark:bg-matte-black">
                         <p className="text-xs font-semibold text-matte-black dark:text-snow-white">
                             Evento de demonstração
                         </p>

@@ -8,6 +8,12 @@ import { HookFormInput } from '@/shared/components/hookForm';
 import { Box, Button, Title } from '@/shared/components/ui';
 import { requestMagicLinkSchema, RequestMagicLinkSchema } from '@/lib/services/auth/schema';
 import useRequestMagicLink from '@/shared/hooks/useRequestMagicLink';
+import { cn } from '@/shared/utils';
+
+// O fundo da tela no tema escuro é um dourado médio, onde nenhum texto claro chega a 4.5:1;
+// o texto ganha uma superfície própria para manter o contraste nos dois temas.
+const NOTICE_CLASS_NAME =
+    'rounded-lg bg-white px-4 py-3 text-sm text-gray-700 dark:bg-matte-black dark:text-gray-300';
 
 interface MagicLinkRequestFormProps {
     onUsePassword: () => void;
@@ -30,7 +36,7 @@ export function MagicLinkRequestForm({ onUsePassword }: MagicLinkRequestFormProp
 
             {sentTo ? (
                 <Box type="secondary" className="max-w-md gap-4">
-                    <p className="text-sm text-gray-700 dark:text-gray-300">
+                    <p className={NOTICE_CLASS_NAME}>
                         Se existir uma conta com <span className="font-semibold">{sentTo}</span>, enviamos um
                         link de acesso. Ele vale por 30 minutos e funciona uma vez. Confira também a caixa de
                         spam.
@@ -52,7 +58,7 @@ export function MagicLinkRequestForm({ onUsePassword }: MagicLinkRequestFormProp
                 <FormProvider {...form}>
                     <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
                         <Box type="secondary" className="max-w-md gap-1">
-                            <p className="text-sm text-gray-700 dark:text-gray-300 mb-2">
+                            <p className={cn(NOTICE_CLASS_NAME, 'mb-2')}>
                                 Informe o e-mail da sua conta e enviaremos um link para você entrar sem senha.
                             </p>
                             <FormContainer columns={1}>

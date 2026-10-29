@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { LoadingScreen } from '@/shared/components/ui';
+import { Box, LoadingScreen } from '@/shared/components/ui';
 import { useApi } from '@/shared/hooks';
 import { useAuth } from '@/shared/store/useAuth';
 import { setCookie } from '@/shared/utils/helpers/cookies';
@@ -63,11 +63,16 @@ export default function MagicLinkPage() {
 
     if (error) {
         return (
-            <div className="min-h-screen flex flex-col items-center justify-center gap-4 px-6 text-center">
-                <p className="text-sm text-gray-600 dark:text-gray-400">{error}</p>
-                <a href="/entrar?acesso=link" className="font-semibold text-soft-gold dark:text-soft-gold-dark">
-                    Pedir um novo link
-                </a>
+            <div className="min-h-screen flex items-center justify-center px-6">
+                <Box className="max-w-md gap-4 items-center rounded-xl border border-gray-200 dark:border-gray-700 p-6 text-center">
+                    <p className="text-sm text-gray-700 dark:text-gray-300">{error}</p>
+                    <a
+                        href="/entrar?acesso=link"
+                        className="font-semibold text-matte-black dark:text-snow-white underline decoration-soft-gold decoration-2 underline-offset-4 dark:decoration-soft-gold-dark"
+                    >
+                        Pedir um novo link
+                    </a>
+                </Box>
             </div>
         );
     }
