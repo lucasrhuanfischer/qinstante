@@ -31,7 +31,10 @@ type MetadataGenerator = Omit<Metadata, 'description' | 'title'> & {
     title: string;
     description: string;
     image?: string;
-    /** Caminho canônico relativo ao domínio (ex.: '/', '/cadastro'). Omitir quando não indexável. */
+    /**
+     * Caminho da página (ex.: '/', '/cadastro'). Vira og:url sempre e canonical só quando
+     * a página é indexável. Sem ele, a página não emite nenhum dos dois.
+     */
     path?: string;
     /** Marcar a página como noindex (ex.: páginas privadas/gated como /evento). */
     noindex?: boolean;
@@ -80,7 +83,7 @@ export const createMetadata = ({
         keywords: defaultKeywords,
         authors: [author],
         creator: author.name,
-        alternates: path ? { canonical: path } : undefined,
+        alternates: path && !noindex ? { canonical: path } : undefined,
         robots: noindex
             ? { index: false, follow: false }
             : { index: true, follow: true, googleBot: { index: true, follow: true } },
@@ -98,7 +101,7 @@ export const createMetadata = ({
             type: 'website',
             siteName: applicationName,
             locale: 'pt_BR',
-            url: path ?? '/',
+            url: path,
             images: [
                 {
                     url: qinstanteLogo.src,
