@@ -6,6 +6,9 @@ import { LinkButton, Paragraph, Button } from '@/shared/components/ui';
 import { Box } from '@/shared/components/ui/box';
 import ThemeToggleButton from '@/shared/components/ui/themeToggleButton';
 import { useAuth } from '@/shared/store/useAuth';
+import { useClientRouter } from '@/shared/hooks';
+import useSignUpPasswordlessStatus from '@/shared/hooks/useSignUpPasswordlessStatus';
+import { getCookie } from '@/shared/utils/helpers/cookies';
 import { InstagramEmbed } from 'react-social-media-embed';
 import Image from 'next/image';
 
@@ -28,13 +31,23 @@ const scrollToSection = (id: string) => {
 export default function Home() {
     const isAuthenticated = useAuth(state => state.isAuthenticated);
     const [wizardOpen, setWizardOpen] = useState(false);
+    const { push } = useClientRouter();
+    const { data: isTrialSignUpEnabled, refetch: refetchTrialSignUpStatus } = useSignUpPasswordlessStatus();
 
-    // Visitante → abre o wizard de criação + trial; logado → vai direto criar no painel.
-    const handleCreateEvent = () => {
-        if (isAuthenticated) {
+    const handleCreateEvent = async () => {
+        // A home não restaura a sessão do painel: o cookie cobre quem chega aqui já logado.
+        if (isAuthenticated || getCookie('accessToken')) {
             window.location.href = '/painel/eventos/cadastrar';
             return;
         }
+
+        const isEnabled = isTrialSignUpEnabled ?? (await refetchTrialSignUpStatus()).data;
+
+        if (!isEnabled) {
+            push('/entrar');
+            return;
+        }
+
         setWizardOpen(true);
     };
 
