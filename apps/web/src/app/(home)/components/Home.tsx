@@ -15,7 +15,7 @@ import Image from 'next/image';
 import coupleH from '@/assets/images/home/couple-h.png';
 import mockupIos from '@/assets/images/home/mockup-ios.png';
 import mockupDesktop from '@/assets/images/home/mockup-desktop.png';
-import { Collapse } from 'antd';
+import Faq from './Faq';
 
 import { SiGmail } from 'react-icons/si';
 import { FaInstagram } from 'react-icons/fa';
@@ -222,68 +222,7 @@ export default function Home() {
                 <h2 className="text-2xl font-montserrat font-bold text-matte-black dark:text-snow-white">
                     Perguntas frequentes
                 </h2>
-
-                <Collapse
-                    size="large"
-                    accordion
-                    className="w-full max-w-4xl rounded-xl font-semibold text-matte-black dark:text-snow-white"
-                    items={[
-                        {
-                            key: '1',
-                            label: 'O que é o Qinstante?',
-                            children: (
-                                <div className="flex flex-col gap-2">
-                                    <p>Um jeito diferente e cheio de significado de eternizar o grande dia!</p>
-                                    <p>
-                                        Os convidados se tornam parte da história, registrando seus próprios
-                                        momentos através de um QR code disponível em todo o evento.
-                                    </p>
-                                </div>
-                            ),
-                        },
-                        {
-                            key: '2',
-                            label: 'Quais são as formas de pagamento?',
-                            children: <p>Atualmente, aceitamos pagamentos via Cartão de Crédito.</p>,
-                        },
-                        {
-                            key: '3',
-                            label: 'Quanto tempo demora para receber o QR code?',
-                            children: (
-                                <div className="flex flex-col gap-2">
-                                    <p>Após a confirmação do pagamento você receberá o QR code na hora.</p>
-                                    <p>
-                                        Seus convidados poderão acessar o evento em qualquer momento durante o
-                                        evento.
-                                    </p>
-                                </div>
-                            ),
-                        },
-                        {
-                            key: '4',
-                            label: 'Até quando posso acessar o evento?',
-                            children: (
-                                <div className="flex flex-col gap-2">
-                                    <p>
-                                        Você tem acesso irrestrito ao evento para que possa acessar os álbuns de
-                                        fotos e compartilhar com seus amigos.
-                                    </p>
-                                </div>
-                            ),
-                        },
-                        {
-                            key: '5',
-                            label: 'Como faço para entrar em contato com o suporte ao cliente?',
-                            children: (
-                                <p>
-                                    Você pode entrar em contato com nosso suporte ao cliente através do e-mail
-                                    qinstante@gmail.com.
-                                </p>
-                            ),
-                        },
-                    ]}
-                    defaultActiveKey={['1']}
-                />
+                <Faq />
             </div>
 
             {/* Footer */}

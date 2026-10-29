@@ -2,7 +2,8 @@
  * Dados estruturados (schema.org) da aplicação.
  *
  * `Organization` + `WebSite` são site-wide (raiz). `SoftwareApplication` e
- * `FAQPage` ficam na home. Tudo em pt-BR, refletindo o conteúdo visível.
+ * `FAQPage` ficam na home; o `FAQPage` é montado da mesma lista que a tela renderiza.
+ * Tudo em pt-BR, refletindo o conteúdo visível.
  */
 
 const rawUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://qinstante.com.br';
@@ -50,36 +51,14 @@ export const softwareApplicationSchema = {
     // pode ser sinalizado como inválido pelo Google. Adicionar quando houver plano fixo.
 };
 
-/** Perguntas frequentes — deve espelhar o conteúdo visível na home. */
-const faqItems: { question: string; answer: string }[] = [
-    {
-        question: 'O que é o Qinstante?',
-        answer: 'Um jeito diferente e cheio de significado de eternizar o grande dia: os convidados se tornam parte da história, registrando seus próprios momentos por um QR code disponível em todo o evento.',
-    },
-    {
-        question: 'Quais são as formas de pagamento?',
-        answer: 'Atualmente aceitamos pagamentos via cartão de crédito.',
-    },
-    {
-        question: 'Quanto tempo demora para receber o QR code?',
-        answer: 'Após a confirmação do pagamento você recebe o QR code na hora. Seus convidados podem acessar o evento a qualquer momento durante a celebração.',
-    },
-    {
-        question: 'Até quando posso acessar o evento?',
-        answer: 'Você tem acesso irrestrito ao evento para acessar os álbuns de fotos e compartilhar com seus amigos.',
-    },
-    {
-        question: 'Como falo com o suporte ao cliente?',
-        answer: 'Você pode falar com o nosso suporte pelo e-mail qinstante@gmail.com.',
-    },
-];
+export type FaqItem = { question: string; answer: string };
 
-export const faqSchema = {
+export const buildFaqPageSchema = (items: FaqItem[]) => ({
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
-    mainEntity: faqItems.map(({ question, answer }) => ({
+    mainEntity: items.map(({ question, answer }) => ({
         '@type': 'Question',
         name: question,
         acceptedAnswer: { '@type': 'Answer', text: answer },
     })),
-};
+});

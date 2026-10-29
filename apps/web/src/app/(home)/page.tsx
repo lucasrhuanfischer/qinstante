@@ -1,7 +1,8 @@
 import { createMetadata } from '@/shared/seo/metadata';
 import JsonLd from '@/shared/seo/JsonLd';
-import { faqSchema, softwareApplicationSchema } from '@/shared/seo/structuredData';
+import { buildFaqPageSchema, softwareApplicationSchema } from '@/shared/seo/structuredData';
 import HomeComponent from './components/Home';
+import { faqItems } from './components/Faq/faqItems';
 import qinstanteLogo from '@/assets/images/shared/qinstante.png';
 
 export const metadata = createMetadata({
@@ -14,7 +15,7 @@ export const metadata = createMetadata({
 export default function Home() {
     return (
         <>
-            <JsonLd data={[softwareApplicationSchema, faqSchema]} />
+            <JsonLd data={[softwareApplicationSchema, buildFaqPageSchema(faqItems)]} />
             <HomeComponent />
         </>
     );
