@@ -7,9 +7,9 @@ export namespace ConvertToPaidErrors {
     }
   }
 
-  export class NotEventOwner extends GenericErrors.NotAuthorized {
+  export class EventNotConvertible extends GenericErrors.InvalidParam {
     constructor() {
-      super('Você não tem permissão para converter este evento');
+      super('Este evento já foi publicado ou não é um evento de teste.', 'EVENT_NOT_CONVERTIBLE');
     }
   }
 
