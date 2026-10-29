@@ -1,9 +1,5 @@
 import type { MetadataRoute } from 'next';
 
-/**
- * Web App Manifest (PWA). Melhora sinais de mobile/instalação e a aparência
- * quando o app é adicionado à tela inicial. Servido em /manifest.webmanifest.
- */
 export default function manifest(): MetadataRoute.Manifest {
     return {
         name: 'Qinstante — Fotos colaborativas para casamentos e eventos',
@@ -13,10 +9,16 @@ export default function manifest(): MetadataRoute.Manifest {
         start_url: '/',
         display: 'standalone',
         background_color: '#FAFAFA',
-        theme_color: '#CBA135',
+        theme_color: '#FAFAFA',
         lang: 'pt-BR',
         categories: ['photo', 'social', 'lifestyle'],
         icons: [
+            {
+                src: '/images/shared/qinstante-192.png',
+                sizes: '192x192',
+                type: 'image/png',
+                purpose: 'any',
+            },
             {
                 src: '/images/shared/qinstante.png',
                 sizes: '512x512',
