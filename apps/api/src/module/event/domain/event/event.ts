@@ -1,4 +1,5 @@
 import { isEmpty } from 'class-validator';
+import { addDays, endOfDay } from 'date-fns';
 
 import EventSlug from './eventSlug';
 import EventStatus from './eventStatus';
@@ -111,10 +112,6 @@ export default class Event extends Entity<IEventProps> {
     return this.props.isTrial ?? false;
   }
 
-  set isTrial(value: boolean) {
-    this.props.isTrial = value;
-  }
-
   get totalMemories(): number {
     return this.props.memories?.totalMemories || 0;
   }
@@ -189,6 +186,18 @@ export default class Event extends Entity<IEventProps> {
 
   set payment(payment: Payment) {
     this.props.payment = payment;
+  }
+
+  public endTrial(accessDays?: number | null): void {
+    if (!this.isTrial) {
+      return;
+    }
+
+    this.props.isTrial = false;
+
+    if (accessDays > 0) {
+      this.props.availableUntil = endOfDay(addDays(this.endAt, accessDays));
+    }
   }
 
   public static create(props: IEventProps, id?: UniqueEntityID) {

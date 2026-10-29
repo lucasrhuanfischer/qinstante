@@ -1,5 +1,4 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { addDays, endOfDay } from 'date-fns';
 
 import { ProcessPaymentDTO } from './dto/processPayment.dto';
 
@@ -67,22 +66,22 @@ export class ProcessPaymentService {
       return;
     }
 
+    // Checkout de trial que expira ou é recusado devolve o evento a rascunho: o teste continua
+    // funcionando e o organizador pode tentar publicar de novo.
+    if (event.isTrial && newPaymentStatus !== PaymentStatusEnum.APPROVED) {
+      newEventStatus = EventStatusEnum.DRAFT;
+    }
+
     event.status = EventStatus.create(newEventStatus);
     event.payment.status = PaymentStatus.create(newPaymentStatus);
 
     if (newPaymentStatus === PaymentStatusEnum.APPROVED) {
       event.payment.paidAt = new Date();
 
-      // Pagamento aprovado: remove as limitações do trial e recalcula a janela
-      // de acesso conforme a política do plano pago (plan.accessDays).
       if (event.isTrial) {
-        event.isTrial = false;
-
         const plan = await this.planRepo.findById(event.payment.planId.toValue());
 
-        if (plan?.accessDays > 0) {
-          event.availableUntil = endOfDay(addDays(event.endAt, plan.accessDays));
-        }
+        event.endTrial(plan?.accessDays);
       }
     }
 

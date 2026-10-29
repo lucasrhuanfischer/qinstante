@@ -106,4 +106,34 @@ describe('ValidateEventAccessService', () => {
 
     expect(result).toBe(event);
   });
+
+  it('should allow a trial event while its checkout is open', async () => {
+    const event = fakeEvent({ status: EventStatusEnum.PENDING_PAYMENT, isTrial: true });
+
+    eventRepoMock.findCompleteById.mockResolvedValueOnce(event);
+
+    const result = await service.execute(event.id.toValue());
+
+    expect(result).toBe(event);
+  });
+
+  it('should return null for a regular event waiting for payment', async () => {
+    const event = fakeEvent({ status: EventStatusEnum.PENDING_PAYMENT, isTrial: false });
+
+    eventRepoMock.findCompleteById.mockResolvedValueOnce(event);
+
+    const result = await service.execute(event.id.toValue());
+
+    expect(result).toBeNull();
+  });
+
+  it('should return null for a cancelled trial event', async () => {
+    const event = fakeEvent({ status: EventStatusEnum.CANCELLED, isTrial: true });
+
+    eventRepoMock.findCompleteById.mockResolvedValueOnce(event);
+
+    const result = await service.execute(event.id.toValue());
+
+    expect(result).toBeNull();
+  });
 });

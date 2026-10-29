@@ -41,12 +41,13 @@ export class ValidateEventAccess {
       return null;
     }
 
-    // Evento trial é usável já em DRAFT (QR/links de convidado funcionam durante o teste).
-    const isUsableTrialDraft = event.isTrial && event.status.value === EventStatusEnum.DRAFT;
+    // O trial recebe convidados antes de ser pago, inclusive com o checkout aberto.
+    const isUsableTrial =
+      event.isTrial && [EventStatusEnum.DRAFT, EventStatusEnum.PENDING_PAYMENT].includes(event.status.value);
 
     if (
       ![EventStatusEnum.IN_PROGRESS, EventStatusEnum.PUBLISHED].includes(event.status.value) &&
-      !isUsableTrialDraft
+      !isUsableTrial
     ) {
       return null;
     }
