@@ -6,3 +6,7 @@ export type UpdatePlanRequest = UpdateRequest<PlanDTO>;
 export interface FindPlanByIdResponse {
     data: PlanDTO;
 }
+
+export interface FindCurrentPlanResponse {
+    data: PlanDTO;
+}

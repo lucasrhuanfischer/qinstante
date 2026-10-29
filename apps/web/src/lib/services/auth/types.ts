@@ -45,3 +45,15 @@ export type VerifyMagicLinkResponse = SignInResponse;
 export interface RequestMagicLinkRequest {
     email: string;
 }
+
+export interface RequestMagicLinkResponse {
+    data: {
+        sent: boolean;
+    };
+}
+
+export interface SignUpPasswordlessStatusResponse {
+    data: {
+        enabled: boolean;
+    };
+}

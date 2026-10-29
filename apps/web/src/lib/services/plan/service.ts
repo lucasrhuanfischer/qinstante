@@ -1,5 +1,5 @@
 import { PaginatedResponse, PaginationRequest, UpdateResponse } from '@/shared/types/utils';
-import { FindPlanByIdResponse, UpdatePlanRequest } from './types';
+import { FindCurrentPlanResponse, FindPlanByIdResponse, UpdatePlanRequest } from './types';
 import { AxiosInstance } from 'axios';
 import { PlanDTO } from '@/shared/types/dtos/billing/plan';
 
@@ -10,6 +10,11 @@ export default class PlanService {
 
     async update(dto: UpdatePlanRequest): Promise<UpdateResponse> {
         const { data } = await this.client.put<UpdateResponse>(`${this.baseUrl}/${dto.id}`, dto);
+        return data;
+    }
+
+    async findCurrent(): Promise<FindCurrentPlanResponse> {
+        const { data } = await this.client.get<FindCurrentPlanResponse>(`${this.baseUrl}/current`);
         return data;
     }
 

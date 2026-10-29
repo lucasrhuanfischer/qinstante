@@ -3,8 +3,10 @@ import {
     PasswordlessSignUpRequest,
     PasswordlessSignUpResponse,
     RefreshTokenResponse,
+    RequestMagicLinkResponse,
     SignInRequest,
     SignInResponse,
+    SignUpPasswordlessStatusResponse,
     SignUpRequest,
     VerifyMagicLinkResponse,
 } from './types';
@@ -49,8 +51,20 @@ export default class AuthService {
     }
 
     /** Solicita o reenvio de um magic link de acesso por e-mail (re-entrada). */
-    async requestMagicLink(email: string): Promise<void> {
-        await this.client.post(`${this.baseUrl}/magic-link`, { email });
+    async requestMagicLink(email: string): Promise<RequestMagicLinkResponse> {
+        const { data } = await this.client.post<RequestMagicLinkResponse>(`${this.baseUrl}/magic-link`, {
+            email,
+        });
+
+        return data;
+    }
+
+    async getSignUpPasswordlessStatus(): Promise<SignUpPasswordlessStatusResponse> {
+        const { data } = await this.client.get<SignUpPasswordlessStatusResponse>(
+            `${this.baseUrl}/sign-up-passwordless/status`,
+        );
+
+        return data;
     }
 
     /** Troca o token do magic link por uma sessão de usuário. */

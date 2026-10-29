@@ -11,5 +11,10 @@ export const signInRequestSchema = yup.object({
     password: yup.string().required('Senha é obrigatória'),
 });
 
+export const requestMagicLinkSchema = yup.object({
+    email: yup.string().trim().email('E-mail inválido').required('E-mail é obrigatório'),
+});
+
 export type SignUpSchema = yup.InferType<typeof signUpRequestSchema>;
 export type SignInSchema = yup.InferType<typeof signInRequestSchema>;
+export type RequestMagicLinkSchema = yup.InferType<typeof requestMagicLinkSchema>;
