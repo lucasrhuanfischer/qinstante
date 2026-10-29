@@ -8,7 +8,8 @@ import qinstanteLogo from '@/assets/images/shared/qinstante.png';
 export const metadata = createMetadata({
     title: 'Qinstante — Fotos colaborativas para casamentos e eventos',
     image: qinstanteLogo.src,
-    description: 'Qinstante - Transforme seu evento em uma experiência ao vivo',
+    description:
+        'Álbum colaborativo para casamentos e eventos: os convidados enviam fotos pelo QR code, sem cadastro, e tudo aparece ao vivo no celular e na TV da festa.',
     path: '/',
 });
 
