@@ -1,5 +1,8 @@
 import axios from 'axios';
 
+export const CONNECTION_ERROR_MESSAGE =
+    'Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.';
+
 export default class FormattedError {
     public message: string;
 
@@ -7,10 +10,13 @@ export default class FormattedError {
 
     public code?: string;
 
+    public isNetworkError: boolean;
+
     constructor(error: unknown) {
         this.message = this.formatMessage(error);
         this.status = this.formatStatus(error);
         this.code = this.formatCode(error);
+        this.isNetworkError = axios.isAxiosError(error) && !error.response;
     }
 
     static async create(error: unknown): Promise<FormattedError> {
@@ -81,7 +87,7 @@ export default class FormattedError {
                     return `${responseError.status} - ${responseError.statusText || 'Erro na requisição'}`;
                 }
 
-                return error.message || 'Erro na requisição';
+                return CONNECTION_ERROR_MESSAGE;
             }
 
             if (error instanceof Error) {
