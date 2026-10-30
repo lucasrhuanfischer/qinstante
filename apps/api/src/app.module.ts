@@ -2,6 +2,7 @@ import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
+import { ScheduleModule } from '@nestjs/schedule';
 import { LoggerModule } from 'nestjs-pino';
 
 import { AppController } from './app.controller';
@@ -43,6 +44,7 @@ import { JwtRefreshStrategy } from './shared/strategies/jwtRefresh.strategy';
     JwtModule,
     NestJwtModule,
     RegisterLogModule,
+    ScheduleModule.forRoot(),
     ConfigModule.forRoot({
       cache: true,
       isGlobal: true,

@@ -9,4 +9,5 @@ export class FakeEventRepository extends FakeBaseRepository<Event> implements IE
   listForAdmin = jest.fn();
   findBySlug = jest.fn();
   findByPaymentIntegratorId = jest.fn();
+  completeExpired = jest.fn();
 }
