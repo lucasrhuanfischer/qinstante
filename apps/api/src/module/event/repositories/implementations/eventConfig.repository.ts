@@ -15,6 +15,7 @@ export class EventConfigRepository
   implements IEventConfigRepository
 {
   mapper = EventConfigMapper;
+  usesSoftDelete = true;
 
   constructor(prisma: PrismaService, als: Als) {
     super('eventConfigModel', prisma, als);

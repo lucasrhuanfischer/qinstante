@@ -30,6 +30,13 @@ const nextConfig: NextConfig = {
                     },
                 ],
             },
+            {
+                // Em rota dinâmica o Next 16 só põe a metadata no <head> para os robôs de `htmlLimitedBots`
+                // (preview de link, Bingbot); o Googlebot recebe o `noindex` por streaming no <body>. O
+                // cabeçalho chega antes do HTML, para qualquer robô.
+                source: '/evento/:path*',
+                headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
+            },
         ];
     },
 

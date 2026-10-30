@@ -70,7 +70,7 @@ export default abstract class Aggregate<T> {
   }
 
   private removeFromUpdated(item: T): void {
-    this.removed = this.updated.filter((v) => !this.compareItems(item, v));
+    this.updated = this.updated.filter((v) => !this.compareItems(item, v));
   }
 
   private wasAddedInitially(item: T): boolean {
