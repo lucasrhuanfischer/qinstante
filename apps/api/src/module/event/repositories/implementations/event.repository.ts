@@ -20,6 +20,7 @@ import { filledArray } from '@/shared/core/utils/undefinedHelpers';
 import { PrismaService } from '@/shared/infra/database/prisma/prisma.service';
 import { Als } from '@/shared/services/als/als.interface';
 import { GenericId } from '@/shared/types/common';
+import { EventStatusEnum } from '@/shared/types/event/event';
 
 @Injectable()
 export class EventRepository
@@ -167,5 +168,18 @@ export class EventRepository
     });
 
     return this.mapper.toDomainOrNull(event);
+  }
+
+  async completeExpired(referenceDate: Date): Promise<number> {
+    const { count } = await this.manager().updateMany({
+      where: {
+        deletedAt: null,
+        status: { in: [EventStatusEnum.PUBLISHED, EventStatusEnum.IN_PROGRESS] },
+        availableUntil: { lt: referenceDate },
+      },
+      data: { status: EventStatusEnum.COMPLETED, completedAt: new Date() },
+    });
+
+    return count;
   }
 }

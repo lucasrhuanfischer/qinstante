@@ -42,6 +42,9 @@ export class EventDTO extends BaseEntityDTO {
   @ApiProperty()
   availableUntil: Date;
 
+  @ApiProperty({ required: false, nullable: true })
+  completedAt?: Date | null;
+
   @ApiProperty()
   totalMemories: number;
 

@@ -61,6 +61,7 @@ export interface EventDTO extends BaseDTO {
     startAt: Date;
     endAt: Date;
     availableUntil: Date;
+    completedAt?: Date | null;
     totalMemories: number;
 
     config?: EventConfigDTO;
