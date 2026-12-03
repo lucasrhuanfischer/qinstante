@@ -30,14 +30,14 @@ export default function PlansPage() {
             key: 'type',
             render: type => PlanTypeOptions.find(option => option.value === type)?.label,
         }),
+        createColumn<PlanDTO, 'accessDays'>({
+            title: 'Dias de acesso',
+            key: 'accessDays',
+        }),
         createColumn<PlanDTO, 'price'>({
             title: 'Preço',
             key: 'price',
             render: price => formatPrice(price / 100),
-        }),
-        createColumn<PlanDTO, 'accessDays'>({
-            title: 'Dias de acesso',
-            key: 'accessDays',
         }),
         createColumn<PlanDTO, 'enabled'>({
             title: 'Ativo',
