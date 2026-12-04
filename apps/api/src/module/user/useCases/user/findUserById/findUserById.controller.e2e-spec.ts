@@ -1,0 +1,51 @@
+import { HttpStatus } from '@nestjs/common';
+import { v4 as uuid } from 'uuid';
+
+import { insertFakeUser } from '@/module/user/repositories/tests/entities/fakeUser';
+import getAuthenticatedUser, { IAuthenticatedUserData } from '@/shared/test/helpers/getAuthenticatedUser';
+import { request } from '@/shared/test/utils';
+import { UserTypeEnum } from '@/shared/types/user';
+
+describe('FindUserByIdController (e2e)', () => {
+  let adminAuthInfos: IAuthenticatedUserData;
+  let commonAuthInfos: IAuthenticatedUserData;
+
+  beforeAll(async () => {
+    adminAuthInfos = await getAuthenticatedUser(uuid(), UserTypeEnum.ADMIN);
+    commonAuthInfos = await getAuthenticatedUser();
+  });
+
+  describe('GET /v1/user/:id', () => {
+    it('should let a common user read their own data', async () => {
+      const response = await request()
+        .get(`/v1/user/${commonAuthInfos.userId}`)
+        .set('authorization', `Bearer ${commonAuthInfos.accessToken}`)
+        .expect(HttpStatus.OK);
+
+      expect(response.body.data.id).toBe(commonAuthInfos.userId);
+      expect(response.body.data).not.toHaveProperty('password');
+    });
+
+    it('should let an admin read any user', async () => {
+      const user = await insertFakeUser();
+
+      const response = await request()
+        .get(`/v1/user/${user.id}`)
+        .set('authorization', `Bearer ${adminAuthInfos.accessToken}`)
+        .expect(HttpStatus.OK);
+
+      expect(response.body.data).toMatchObject({ id: user.id, email: user.email, type: UserTypeEnum.COMMON });
+    });
+
+    it('should return 404 when a common user reads someone else', async () => {
+      const user = await insertFakeUser();
+
+      const response = await request()
+        .get(`/v1/user/${user.id}`)
+        .set('authorization', `Bearer ${commonAuthInfos.accessToken}`)
+        .expect(HttpStatus.NOT_FOUND);
+
+      expect(response.body.message).toBe('Usuário não encontrado');
+    });
+  });
+});

@@ -30,7 +30,10 @@ async function generateToken(payload: ITokenPayload): Promise<ITokenResponse> {
 
 const defaultUserId = uuid();
 
-export default async function getAuthenticatedUser(userId = defaultUserId): Promise<IAuthenticatedUserData> {
+export default async function getAuthenticatedUser(
+  userId = defaultUserId,
+  type = UserTypeEnum.COMMON,
+): Promise<IAuthenticatedUserData> {
   const user = await prisma.userModel.upsert({
     where: { id: userId, deletedAt: null },
     update: {},
@@ -39,7 +42,7 @@ export default async function getAuthenticatedUser(userId = defaultUserId): Prom
       name: faker.person.fullName(),
       email: faker.internet.email(),
       password: faker.internet.password(),
-      type: UserTypeEnum.COMMON,
+      type,
       createdAt: new Date(),
       updatedAt: new Date(),
       deletedAt: null,

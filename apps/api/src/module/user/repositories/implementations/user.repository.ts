@@ -34,7 +34,7 @@ export class UserRepository extends BaseRepository<'userModel', User, UserModel>
     };
 
     const [users, total] = await Promise.all([
-      await this.manager().findMany({ skip, take, where }),
+      await this.manager().findMany({ skip, take, where, orderBy: { createdAt: 'desc' } }),
       await this.manager().count({ where }),
     ]);
 

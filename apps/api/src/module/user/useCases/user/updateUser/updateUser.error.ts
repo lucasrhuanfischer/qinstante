@@ -12,6 +12,12 @@ export namespace UpdateUserErrors {
       super(`E-mail já em uso: ${email}`);
     }
   }
+
+  export class CannotChangeOwnType extends GenericErrors.InvalidParam {
+    constructor() {
+      super('Você não pode alterar o seu próprio tipo de usuário');
+    }
+  }
 }
 
 export default UpdateUserErrors;
