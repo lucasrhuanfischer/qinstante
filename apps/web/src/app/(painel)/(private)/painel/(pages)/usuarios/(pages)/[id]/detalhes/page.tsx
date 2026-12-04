@@ -5,12 +5,20 @@ import { useParams } from 'next/navigation';
 
 import PageBreadcrumb from '@/shared/components/ui/pageBreadCrumb';
 import { Box, Button, Container, LoadingScreen } from '@/shared/components/ui';
+import Badge from '@/shared/components/ui/badge';
 import { useClientRouter } from '@/shared/hooks';
 import useFindUserById from '@/shared/hooks/useFindUserById';
 import { formatDateTime } from '@/shared/utils/helpers';
+import { DeletedUserBadge } from '../../../(components)/DeletedUserBadge';
 import { UserTypeBadge } from '../../../(components)/UserTypeBadge';
 
 const breadcrumbItems = [{ label: 'Usuários', href: '/painel/usuarios' }];
+
+function formatEventsCount(count: number) {
+    if (count === 0) return 'Nenhum evento';
+    if (count === 1) return '1 evento';
+    return `${count} eventos`;
+}
 
 function DetailItem({ label, children }: { label: string; children: React.ReactNode }) {
     return (
@@ -43,6 +51,8 @@ export default function UserDetailsPage() {
         );
     }
 
+    const isDeleted = !!user.deletedAt;
+
     return (
         <>
             <PageBreadcrumb pageTitle="Detalhes do Usuário" breadcrumbItems={breadcrumbItems} />
@@ -53,26 +63,45 @@ export default function UserDetailsPage() {
                     <DetailItem label="Tipo">
                         <UserTypeBadge type={user.type} />
                     </DetailItem>
+                    <DetailItem label="Situação">
+                        {isDeleted ? (
+                            <DeletedUserBadge />
+                        ) : (
+                            <Badge variant="light" size="sm" color="success">
+                                Ativo
+                            </Badge>
+                        )}
+                    </DetailItem>
                     <DetailItem label="Cadastrado em">{formatDateTime(user.createdAt)}</DetailItem>
                     <DetailItem label="Última atualização">{formatDateTime(user.updatedAt)}</DetailItem>
+                    {user.deletedAt && (
+                        <DetailItem label="Excluído em">{formatDateTime(user.deletedAt)}</DetailItem>
+                    )}
                     <DetailItem label="Identificador">{user.id}</DetailItem>
                 </dl>
-                <Box className="flex flex-col gap-2 mt-6 sm:flex-row sm:justify-end">
-                    <Button
-                        type="secondary"
-                        icon={<LockOutlined />}
-                        onClick={() => router.push(`/painel/usuarios/${user.id}/alterar-senha`)}
-                    >
-                        Alterar senha
-                    </Button>
-                    <Button
-                        type="primary"
-                        icon={<EditOutlined />}
-                        onClick={() => router.push(`/painel/usuarios/${user.id}/editar`)}
-                    >
-                        Editar
-                    </Button>
-                </Box>
+                {!isDeleted && (
+                    <Box className="flex flex-col gap-2 mt-6 sm:flex-row sm:justify-end">
+                        <Button
+                            type="secondary"
+                            icon={<LockOutlined />}
+                            onClick={() => router.push(`/painel/usuarios/${user.id}/alterar-senha`)}
+                        >
+                            Alterar senha
+                        </Button>
+                        <Button
+                            type="primary"
+                            icon={<EditOutlined />}
+                            onClick={() => router.push(`/painel/usuarios/${user.id}/editar`)}
+                        >
+                            Editar
+                        </Button>
+                    </Box>
+                )}
+            </Container>
+            <Container title="Eventos" className="mt-4">
+                <dl>
+                    <DetailItem label="Eventos criados">{formatEventsCount(user.eventsCount)}</DetailItem>
+                </dl>
             </Container>
         </>
     );
