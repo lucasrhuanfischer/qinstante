@@ -10,3 +10,8 @@ export interface UserDTO extends BaseDTO {
     email: string;
     type: UserTypeEnum;
 }
+
+export const UserTypeOptions = [
+    { value: UserTypeEnum.COMMON, label: 'Organizador' },
+    { value: UserTypeEnum.ADMIN, label: 'Administrador' },
+];
