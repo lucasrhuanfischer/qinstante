@@ -6,7 +6,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 
 export const ONBOARDING_CREATED_EVENT_QUERY_KEY = 'onboarding_created_event_query_key';
 
-const PAYMENT_POLLING_INTERVAL_MS = 4 * 1000;
+const PAYMENT_POLLING_INTERVAL_MS = 5 * 1000;
 
 export function useOnboardingEvent() {
     const { client } = useApi();
@@ -31,8 +31,13 @@ export function useOnboardingEvent() {
         useQuery({
             queryKey: [ONBOARDING_CREATED_EVENT_QUERY_KEY, id],
             queryFn: async () => {
-                const { data } = await client.eventService.findById(id!);
-                return data;
+                try {
+                    const { data } = await client.eventService.syncPayment(id!);
+                    return data;
+                } catch {
+                    const { data } = await client.eventService.findById(id!);
+                    return data;
+                }
             },
             enabled: !!id,
             refetchInterval: query =>
