@@ -51,6 +51,13 @@ export class BaseRepository<ModelKey extends PrismaModel, Domain extends Entity<
    * - To be able to consume prisma interface in a more practical way (especially for create/update/delete)
    */
   manager<T extends PrismaModel = ModelKey>(modelClient?: T): PrismaService[T] {
+    const model = this.managerIncludingDeleted(modelClient);
+
+    // this proxy is used to intercept the calls to the prisma methods and add the deleted: false to the where clause
+    return new Proxy(model, applyDeletedWhere()) as PrismaService[T];
+  }
+
+  protected managerIncludingDeleted<T extends PrismaModel = ModelKey>(modelClient?: T): PrismaService[T] {
     const tx = this.als.getStore()?.tx;
     const prismaModel = modelClient ?? (this.modelClient as T);
 
@@ -60,8 +67,7 @@ export class BaseRepository<ModelKey extends PrismaModel, Domain extends Entity<
       throw new Error(`ModelKey ${prismaModel} not found`);
     }
 
-    // this proxy is used to intercept the calls to the prisma methods and add the deleted: false to the where clause
-    return new Proxy(model, applyDeletedWhere()) as PrismaService[T];
+    return model as PrismaService[T];
   }
 
   async findById(id: GenericId): Promise<Domain | null> {

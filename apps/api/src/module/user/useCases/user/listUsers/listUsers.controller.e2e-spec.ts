@@ -30,6 +30,28 @@ describe('ListUsersController (e2e)', () => {
       expect(response.body.data[0]).not.toHaveProperty('password');
     });
 
+    it('should include deleted users only when includeDeleted is true', async () => {
+      const term = `deleted-${uuid()}`;
+      const user = await insertFakeUser({ email: `${term}@example.com`, deletedAt: new Date() });
+
+      const withoutDeleted = await request()
+        .get('/v1/user')
+        .query({ term })
+        .set('authorization', `Bearer ${adminAuthInfos.accessToken}`)
+        .expect(HttpStatus.OK);
+
+      const withDeleted = await request()
+        .get('/v1/user')
+        .query({ term, includeDeleted: true })
+        .set('authorization', `Bearer ${adminAuthInfos.accessToken}`)
+        .expect(HttpStatus.OK);
+
+      expect(withoutDeleted.body.meta.total).toBe(0);
+      expect(withDeleted.body.meta.total).toBe(1);
+      expect(withDeleted.body.data[0].id).toBe(user.id);
+      expect(withDeleted.body.data[0].deletedAt).not.toBeNull();
+    });
+
     it('should filter by type', async () => {
       const response = await request()
         .get('/v1/user')

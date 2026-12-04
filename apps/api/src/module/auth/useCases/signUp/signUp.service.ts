@@ -15,20 +15,27 @@ export class SignUpService {
   constructor(@Inject(IUserRepositorySymbol) private readonly userRepo: IUserRepository) {}
 
   async execute(dto: SignUpDTO) {
-    const userWithSameCredentials = await this.userRepo.findByEmail(dto.email);
+    const userWithSameEmail = await this.userRepo.findByEmailIncludingDeleted(dto.email);
 
-    if (userWithSameCredentials) {
+    if (userWithSameEmail && !userWithSameEmail.deletedAt) {
       throw new SignUpErrors.EmailAlreadyInUse(dto.email);
     }
 
     const { userType, userPassword, userEmail } = this.buildEntities(dto);
 
-    const user = User.create({
-      ...dto,
-      email: userEmail,
-      password: userPassword,
-      type: userType,
-    });
+    const user = User.create(
+      {
+        ...dto,
+        email: userEmail,
+        password: userPassword,
+        type: userType,
+      },
+      userWithSameEmail?.id,
+    );
+
+    if (userWithSameEmail) {
+      return this.userRepo.restore(user);
+    }
 
     return this.userRepo.create(user);
   }

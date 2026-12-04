@@ -6,6 +6,7 @@ export * from './badge';
 export * from './box';
 export * from './button';
 export * from './card';
+export * from './confirmModal';
 export * from './container';
 export * from './dropdown';
 export * from './dropdownItem';

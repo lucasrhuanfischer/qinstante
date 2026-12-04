@@ -41,7 +41,7 @@ describe('SignUpService', () => {
   it('should sign up a user successfully', async () => {
     const user = fakeUser();
 
-    userRepoMock.findByEmail.mockResolvedValueOnce(null);
+    userRepoMock.findByEmailIncludingDeleted.mockResolvedValueOnce(null);
     userRepoMock.create.mockResolvedValueOnce(user);
 
     const result = await service.execute({
@@ -52,14 +52,14 @@ describe('SignUpService', () => {
     });
 
     expect(result).toBe(user);
-    expect(userRepoMock.findByEmail).toHaveBeenCalledWith(user.email.value);
+    expect(userRepoMock.findByEmailIncludingDeleted).toHaveBeenCalledWith(user.email.value);
     expect(userRepoMock.create).toHaveBeenCalled();
   });
 
   it('should throw a conflict error if user with same email already exists', async () => {
     const existingUser = fakeUser();
 
-    userRepoMock.findByEmail.mockResolvedValueOnce(existingUser);
+    userRepoMock.findByEmailIncludingDeleted.mockResolvedValueOnce(existingUser);
 
     await expect(
       service.execute({
@@ -70,7 +70,31 @@ describe('SignUpService', () => {
       }),
     ).rejects.toThrow(SignUpErrors.EmailAlreadyInUse);
 
-    expect(userRepoMock.findByEmail).toHaveBeenCalledWith(existingUser.email.value);
+    expect(userRepoMock.findByEmailIncludingDeleted).toHaveBeenCalledWith(existingUser.email.value);
     expect(userRepoMock.create).not.toHaveBeenCalled();
+  });
+
+  it('should reactivate a deleted user that signs up again with the same email', async () => {
+    const deletedUser = fakeUser({ deletedAt: new Date() });
+    const restoredUser = fakeUser({ email: deletedUser.email.value });
+
+    userRepoMock.findByEmailIncludingDeleted.mockResolvedValueOnce(deletedUser);
+    userRepoMock.restore.mockResolvedValueOnce(restoredUser);
+
+    const newName = faker.person.fullName();
+
+    const result = await service.execute({
+      name: newName,
+      email: deletedUser.email.value,
+      password: faker.internet.password(),
+    });
+
+    expect(result).toBe(restoredUser);
+    expect(userRepoMock.create).not.toHaveBeenCalled();
+
+    const [userToRestore] = userRepoMock.restore.mock.calls[0];
+    expect(userToRestore.id.toValue()).toBe(deletedUser.id.toValue());
+    expect(userToRestore.name).toBe(newName);
+    expect(userToRestore.deletedAt).toBeUndefined();
   });
 });

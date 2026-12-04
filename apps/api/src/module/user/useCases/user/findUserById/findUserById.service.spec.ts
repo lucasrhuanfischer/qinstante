@@ -41,9 +41,21 @@ describe('FindUserByIdService', () => {
     const admin = fakeUser({ type: UserTypeEnum.ADMIN });
     const user = fakeUser();
 
-    userRepoMock.findById.mockResolvedValueOnce(user);
+    userRepoMock.findByIdIncludingDeleted.mockResolvedValueOnce(user);
 
     await expect(service.execute(user.id.toValue(), admin)).resolves.toBe(user);
+  });
+
+  it('should let an admin read a deleted user', async () => {
+    const admin = fakeUser({ type: UserTypeEnum.ADMIN });
+    const deletedUser = fakeUser({ deletedAt: new Date() });
+
+    userRepoMock.findByIdIncludingDeleted.mockResolvedValueOnce(deletedUser);
+
+    const result = await service.execute(deletedUser.id.toValue(), admin);
+
+    expect(result.deletedAt).toBeInstanceOf(Date);
+    expect(userRepoMock.findById).not.toHaveBeenCalled();
   });
 
   it('should hide other users from a common user', async () => {

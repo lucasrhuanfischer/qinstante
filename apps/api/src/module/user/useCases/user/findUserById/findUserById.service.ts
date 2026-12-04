@@ -18,7 +18,7 @@ export class FindUserByIdService {
       throw new FindUserByIdErrors.NotFoundError();
     }
 
-    const user = await this.userRepo.findById(id);
+    const user = isAdmin ? await this.userRepo.findByIdIncludingDeleted(id) : await this.userRepo.findById(id);
 
     if (!user) {
       throw new FindUserByIdErrors.NotFoundError();

@@ -7,6 +7,7 @@ export interface FindUserByIdResponse {
 
 export interface ListPaginatedUserRequest extends PaginationRequestWithOrder<UserDTO> {
     types?: UserTypeEnum[];
+    includeDeleted?: boolean;
 }
 
 export type UpdateUserRequest = UpdateRequest<Pick<UserDTO, 'id' | 'name' | 'email' | 'type'>>;

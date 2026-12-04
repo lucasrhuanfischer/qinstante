@@ -10,8 +10,10 @@ import { ActionsMenu } from '@/shared/components/ui/actionMenu';
 import { Box } from '@/shared/components/ui/box';
 import { formatDateTime } from '@/shared/utils/helpers';
 import { useUserCrud } from '@/shared/hooks/useUserCrud';
+import { useAuth } from '@/shared/store/useAuth';
 import useQueryParams from '@/shared/hooks/useQueryParams';
 import { UserDTO } from '@/shared/types/dtos';
+import { DeletedUserBadge } from '../(components)/DeletedUserBadge';
 import { UserTypeBadge } from '../(components)/UserTypeBadge';
 
 export default function UsersPage() {
@@ -22,8 +24,10 @@ export default function UsersPage() {
         { key: 'orderBy', defaultValue: '', initialValue: 'createdAt' },
     );
 
-    const { useListPaginatedUser } = useUserCrud();
-    const { data, isLoading } = useListPaginatedUser(apiParams);
+    const currentUser = useAuth(state => state.user);
+
+    const { useListPaginatedUser, deleteUserMutation } = useUserCrud();
+    const { data, isLoading } = useListPaginatedUser({ ...apiParams, includeDeleted: true });
     const { data: users, meta } = data || {};
 
     const columns = [
@@ -31,6 +35,12 @@ export default function UsersPage() {
             title: 'Nome',
             key: 'name',
             sort: true,
+            render: (name, user) => (
+                <span className="inline-flex flex-wrap items-center gap-2">
+                    <span className={user.deletedAt ? 'text-gray-400 dark:text-gray-500' : ''}>{name}</span>
+                    {user.deletedAt && <DeletedUserBadge />}
+                </span>
+            ),
         }),
         createColumn<UserDTO, 'email'>({
             title: 'E-mail',
@@ -56,30 +66,43 @@ export default function UsersPage() {
             key: 'actions',
             width: 100,
             align: 'center',
-            render: (_: unknown, user: UserDTO) => (
-                <ActionsMenu
-                    items={[
-                        {
-                            icon: <EyeOutlined style={{ scale: 1.25 }} />,
-                            key: 'details',
-                            label: 'Visualizar',
-                            onClick: () => router.push(`/painel/usuarios/${user.id}/detalhes`),
-                        },
-                        {
-                            icon: <EditOutlined style={{ scale: 1.25 }} />,
-                            key: 'edit',
-                            label: 'Editar',
-                            onClick: () => router.push(`/painel/usuarios/${user.id}/editar`),
-                        },
-                        {
-                            icon: <LockOutlined style={{ scale: 1.25 }} />,
-                            key: 'password',
-                            label: 'Alterar senha',
-                            onClick: () => router.push(`/painel/usuarios/${user.id}/alterar-senha`),
-                        },
-                    ]}
-                />
-            ),
+            render: (_: unknown, user: UserDTO) => {
+                const detailsAction = {
+                    icon: <EyeOutlined style={{ scale: 1.25 }} />,
+                    key: 'details',
+                    label: 'Visualizar',
+                    onClick: () => router.push(`/painel/usuarios/${user.id}/detalhes`),
+                };
+
+                if (user.deletedAt) {
+                    return <ActionsMenu items={[detailsAction]} />;
+                }
+
+                return (
+                    <ActionsMenu
+                        items={[
+                            detailsAction,
+                            {
+                                icon: <EditOutlined style={{ scale: 1.25 }} />,
+                                key: 'edit',
+                                label: 'Editar',
+                                onClick: () => router.push(`/painel/usuarios/${user.id}/editar`),
+                            },
+                            {
+                                icon: <LockOutlined style={{ scale: 1.25 }} />,
+                                key: 'password',
+                                label: 'Alterar senha',
+                                onClick: () => router.push(`/painel/usuarios/${user.id}/alterar-senha`),
+                            },
+                        ]}
+                        onDelete={
+                            user.id === currentUser?.id ? undefined : () => deleteUserMutation.mutate(user.id)
+                        }
+                        deleteConfirmTitle="Excluir usuário"
+                        deleteConfirmDescription={`${user.name} perderá o acesso ao painel imediatamente. Deseja continuar?`}
+                    />
+                );
+            },
         },
     ];
 

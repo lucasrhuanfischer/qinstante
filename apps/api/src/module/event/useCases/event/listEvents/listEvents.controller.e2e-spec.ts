@@ -67,5 +67,38 @@ describe('ListEventsController (e2e)', () => {
       expect(listed.totalMemories).toBe(2);
       expect(listed.memories.map((memory: { id: string }) => memory.id)).not.toContain(deleted.id);
     });
+
+    it('should let an admin list only the events of a given user', async () => {
+      const admin = await getAuthenticatedUser(uuid(), UserTypeEnum.ADMIN);
+      const owner = await getAuthenticatedUser(uuid());
+      const ownerEvent = await insertFakeEvent({ userId: owner.userId });
+      const otherEvent = await insertFakeEvent();
+
+      const response = await request()
+        .get('/v1/event')
+        .query({ userId: owner.userId })
+        .set('authorization', `Bearer ${admin.accessToken}`)
+        .expect(HttpStatus.OK);
+
+      const ids = response.body.data.map((item: { id: string }) => item.id);
+
+      expect(response.body.meta.total).toBe(1);
+      expect(ids).toEqual([ownerEvent.id]);
+      expect(ids).not.toContain(otherEvent.id);
+    });
+
+    it('should ignore the user filter for a common user', async () => {
+      const requester = await getAuthenticatedUser(uuid());
+      const other = await getAuthenticatedUser(uuid());
+      const otherEvent = await insertFakeEvent({ userId: other.userId });
+
+      const response = await request()
+        .get('/v1/event')
+        .query({ userId: other.userId })
+        .set('authorization', `Bearer ${requester.accessToken}`)
+        .expect(HttpStatus.OK);
+
+      expect(response.body.data.map((item: { id: string }) => item.id)).not.toContain(otherEvent.id);
+    });
   });
 });

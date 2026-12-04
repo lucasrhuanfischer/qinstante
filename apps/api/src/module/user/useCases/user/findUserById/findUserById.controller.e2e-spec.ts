@@ -37,6 +37,19 @@ describe('FindUserByIdController (e2e)', () => {
       expect(response.body.data).toMatchObject({ id: user.id, email: user.email, type: UserTypeEnum.COMMON });
     });
 
+    it('should let an admin read a deleted user', async () => {
+      const deletedAt = new Date();
+      const user = await insertFakeUser({ deletedAt });
+
+      const response = await request()
+        .get(`/v1/user/${user.id}`)
+        .set('authorization', `Bearer ${adminAuthInfos.accessToken}`)
+        .expect(HttpStatus.OK);
+
+      expect(response.body.data.id).toBe(user.id);
+      expect(new Date(response.body.data.deletedAt)).toEqual(deletedAt);
+    });
+
     it('should return 404 when a common user reads someone else', async () => {
       const user = await insertFakeUser();
 

@@ -27,6 +27,7 @@ export interface FindEventBySlugResponse {
 
 export interface ListPaginatedEventRequest extends PaginationRequestWithOrderAndDate<EventDTO> {
     statuses?: EventStatusEnum[];
+    userId?: string;
 }
 export interface UpdateEventRequest extends UpdateRequest<CreateEventRequest> {
     id: string;

@@ -40,6 +40,15 @@ export const useUserCrud = () => {
         onError: error => errorAlert(handleClientError(error)),
     });
 
+    const deleteUserMutation = useMutation({
+        mutationFn: (id: string) => client.userService.delete(id),
+        onSuccess: () => {
+            successAlert('Usuário excluído com sucesso');
+            invalidateUserQueries();
+        },
+        onError: error => errorAlert(handleClientError(error)),
+    });
+
     const useListPaginatedUser = (dto: ListPaginatedUserRequest = {}) =>
         useQuery({
             queryKey: [LIST_USERS_PAGINATED_QUERY_KEY, currentPage, currentLimit, currentTerm, dto],
@@ -53,5 +62,5 @@ export const useUserCrud = () => {
             placeholderData: previousData => previousData,
         });
 
-    return { useListPaginatedUser, updateUserMutation, updateUserPasswordMutation };
+    return { useListPaginatedUser, updateUserMutation, updateUserPasswordMutation, deleteUserMutation };
 };
