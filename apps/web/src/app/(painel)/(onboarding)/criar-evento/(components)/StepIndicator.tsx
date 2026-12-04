@@ -8,10 +8,10 @@ interface StepIndicatorProps {
 export function StepIndicator({ steps, current }: StepIndicatorProps) {
     return (
         <nav aria-label="Etapas" className="w-full">
-            <p className="text-xs font-semibold uppercase tracking-wide text-champagne-dark dark:text-soft-gold sm:hidden">
+            <p className="text-xs font-semibold uppercase tracking-wide text-champagne-dark dark:text-soft-gold lg:hidden">
                 Etapa {current + 1} de {steps.length} · {steps[current]}
             </p>
-            <div className="mt-2 flex gap-1.5 sm:hidden" aria-hidden="true">
+            <div className="mt-2 flex gap-1.5 lg:hidden" aria-hidden="true">
                 {steps.map((step, index) => (
                     <span
                         key={step}
@@ -23,7 +23,7 @@ export function StepIndicator({ steps, current }: StepIndicatorProps) {
                 ))}
             </div>
 
-            <ol className="hidden sm:flex items-center gap-2">
+            <ol className="hidden lg:flex items-center gap-2">
                 {steps.map((step, index) => {
                     const isDone = index < current;
                     const isCurrent = index === current;

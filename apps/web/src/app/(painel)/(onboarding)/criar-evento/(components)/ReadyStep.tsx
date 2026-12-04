@@ -1,22 +1,23 @@
-'use client';
-
-import { Button, LoadingScreen } from '@/shared/components/ui';
+import { Button } from '@/shared/components/ui';
 import { useAlert, useClientRouter, useQRCode } from '@/shared/hooks';
-import { useAuth } from '@/shared/store/useAuth';
-import { EventStatusEnum } from '@/shared/types/dtos';
+import { EventDTO } from '@/shared/types/dtos';
 import { CopyOutlined, DownloadOutlined, WhatsAppOutlined } from '@ant-design/icons';
 import Image from 'next/image';
-import Link from 'next/link';
 import { ReactNode } from 'react';
+import { DayChecklist } from './DayChecklist';
+import { VenueGuide } from './VenueGuide';
 
-import { useEventPage } from '../../../(store)/useEventPage';
-import useFindPendingPaymentEvent from '../confirmar-pagamento/(hooks)/useFindPendingPaymentEvent';
-import { DayChecklist } from './(components)/DayChecklist';
-import { VenueGuide } from './(components)/VenueGuide';
+interface ReadyStepProps {
+    event: EventDTO;
+    firstName?: string;
+}
+
+const CARD_CLASS =
+    'flex flex-col gap-4 rounded-2xl border border-gray bg-white p-5 shadow-theme-xs dark:border-white/10 dark:bg-matte-black-contrast sm:p-8';
 
 function Section({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
     return (
-        <section className="flex flex-col gap-4 rounded-2xl border border-gray bg-white p-5 shadow-theme-xs dark:border-white/10 dark:bg-matte-black-contrast sm:p-8">
+        <section className={CARD_CLASS}>
             <div className="flex flex-col gap-1">
                 <h2 className="text-lg font-semibold text-matte-black dark:text-snow-white">{title}</h2>
                 {subtitle && <p className="text-sm text-gray-600 dark:text-white/60">{subtitle}</p>}
@@ -26,47 +27,16 @@ function Section({ title, subtitle, children }: { title: string; subtitle?: stri
     );
 }
 
-export default function EventReadyPage() {
-    const { event: loadedEvent } = useEventPage();
-    const isWaitingPayment = loadedEvent?.status === EventStatusEnum.PENDING_PAYMENT;
-    const { data: polledEvent } = useFindPendingPaymentEvent(isWaitingPayment ? loadedEvent?.id : undefined);
-    const event = polledEvent ?? loadedEvent;
-
-    const user = useAuth(state => state.user);
+export function ReadyStep({ event, firstName }: ReadyStepProps) {
     const { currentDomain } = useClientRouter();
     const { successAlert, errorAlert } = useAlert();
 
-    const guestUrl = event?.guestAccess?.url
+    const guestUrl = event.guestAccess?.url
         ? `${currentDomain}/evento${event.guestAccess.url}`
-        : `${currentDomain}/evento/${event?.slug}`;
+        : `${currentDomain}/evento/${event.slug}`;
 
     const { qrCodeDataUrl, isLoading: isQrLoading, downloadQRCode } = useQRCode({ text: guestUrl, width: 512 });
 
-    if (!event) {
-        return <LoadingScreen />;
-    }
-
-    if (event.status === EventStatusEnum.PENDING_PAYMENT) {
-        return (
-            <div className="mx-auto flex max-w-md flex-col items-center gap-4 px-4 py-16 text-center">
-                <span className="h-10 w-10 animate-spin rounded-full border-4 border-champagne border-t-soft-gold" />
-                <h1 className="text-xl font-semibold text-matte-black dark:text-snow-white">
-                    Confirmando seu pagamento…
-                </h1>
-                <p className="text-sm text-gray-600 dark:text-white/60">
-                    Isso costuma levar poucos segundos. Esta página atualiza sozinha.
-                </p>
-                <Link
-                    href={`/painel/eventos/${event.id}/confirmar-pagamento`}
-                    className="text-sm font-medium text-champagne-dark hover:underline dark:text-soft-gold"
-                >
-                    Ainda não paguei
-                </Link>
-            </div>
-        );
-    }
-
-    const firstName = user?.name?.split(' ')[0];
     const whatsappText = `Envie suas fotos de ${event.name}: ${guestUrl}`;
 
     const handleCopy = async () => {
@@ -78,13 +48,9 @@ export default function EventReadyPage() {
         }
     };
 
-    const handleDownload = () => {
-        downloadQRCode(`${event.slug}-qrcode.png`);
-    };
-
     return (
-        <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-0 py-4 sm:py-6">
-            <section className="flex flex-col items-center gap-5 rounded-2xl border border-gray bg-white p-5 text-center shadow-theme-xs dark:border-white/10 dark:bg-matte-black-contrast sm:p-8">
+        <div className="flex flex-col gap-6">
+            <section className={`${CARD_CLASS} items-center text-center`}>
                 <span className="rounded-full bg-champagne px-3 py-1 text-xs font-semibold text-champagne-dark dark:bg-soft-gold-dark/20 dark:text-soft-gold">
                     {event.payment ? 'Pagamento confirmado' : 'Evento criado'}
                 </span>
@@ -124,7 +90,7 @@ export default function EventReadyPage() {
                     <Button
                         type="primary"
                         icon={<DownloadOutlined />}
-                        onClick={handleDownload}
+                        onClick={() => downloadQRCode(`${event.slug}-qrcode.png`)}
                         disabled={!qrCodeDataUrl}
                     >
                         Baixar para imprimir

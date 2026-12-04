@@ -16,25 +16,33 @@ import { useAlert, useClientRouter } from '@/shared/hooks';
 import { useAuth } from '@/shared/store/useAuth';
 import { EventStatusEnum, UserTypeEnum } from '@/shared/types/dtos';
 import { handleClientError } from '@/shared/utils';
+import { cn } from '@/shared/utils/helpers/cn';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { endOfDay, startOfDay } from 'date-fns';
 import dayjs from 'dayjs';
 import Link from 'next/link';
-import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { ReactNode, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { GuestPreview } from './(components)/GuestPreview';
+import { PaymentStep } from './(components)/PaymentStep';
+import { ReadyStep } from './(components)/ReadyStep';
 import { StepIndicator } from './(components)/StepIndicator';
 import { useOnboardingEvent } from './(hooks)/useOnboardingEvent';
 import { slugify } from './(utils)/slug';
 
-type StepKey = 'event' | 'customize' | 'account' | 'review';
+type StepKey = 'event' | 'customize' | 'account' | 'review' | 'payment' | 'ready';
 
 const STEP_LABELS: Record<StepKey, string> = {
     event: 'Evento',
     customize: 'Personalizar',
     account: 'Conta',
     review: 'Revisão',
+    payment: 'Pagamento',
+    ready: 'Pronto',
 };
+
+const CREATED_EVENT_PARAM = 'evento';
 
 function formatLongDate(value?: string) {
     if (!value) return '';
@@ -72,7 +80,7 @@ function StepActions({ onBack, children }: { onBack?: () => void; children: Reac
     );
 }
 
-export default function CreateEventOnboardingPage() {
+function CreateEventOnboarding() {
     const [initializeAuth, isInitialized, isAuthenticated, user, signIn, signUp] = useAuth(state => [
         state.initializeAuth,
         state.isInitialized,
@@ -83,7 +91,17 @@ export default function CreateEventOnboardingPage() {
     ]);
     const { errorAlert } = useAlert();
     const { currentDomain } = useClientRouter();
-    const { isSlugAvailable, createEventMutation } = useOnboardingEvent();
+    const router = useRouter();
+    const searchParams = useSearchParams();
+    const { isSlugAvailable, createEventMutation, useCreatedEvent } = useOnboardingEvent();
+
+    const [createdEventId, setCreatedEventId] = useState(searchParams.get(CREATED_EVENT_PARAM) ?? undefined);
+    const {
+        data: createdEvent,
+        error: createdEventError,
+        refetch: refetchCreatedEvent,
+        isFetching: isFetchingCreatedEvent,
+    } = useCreatedEvent(isAuthenticated ? createdEventId : undefined);
 
     const [needsAccount, setNeedsAccount] = useState<boolean>();
     const [stepKey, setStepKey] = useState<StepKey>('event');
@@ -103,8 +121,25 @@ export default function CreateEventOnboardingPage() {
         }
     }, [isInitialized, isAuthenticated, needsAccount]);
 
+    useEffect(() => {
+        if (isInitialized && createdEventId && !isAuthenticated) {
+            const returnTo = `/criar-evento?${CREATED_EVENT_PARAM}=${createdEventId}`;
+            window.location.href = `/entrar?redirect=${encodeURIComponent(returnTo)}`;
+        }
+    }, [isInitialized, isAuthenticated, createdEventId]);
+
+    useEffect(() => {
+        if (!createdEvent) return;
+
+        setStepKey(createdEvent.status === EventStatusEnum.PENDING_PAYMENT ? 'payment' : 'ready');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }, [createdEvent?.id, createdEvent?.status]); // eslint-disable-line react-hooks/exhaustive-deps
+
     const steps = useMemo<StepKey[]>(
-        () => (needsAccount ? ['event', 'customize', 'account', 'review'] : ['event', 'customize', 'review']),
+        () =>
+            needsAccount
+                ? ['event', 'customize', 'account', 'review', 'payment', 'ready']
+                : ['event', 'customize', 'review', 'payment', 'ready'],
         [needsAccount],
     );
     const currentIndex = Math.max(steps.indexOf(stepKey), 0);
@@ -198,22 +233,21 @@ export default function CreateEventOnboardingPage() {
             },
             {
                 onSuccess: ({ data: event }) => {
-                    if (event.status === EventStatusEnum.PENDING_PAYMENT) {
-                        window.location.href =
-                            event.payment?.paymentUrl || `/painel/eventos/${event.id}/confirmar-pagamento`;
-                        return;
-                    }
-
-                    window.location.href = `/painel/eventos/${event.id}/pronto`;
+                    setCreatedEventId(event.id);
+                    router.replace(`/criar-evento?${CREATED_EVENT_PARAM}=${event.id}`, { scroll: false });
                 },
                 onError: error => errorAlert(handleClientError(error)),
             },
         );
     };
 
-    if (!isInitialized || needsAccount === undefined) {
+    const isLoadingCreatedEvent = Boolean(createdEventId) && !createdEvent && !createdEventError;
+
+    if (!isInitialized || needsAccount === undefined || isLoadingCreatedEvent) {
         return <LoadingScreen />;
     }
+
+    const isReady = stepKey === 'ready' && createdEvent;
 
     return (
         <div className="min-h-screen bg-snow-white dark:bg-matte-black">
@@ -229,11 +263,42 @@ export default function CreateEventOnboardingPage() {
                 </Link>
             </header>
 
-            <main className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-6 sm:px-8 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-12 lg:py-10">
+            <main
+                className={cn(
+                    'mx-auto grid w-full max-w-6xl gap-8 px-4 py-6 sm:px-8 lg:gap-12 lg:py-10',
+                    isReady ? 'max-w-4xl' : 'lg:grid-cols-[minmax(0,1fr)_300px]',
+                )}
+            >
                 <section className="flex min-w-0 flex-col gap-6">
                     <StepIndicator steps={steps.map(key => STEP_LABELS[key])} current={currentIndex} />
 
-                    <div className="flex flex-col gap-6 rounded-2xl border border-gray bg-white p-5 shadow-theme-xs dark:border-white/10 dark:bg-matte-black-contrast sm:p-8">
+                    {createdEventError && (
+                        <div className="flex flex-col gap-3 rounded-2xl border border-gray bg-white p-5 dark:border-white/10 dark:bg-matte-black-contrast sm:p-8">
+                            <p className="text-matte-black dark:text-snow-white">
+                                Não conseguimos carregar o seu evento. Ele continua salvo no seu painel.
+                            </p>
+                            <Button type="primary" className="w-full sm:w-auto" href="/painel/eventos">
+                                Ver meus eventos
+                            </Button>
+                        </div>
+                    )}
+
+                    {isReady && <ReadyStep event={createdEvent} firstName={user?.name?.split(' ')[0]} />}
+
+                    <div
+                        className={cn(
+                            'flex flex-col gap-6 rounded-2xl border border-gray bg-white p-5 shadow-theme-xs dark:border-white/10 dark:bg-matte-black-contrast sm:p-8',
+                            (isReady || createdEventError) && 'hidden',
+                        )}
+                    >
+                        {stepKey === 'payment' && createdEvent && (
+                            <PaymentStep
+                                event={createdEvent}
+                                isCheckingStatus={isFetchingCreatedEvent}
+                                onCheckStatus={() => refetchCreatedEvent()}
+                            />
+                        )}
+
                         {stepKey === 'event' && (
                             <FormProvider {...eventForm}>
                                 <StepHeader
@@ -470,7 +535,7 @@ export default function CreateEventOnboardingPage() {
                     </div>
                 </section>
 
-                <aside className="hidden lg:block">
+                <aside className={cn('hidden', !isReady && 'lg:block')}>
                     <div className="sticky top-10">
                         <GuestPreview name={name} description={description} image={image} />
                     </div>
@@ -481,5 +546,13 @@ export default function CreateEventOnboardingPage() {
                 <ThemeToggleButton type="secondary" />
             </div>
         </div>
+    );
+}
+
+export default function CreateEventOnboardingPage() {
+    return (
+        <Suspense fallback={<LoadingScreen />}>
+            <CreateEventOnboarding />
+        </Suspense>
     );
 }

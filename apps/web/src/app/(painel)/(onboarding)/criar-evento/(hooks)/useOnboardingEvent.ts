@@ -1,7 +1,12 @@
 import { CreateEventRequest } from '@/lib/services/event';
 import { useApi } from '@/shared/hooks';
+import { EventStatusEnum } from '@/shared/types/dtos';
 import FormattedError from '@/shared/utils/helpers/formattedError';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
+
+export const ONBOARDING_CREATED_EVENT_QUERY_KEY = 'onboarding_created_event_query_key';
+
+const PAYMENT_POLLING_INTERVAL_MS = 4 * 1000;
 
 export function useOnboardingEvent() {
     const { client } = useApi();
@@ -22,5 +27,21 @@ export function useOnboardingEvent() {
         mutationFn: (data: CreateEventRequest) => client.eventService.create({ ...data, fromOnboarding: true }),
     });
 
-    return { isSlugAvailable, createEventMutation };
+    const useCreatedEvent = (id?: string) =>
+        useQuery({
+            queryKey: [ONBOARDING_CREATED_EVENT_QUERY_KEY, id],
+            queryFn: async () => {
+                const { data } = await client.eventService.findById(id!);
+                return data;
+            },
+            enabled: !!id,
+            refetchInterval: query =>
+                query.state.data?.status === EventStatusEnum.PENDING_PAYMENT
+                    ? PAYMENT_POLLING_INTERVAL_MS
+                    : false,
+            refetchIntervalInBackground: true,
+            refetchOnWindowFocus: true,
+        });
+
+    return { isSlugAvailable, createEventMutation, useCreatedEvent };
 }
