@@ -13,8 +13,11 @@ export interface CreatePaymentLinkResponse {
   paymentUrl: string;
 }
 
+export type PaymentLinkStatus = 'paid' | 'unpaid' | 'expired';
+
 export interface IPaymentGateway {
   createPaymentLink(request: CreatePaymentLinkRequest): Promise<CreatePaymentLinkResponse>;
+  getPaymentLinkStatus(integratorId: string): Promise<PaymentLinkStatus>;
 }
 
 export const IPaymentGatewaySymbol = Symbol('IPaymentGateway');

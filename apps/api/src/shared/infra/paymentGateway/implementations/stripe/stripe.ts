@@ -5,6 +5,7 @@ import {
   CreatePaymentLinkRequest,
   CreatePaymentLinkResponse,
   IPaymentGateway,
+  PaymentLinkStatus,
 } from '../../paymentGateway.interface';
 
 const ONE_DAY_IN_MINUTES = 23 * 60 + 59;
@@ -73,5 +74,15 @@ export class StripePaymentGateway implements IPaymentGateway {
     });
 
     return { integratorId: session.id, paymentUrl: session.url };
+  }
+
+  async getPaymentLinkStatus(integratorId: string): Promise<PaymentLinkStatus> {
+    const session = await this.stripe.checkout.sessions.retrieve(integratorId);
+
+    if (session.payment_status === 'paid' || session.payment_status === 'no_payment_required') {
+      return 'paid';
+    }
+
+    return session.status === 'expired' ? 'expired' : 'unpaid';
   }
 }
