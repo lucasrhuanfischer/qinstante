@@ -130,7 +130,7 @@ describe('CreateEventService', () => {
     expect(spyAccessService).toHaveBeenCalled();
   });
 
-  it('should send the onboarding success path to the payment when created from the onboarding', async () => {
+  it('should send the onboarding return path to the payment when created from the onboarding', async () => {
     const payload = makePayload({ fromOnboarding: true });
 
     eventRepoMock.save.mockResolvedValueOnce(fakeEvent(payload));
@@ -138,7 +138,7 @@ describe('CreateEventService', () => {
     await service.execute(payload);
 
     expect(createPaymentService.execute).toHaveBeenCalledWith(
-      expect.objectContaining({ successPath: '/painel/eventos/{eventId}/pronto' }),
+      expect.objectContaining({ successPath: '/criar-evento?evento={eventId}' }),
     );
   });
 

@@ -25,6 +25,15 @@ describe('buildSuccessUrl', () => {
     );
   });
 
+  it('should keep the query string of the given path', () => {
+    process.env.SUCCESS_EVENT_PAYMENT_URL = 'https://app.test/painel/eventos';
+    const event = fakeEvent();
+
+    expect(buildSuccessUrl(event, '/criar-evento?evento={eventId}')).toBe(
+      `https://app.test/criar-evento?evento=${event.id.toValue()}`,
+    );
+  });
+
   it('should not leave the configured origin when the path is an absolute url', () => {
     process.env.SUCCESS_EVENT_PAYMENT_URL = 'https://app.test/painel/eventos';
 

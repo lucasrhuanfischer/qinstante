@@ -26,7 +26,7 @@ import { PlanTypeEnum } from '@/shared/types/billing/plan';
 import { EventStatusEnum } from '@/shared/types/event/event';
 import { MAX_EVENT_DAYS_RANGE } from '@/shared/utils';
 
-const ONBOARDING_SUCCESS_PATH = '/painel/eventos/{eventId}/pronto';
+const ONBOARDING_SUCCESS_PATH = '/criar-evento?evento={eventId}';
 
 @Injectable()
 export class CreateEventService {
