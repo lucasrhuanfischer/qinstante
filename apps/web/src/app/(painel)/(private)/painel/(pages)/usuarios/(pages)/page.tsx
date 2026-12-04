@@ -10,34 +10,44 @@ import { ActionsMenu } from '@/shared/components/ui/actionMenu';
 import { Box } from '@/shared/components/ui/box';
 import { formatDateTime } from '@/shared/utils/helpers';
 import { useUserCrud } from '@/shared/hooks/useUserCrud';
+import useQueryParams from '@/shared/hooks/useQueryParams';
 import { UserDTO } from '@/shared/types/dtos';
 import { UserTypeBadge } from '../(components)/UserTypeBadge';
 
 export default function UsersPage() {
     const router = useRouter();
 
+    const { apiParams } = useQueryParams(
+        { key: 'order', defaultValue: '', initialValue: 'desc' },
+        { key: 'orderBy', defaultValue: '', initialValue: 'createdAt' },
+    );
+
     const { useListPaginatedUser } = useUserCrud();
-    const { data, isLoading } = useListPaginatedUser();
+    const { data, isLoading } = useListPaginatedUser(apiParams);
     const { data: users, meta } = data || {};
 
     const columns = [
         createColumn<UserDTO, 'name'>({
             title: 'Nome',
             key: 'name',
+            sort: true,
         }),
         createColumn<UserDTO, 'email'>({
             title: 'E-mail',
             key: 'email',
+            sort: true,
         }),
         createColumn<UserDTO, 'type'>({
             title: 'Tipo',
             key: 'type',
+            sort: true,
             align: 'center',
             render: type => <UserTypeBadge type={type} />,
         }),
         createColumn<UserDTO, 'createdAt'>({
             title: 'Cadastrado em',
             key: 'createdAt',
+            sort: true,
             align: 'center',
             render: createdAt => formatDateTime(createdAt),
         }),

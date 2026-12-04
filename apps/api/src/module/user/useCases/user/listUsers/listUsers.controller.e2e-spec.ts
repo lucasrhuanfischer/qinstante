@@ -47,5 +47,35 @@ describe('ListUsersController (e2e)', () => {
         .set('authorization', `Bearer ${commonAuthInfos.accessToken}`)
         .expect(HttpStatus.FORBIDDEN);
     });
+
+    it('should sort by the requested column', async () => {
+      const term = `sort-${uuid()}`;
+      await insertFakeUser({ name: `Bruno ${term}`, email: `b-${term}@example.com` });
+      await insertFakeUser({ name: `Ana ${term}`, email: `a-${term}@example.com` });
+      await insertFakeUser({ name: `Carla ${term}`, email: `c-${term}@example.com` });
+
+      const asc = await request()
+        .get('/v1/user')
+        .query({ term, orderBy: 'name', order: 'asc' })
+        .set('authorization', `Bearer ${adminAuthInfos.accessToken}`)
+        .expect(HttpStatus.OK);
+
+      const desc = await request()
+        .get('/v1/user')
+        .query({ term, orderBy: 'name', order: 'desc' })
+        .set('authorization', `Bearer ${adminAuthInfos.accessToken}`)
+        .expect(HttpStatus.OK);
+
+      expect(asc.body.data.map((user) => user.name.split(' ')[0])).toEqual(['Ana', 'Bruno', 'Carla']);
+      expect(desc.body.data.map((user) => user.name.split(' ')[0])).toEqual(['Carla', 'Bruno', 'Ana']);
+    });
+
+    it('should ignore a column that is not sortable', async () => {
+      await request()
+        .get('/v1/user')
+        .query({ orderBy: 'password', order: 'asc' })
+        .set('authorization', `Bearer ${adminAuthInfos.accessToken}`)
+        .expect(HttpStatus.OK);
+    });
   });
 });
