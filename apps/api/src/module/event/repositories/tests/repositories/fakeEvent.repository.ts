@@ -10,5 +10,4 @@ export class FakeEventRepository extends FakeBaseRepository<Event> implements IE
   findBySlug = jest.fn();
   findByPaymentIntegratorId = jest.fn();
   completeExpired = jest.fn();
-  countByUserId = jest.fn();
 }
