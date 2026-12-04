@@ -18,7 +18,7 @@ import {
   IFileStoreServiceSymbol,
 } from '@/shared/services/fileStore/fileStore.service.interface';
 
-const MAX_MEMORY_IDS_TO_DOWNLOAD = 10;
+const MAX_MEMORY_IDS_TO_DOWNLOAD = 25;
 
 const EXTENSION_TO_MIME: Record<string, string> = {
   jpg: 'image/jpeg',
