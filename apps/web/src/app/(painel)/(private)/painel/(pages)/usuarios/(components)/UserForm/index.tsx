@@ -9,9 +9,15 @@ interface UserFormProps {
 export function UserForm({ disableType = false }: UserFormProps) {
     return (
         <FormContainer columns={3}>
-            <HookFormInput name="name" label="Nome" />
-            <HookFormInput name="email" label="E-mail" type="email" autoComplete="off" />
-            <HookFormSelect name="type" label="Tipo" options={UserTypeOptions} disabled={disableType} />
+            <div className="space-y-4">
+                <HookFormInput name="name" label="Nome" />
+            </div>
+            <div className="space-y-4">
+                <HookFormInput name="email" label="E-mail" type="email" autoComplete="off" />
+            </div>
+            <div className="space-y-4">
+                <HookFormSelect name="type" label="Tipo" options={UserTypeOptions} disabled={disableType} />
+            </div>
         </FormContainer>
     );
 }
