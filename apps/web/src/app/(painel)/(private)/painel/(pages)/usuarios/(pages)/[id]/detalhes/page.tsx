@@ -8,6 +8,8 @@ import { Box, Button, Container, LoadingScreen } from '@/shared/components/ui';
 import Badge from '@/shared/components/ui/badge';
 import { useClientRouter } from '@/shared/hooks';
 import useFindUserById from '@/shared/hooks/useFindUserById';
+import { useEventCrud } from '@/shared/hooks/useEventCrud';
+import { EventsTable } from '../../../../eventos/(components)/EventsTable';
 import { formatDateTime } from '@/shared/utils/helpers';
 import { DeletedUserBadge } from '../../../(components)/DeletedUserBadge';
 import { UserTypeBadge } from '../../../(components)/UserTypeBadge';
@@ -33,6 +35,13 @@ export default function UserDetailsPage() {
     const { id } = useParams() as { id: string };
     const router = useClientRouter();
     const { data: user, isPending } = useFindUserById(id);
+
+    const { useListPaginatedEvent } = useEventCrud();
+    const { data: eventsData, isLoading: isLoadingEvents } = useListPaginatedEvent({
+        userId: id,
+        orderBy: 'startAt',
+        order: 'desc',
+    });
 
     if (isPending) {
         return <LoadingScreen />;
@@ -98,10 +107,17 @@ export default function UserDetailsPage() {
                     </Box>
                 )}
             </Container>
-            <Container title="Eventos" className="mt-4">
-                <dl>
-                    <DetailItem label="Eventos criados">{formatEventsCount(user.eventsCount)}</DetailItem>
-                </dl>
+            <Container
+                title="Eventos"
+                subTitle={eventsData ? formatEventsCount(eventsData.meta.total) : undefined}
+                className="mt-4"
+            >
+                <EventsTable
+                    events={eventsData?.data}
+                    meta={eventsData?.meta}
+                    isLoading={isLoadingEvents}
+                    showOwner={false}
+                />
             </Container>
         </>
     );

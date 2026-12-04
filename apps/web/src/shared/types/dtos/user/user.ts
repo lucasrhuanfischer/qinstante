@@ -11,10 +11,6 @@ export interface UserDTO extends BaseDTO {
     type: UserTypeEnum;
 }
 
-export interface UserDetailsDTO extends UserDTO {
-    eventsCount: number;
-}
-
 export const UserTypeOptions = [
     { value: UserTypeEnum.COMMON, label: 'Organizador' },
     { value: UserTypeEnum.ADMIN, label: 'Administrador' },

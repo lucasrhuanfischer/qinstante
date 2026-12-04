@@ -1,8 +1,8 @@
-import { UserDetailsDTO, UserDTO, UserTypeEnum } from '@/shared/types/dtos';
+import { UserDTO, UserTypeEnum } from '@/shared/types/dtos';
 import { PaginationRequestWithOrder, UpdateRequest } from '@/shared/types/utils';
 
 export interface FindUserByIdResponse {
-    data: UserDetailsDTO;
+    data: UserDTO;
 }
 
 export interface ListPaginatedUserRequest extends PaginationRequestWithOrder<UserDTO> {
