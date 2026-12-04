@@ -10,6 +10,7 @@ import { ActionsMenu } from '@/shared/components/ui/actionMenu';
 import { Box } from '@/shared/components/ui/box';
 import { formatDateTime } from '@/shared/utils/helpers';
 import { useUserCrud } from '@/shared/hooks/useUserCrud';
+import { useAuth } from '@/shared/store/useAuth';
 import useQueryParams from '@/shared/hooks/useQueryParams';
 import { UserDTO } from '@/shared/types/dtos';
 import { UserTypeBadge } from '../(components)/UserTypeBadge';
@@ -22,7 +23,9 @@ export default function UsersPage() {
         { key: 'orderBy', defaultValue: '', initialValue: 'createdAt' },
     );
 
-    const { useListPaginatedUser } = useUserCrud();
+    const currentUser = useAuth(state => state.user);
+
+    const { useListPaginatedUser, deleteUserMutation } = useUserCrud();
     const { data, isLoading } = useListPaginatedUser(apiParams);
     const { data: users, meta } = data || {};
 
@@ -78,6 +81,11 @@ export default function UsersPage() {
                             onClick: () => router.push(`/painel/usuarios/${user.id}/alterar-senha`),
                         },
                     ]}
+                    onDelete={
+                        user.id === currentUser?.id ? undefined : () => deleteUserMutation.mutate(user.id)
+                    }
+                    deleteConfirmTitle="Excluir usuário"
+                    deleteConfirmDescription={`${user.name} perderá o acesso ao painel imediatamente. Deseja continuar?`}
                 />
             ),
         },

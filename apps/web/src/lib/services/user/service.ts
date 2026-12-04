@@ -38,4 +38,8 @@ export default class UserService {
 
         return data;
     }
+
+    async delete(id: string): Promise<void> {
+        await this.client.delete<void>(`${this.baseUrl}/${id}`);
+    }
 }

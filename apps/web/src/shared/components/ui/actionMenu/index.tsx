@@ -14,11 +14,20 @@ export type ActionMenuItem = {
 interface ActionsMenuProps {
     onEdit?: () => void;
     onDelete?: () => void;
+    deleteConfirmTitle?: string;
+    deleteConfirmDescription?: string;
     items?: ActionMenuItem[];
     className?: string;
 }
 
-export function ActionsMenu({ onEdit, onDelete, items, className }: ActionsMenuProps) {
+export function ActionsMenu({
+    onEdit,
+    onDelete,
+    deleteConfirmTitle = 'Excluir registro',
+    deleteConfirmDescription = 'Uma vez excluído, o registro não poderá ser recuperado.',
+    items,
+    className,
+}: ActionsMenuProps) {
     return (
         <Dropdown
             trigger={['click']}
@@ -47,11 +56,12 @@ export function ActionsMenu({ onEdit, onDelete, items, className }: ActionsMenuP
                                   key: 'delete',
                                   label: (
                                       <Popconfirm
-                                          title="Excluir registro"
-                                          description="Uma vez excluído, o registro não poderá ser recuperado."
+                                          title={deleteConfirmTitle}
+                                          description={deleteConfirmDescription}
                                           onConfirm={onDelete}
                                           okText="Sim"
                                           cancelText="Não"
+                                          okButtonProps={{ danger: true }}
                                           className="flex items-center justify-between gap-2 "
                                       >
                                           <span>Excluir</span>
