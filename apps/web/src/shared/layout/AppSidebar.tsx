@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useSidebar } from '../context/SidebarContext';
-import { ChevronDownIcon, CalenderIcon, HomeIcon, DocsIcon } from '../icons/index';
+import { ChevronDownIcon, CalenderIcon, HomeIcon, DocsIcon, GroupIcon } from '../icons/index';
 import { Logo } from '../assets/icons';
 import { UserTypeEnum } from '../types/dtos';
 import { useAuth } from '../store/useAuth';
@@ -35,6 +35,12 @@ const navItems: NavItem[] = [
         icon: <DocsIcon />,
         name: 'Planos',
         path: '/painel/planos',
+        roles: [UserTypeEnum.ADMIN],
+    },
+    {
+        icon: <GroupIcon />,
+        name: 'Usuários',
+        path: '/painel/usuarios',
         roles: [UserTypeEnum.ADMIN],
     },
 ];
