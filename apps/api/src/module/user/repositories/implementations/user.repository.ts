@@ -12,6 +12,8 @@ import { filledArray, isEmpty } from '@/shared/core/utils/undefinedHelpers';
 import { PrismaService } from '@/shared/infra/database/prisma/prisma.service';
 import { Als } from '@/shared/services/als/als.interface';
 
+const SORTABLE_FIELDS = ['name', 'email', 'type', 'createdAt'];
+
 @Injectable()
 export class UserRepository extends BaseRepository<'userModel', User, UserModel> implements IUserRepository {
   mapper = UserMapper;
@@ -33,8 +35,10 @@ export class UserRepository extends BaseRepository<'userModel', User, UserModel>
       }),
     };
 
+    const orderBy = this.buildOrderBy(query);
+
     const [users, total] = await Promise.all([
-      await this.manager().findMany({ skip, take, where, orderBy: { createdAt: 'desc' } }),
+      await this.manager().findMany({ skip, take, where, orderBy }),
       await this.manager().count({ where }),
     ]);
 
@@ -42,6 +46,13 @@ export class UserRepository extends BaseRepository<'userModel', User, UserModel>
       data: users.map(this.mapper.toDomain),
       meta: this.buildPaginationMeta(total, page, take),
     };
+  }
+
+  private buildOrderBy(query?: ListUserByQuery): Prisma.UserModelOrderByWithRelationInput {
+    const field = String(query?.orderBy ?? '');
+    const isSortable = SORTABLE_FIELDS.includes(field) && ['asc', 'desc'].includes(query?.order);
+
+    return isSortable ? { [field]: query.order } : { createdAt: 'desc' };
   }
 
   async findByEmail(email: string | UserEmail): Promise<User | null> {
