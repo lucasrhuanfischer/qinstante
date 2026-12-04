@@ -53,6 +53,7 @@ const makeFile = (overrides?: File) => {
 describe('CreateEventService', () => {
   let service: CreateEventService;
   let addAccessToEvent: AddAccessToEvent;
+  let createPaymentService: CreatePaymentService;
 
   const eventRepoMock = new FakeEventRepository();
   const userRepoMock = new FakeUserRepository();
@@ -101,6 +102,7 @@ describe('CreateEventService', () => {
 
     service = module.get<CreateEventService>(CreateEventService);
     addAccessToEvent = module.get<AddAccessToEvent>(AddAccessToEvent);
+    createPaymentService = module.get<CreatePaymentService>(CreatePaymentService);
 
     fileRepoMock.create.mockResolvedValue(fakeFile());
 
@@ -126,6 +128,30 @@ describe('CreateEventService', () => {
     expect(result.userId.toValue()).toEqual(event.userId.toValue());
     expect(result.slug.value).toEqual(event.slug.value);
     expect(spyAccessService).toHaveBeenCalled();
+  });
+
+  it('should send the onboarding success path to the payment when created from the onboarding', async () => {
+    const payload = makePayload({ fromOnboarding: true });
+
+    eventRepoMock.save.mockResolvedValueOnce(fakeEvent(payload));
+
+    await service.execute(payload);
+
+    expect(createPaymentService.execute).toHaveBeenCalledWith(
+      expect.objectContaining({ successPath: '/painel/eventos/{eventId}/pronto' }),
+    );
+  });
+
+  it('should keep the default success url when not created from the onboarding', async () => {
+    const payload = makePayload();
+
+    eventRepoMock.save.mockResolvedValueOnce(fakeEvent(payload));
+
+    await service.execute(payload);
+
+    expect(createPaymentService.execute).toHaveBeenCalledWith(
+      expect.objectContaining({ successPath: undefined }),
+    );
   });
 
   it('should throw an error if the event slug is not valid', async () => {

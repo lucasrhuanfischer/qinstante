@@ -8,4 +8,7 @@ export class CreatePaymentDTO {
 
   @IsOptional()
   event?: Event;
+
+  @IsOptional()
+  successPath?: string;
 }

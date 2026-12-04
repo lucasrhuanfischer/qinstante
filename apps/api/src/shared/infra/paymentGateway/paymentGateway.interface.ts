@@ -4,6 +4,8 @@ export interface CreatePaymentLinkRequest {
   /** amount in cents */
   amount: number;
   event: Event;
+  /** path on the configured success URL origin; `{eventId}` is replaced */
+  successPath?: string;
 }
 
 export interface CreatePaymentLinkResponse {
