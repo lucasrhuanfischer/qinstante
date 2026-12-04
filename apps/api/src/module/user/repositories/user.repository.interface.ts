@@ -13,6 +13,8 @@ export interface ListUserByQuery extends PaginationOrderQuery<UserDTO> {
 export interface IUserRepository extends IBaseRepository<User> {
   list(query?: ListUserByQuery): Promise<PaginatedResult<User>>;
   findByEmail(email: string | UserEmail): SingleEntityResponse<User>;
+  findByEmailIncludingDeleted(email: string | UserEmail): SingleEntityResponse<User>;
+  restore(user: User): Promise<User>;
 }
 
 export const IUserRepositorySymbol = Symbol('IUserRepository');

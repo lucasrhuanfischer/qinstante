@@ -5,4 +5,6 @@ import { FakeBaseRepository } from '@/shared/test/fakeBase.repository';
 export class FakeUserRepository extends FakeBaseRepository<User> implements IUserRepository {
   list = jest.fn();
   findByEmail = jest.fn();
+  findByEmailIncludingDeleted = jest.fn();
+  restore = jest.fn();
 }

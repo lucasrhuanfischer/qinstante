@@ -17,6 +17,7 @@ const SORTABLE_FIELDS = ['name', 'email', 'type', 'createdAt'];
 @Injectable()
 export class UserRepository extends BaseRepository<'userModel', User, UserModel> implements IUserRepository {
   mapper = UserMapper;
+  usesSoftDelete = true;
 
   constructor(prisma: PrismaService, als: Als) {
     super('userModel', prisma, als);
@@ -63,5 +64,26 @@ export class UserRepository extends BaseRepository<'userModel', User, UserModel>
     });
 
     return this.mapper.toDomainOrNull(user);
+  }
+
+  async findByEmailIncludingDeleted(email: string | UserEmail): Promise<User | null> {
+    const emailValue = email instanceof UserEmail ? email.value : email;
+
+    const user = await this.managerIncludingDeleted().findUnique({
+      where: { email: emailValue },
+    });
+
+    return this.mapper.toDomainOrNull(user);
+  }
+
+  async restore(user: User): Promise<User> {
+    const { id, ...data } = await this.mapper.toPersistence(user);
+
+    const restored = await this.manager().update({
+      where: { id },
+      data: { ...data, deletedAt: null },
+    });
+
+    return this.mapper.toDomain(restored);
   }
 }
