@@ -145,14 +145,12 @@ async function handleRequest(request: NextRequest, { path }: { path: string[] },
             responseContentType.includes('video/') ||
             responseContentType.includes('audio/');
 
-        // Se for binário, retornar como ArrayBuffer
+        // A Vercel limita a 4,5 MB o corpo de resposta bufferizado de uma função; resposta em stream
+        // fica fora desse limite, o que permite baixar zips com várias fotos.
         if (isBinary) {
-            const arrayBuffer = await response.arrayBuffer();
-
-            // Remover Content-Length para evitar problemas com compressão
             delete responseHeaders['content-length'];
 
-            return new NextResponse(arrayBuffer, {
+            return new NextResponse(response.body, {
                 status: response.status,
                 statusText: response.statusText,
                 headers: responseHeaders,
