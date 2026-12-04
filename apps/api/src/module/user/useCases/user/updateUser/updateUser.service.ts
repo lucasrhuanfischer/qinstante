@@ -14,11 +14,17 @@ import { coalesce } from '@/shared/core/utils/undefinedHelpers';
 export class UpdateUserService {
   constructor(@Inject(IUserRepositorySymbol) private readonly userRepo: IUserRepository) {}
 
-  async execute(dto: UpdateUserDTO) {
+  async execute(dto: UpdateUserDTO, requesterId?: string) {
     const currentUser = await this.userRepo.findById(dto.id);
 
     if (!currentUser) {
       throw new UpdateUserErrors.NotFoundError();
+    }
+
+    const isChangingOwnType = requesterId === dto.id && dto.type && dto.type !== currentUser.type.value;
+
+    if (isChangingOwnType) {
+      throw new UpdateUserErrors.CannotChangeOwnType();
     }
 
     const { userEmail, userType } = await this.buildEntities(dto, currentUser);

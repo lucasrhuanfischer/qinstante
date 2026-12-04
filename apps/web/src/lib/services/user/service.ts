@@ -1,5 +1,10 @@
-import { PaginatedResponse } from '@/shared/types/utils';
-import { FindUserByIdResponse, ListPaginatedUserRequest } from './type';
+import { PaginatedResponse, UpdateResponse } from '@/shared/types/utils';
+import {
+    FindUserByIdResponse,
+    ListPaginatedUserRequest,
+    UpdateUserPasswordRequest,
+    UpdateUserRequest,
+} from './type';
 import { AxiosInstance } from 'axios';
 import { UserDTO } from '@/shared/types/dtos';
 
@@ -14,10 +19,22 @@ export default class UserService {
         return data;
     }
 
-    async listPaginated(dto: ListPaginatedUserRequest): Promise<PaginatedResponse<UserDTO>> {
+    async listPaginated({ types, ...dto }: ListPaginatedUserRequest): Promise<PaginatedResponse<UserDTO>> {
         const { data } = await this.client.get<PaginatedResponse<UserDTO>>(`${this.baseUrl}`, {
-            params: dto,
+            params: { ...dto, types: types?.join(',') },
         });
+
+        return data;
+    }
+
+    async update({ id, ...dto }: UpdateUserRequest): Promise<UpdateResponse> {
+        const { data } = await this.client.put<UpdateResponse>(`${this.baseUrl}/${id}`, dto);
+
+        return data;
+    }
+
+    async updatePassword({ id, password }: UpdateUserPasswordRequest): Promise<UpdateResponse> {
+        const { data } = await this.client.put<UpdateResponse>(`${this.baseUrl}/${id}/password`, { password });
 
         return data;
     }

@@ -5,10 +5,11 @@ import { DeleteUserService } from './deleteUser.service';
 
 import { ValidatedParams } from '@/shared/decorators';
 import { JwtAuthGuard } from '@/shared/guards/jwtAuth.guard';
+import { UserRoleGuard } from '@/shared/guards/userRole.guard';
 
 @Controller('/user')
 @ApiTags('user')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, UserRoleGuard)
 export class DeleteUserController {
   constructor(private readonly useCase: DeleteUserService) {}
 

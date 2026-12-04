@@ -7,6 +7,7 @@ import { UpdateUserService } from './updateUser.service';
 import { fakeUser } from '@/module/user/repositories/tests/entities/fakeUser';
 import { FakeUserRepository } from '@/module/user/repositories/tests/repositories/fakeUser.repository';
 import { IUserRepositorySymbol } from '@/module/user/repositories/user.repository.interface';
+import { UserTypeEnum } from '@/shared/types/user/user';
 
 describe('UpdateUserService', () => {
   let service: UpdateUserService;
@@ -72,5 +73,31 @@ describe('UpdateUserService', () => {
 
     expect(userRepoMock.findByEmail).toHaveBeenCalledWith(existingEmail);
     expect(userRepoMock.update).not.toHaveBeenCalled();
+  });
+
+  it('should throw when the requester tries to change their own type', async () => {
+    const admin = fakeUser({ type: UserTypeEnum.ADMIN });
+
+    userRepoMock.findById.mockResolvedValueOnce(admin);
+
+    await expect(
+      service.execute({ id: admin.id.toValue(), type: UserTypeEnum.COMMON }, admin.id.toValue()),
+    ).rejects.toThrow(UpdateUserErrors.CannotChangeOwnType);
+
+    expect(userRepoMock.update).not.toHaveBeenCalled();
+  });
+
+  it('should allow changing the type of another user', async () => {
+    const user = fakeUser();
+    const admin = fakeUser({ type: UserTypeEnum.ADMIN });
+
+    userRepoMock.findById.mockResolvedValueOnce(user);
+    userRepoMock.update.mockResolvedValueOnce(user.id.toValue());
+
+    await service.execute({ id: user.id.toValue(), type: UserTypeEnum.ADMIN }, admin.id.toValue());
+
+    expect(userRepoMock.update).toHaveBeenCalledWith(
+      expect.objectContaining({ type: expect.objectContaining({ value: UserTypeEnum.ADMIN }) }),
+    );
   });
 });

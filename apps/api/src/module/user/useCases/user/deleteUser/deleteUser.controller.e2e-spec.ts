@@ -1,17 +1,21 @@
 import { prisma } from '@database/index';
 import { faker } from '@faker-js/faker';
 import { HttpStatus } from '@nestjs/common';
+import { v4 as uuid } from 'uuid';
 
 import { insertFakeUser } from '@/module/user/repositories/tests/entities/fakeUser';
 import { IAuthenticatedUserData } from '@/shared/test/helpers/getAuthenticatedUser';
 import getAuthenticatedUser from '@/shared/test/helpers/getAuthenticatedUser';
 import { request } from '@/shared/test/utils';
+import { UserTypeEnum } from '@/shared/types/user';
 
 describe('DeleteUserController (e2e)', () => {
   let authInfos: IAuthenticatedUserData;
+  let commonAuthInfos: IAuthenticatedUserData;
 
   beforeAll(async () => {
-    authInfos = await getAuthenticatedUser();
+    authInfos = await getAuthenticatedUser(uuid(), UserTypeEnum.ADMIN);
+    commonAuthInfos = await getAuthenticatedUser();
   });
 
   describe('DELETE /v1/user/:id', () => {
@@ -39,6 +43,15 @@ describe('DeleteUserController (e2e)', () => {
         .expect(HttpStatus.NOT_FOUND);
 
       expect(response.body.message).toBe('Usuário não encontrado');
+    });
+
+    it('should return 403 when the requester is not an admin', async () => {
+      const user = await insertFakeUser();
+
+      await request()
+        .delete(`/v1/user/${user.id}`)
+        .set('authorization', `Bearer ${commonAuthInfos.accessToken}`)
+        .expect(HttpStatus.FORBIDDEN);
     });
   });
 });
