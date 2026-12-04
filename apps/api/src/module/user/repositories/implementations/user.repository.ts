@@ -37,10 +37,11 @@ export class UserRepository extends BaseRepository<'userModel', User, UserModel>
     };
 
     const orderBy = this.buildOrderBy(query);
+    const manager = query?.includeDeleted ? this.managerIncludingDeleted() : this.manager();
 
     const [users, total] = await Promise.all([
-      await this.manager().findMany({ skip, take, where, orderBy }),
-      await this.manager().count({ where }),
+      await manager.findMany({ skip, take, where, orderBy }),
+      await manager.count({ where }),
     ]);
 
     return {
@@ -62,6 +63,12 @@ export class UserRepository extends BaseRepository<'userModel', User, UserModel>
     const user = await this.manager().findUnique({
       where: { email: emailValue },
     });
+
+    return this.mapper.toDomainOrNull(user);
+  }
+
+  async findByIdIncludingDeleted(id: string): Promise<User | null> {
+    const user = await this.managerIncludingDeleted().findUnique({ where: { id } });
 
     return this.mapper.toDomainOrNull(user);
   }

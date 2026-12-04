@@ -21,6 +21,7 @@ export interface IEventRepository extends IBaseRepository<Event> {
   list(query?: ListEventByQuery): Promise<PaginatedResult<Event>>;
   listForAdmin(query?: ListEventByQuery): Promise<PaginatedResult<Event>>;
   completeExpired(referenceDate: Date): Promise<number>;
+  countByUserId(userId: string): Promise<number>;
 }
 
 export const IEventRepositorySymbol = Symbol('IEventRepository');

@@ -4,6 +4,8 @@ import { Test, TestingModule } from '@nestjs/testing';
 import FindUserByIdErrors from './findUserById.error';
 import { FindUserByIdService } from './findUserById.service';
 
+import { IEventRepositorySymbol } from '@/module/event/repositories/event.repository.interface';
+import { FakeEventRepository } from '@/module/event/repositories/tests/repositories/fakeEvent.repository';
 import { fakeUser } from '@/module/user/repositories/tests/entities/fakeUser';
 import { FakeUserRepository } from '@/module/user/repositories/tests/repositories/fakeUser.repository';
 import { IUserRepositorySymbol } from '@/module/user/repositories/user.repository.interface';
@@ -13,6 +15,7 @@ describe('FindUserByIdService', () => {
   let service: FindUserByIdService;
 
   const userRepoMock = new FakeUserRepository();
+  const eventRepoMock = new FakeEventRepository();
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -21,6 +24,10 @@ describe('FindUserByIdService', () => {
         {
           provide: IUserRepositorySymbol,
           useValue: userRepoMock,
+        },
+        {
+          provide: IEventRepositorySymbol,
+          useValue: eventRepoMock,
         },
       ],
     }).compile();
@@ -33,17 +40,33 @@ describe('FindUserByIdService', () => {
     const user = fakeUser();
 
     userRepoMock.findById.mockResolvedValueOnce(user);
+    eventRepoMock.countByUserId.mockResolvedValueOnce(0);
 
-    await expect(service.execute(user.id.toValue(), user)).resolves.toBe(user);
+    await expect(service.execute(user.id.toValue(), user)).resolves.toEqual({ user, eventsCount: 0 });
   });
 
   it('should let an admin read any user', async () => {
     const admin = fakeUser({ type: UserTypeEnum.ADMIN });
     const user = fakeUser();
 
-    userRepoMock.findById.mockResolvedValueOnce(user);
+    userRepoMock.findByIdIncludingDeleted.mockResolvedValueOnce(user);
+    eventRepoMock.countByUserId.mockResolvedValueOnce(3);
 
-    await expect(service.execute(user.id.toValue(), admin)).resolves.toBe(user);
+    await expect(service.execute(user.id.toValue(), admin)).resolves.toEqual({ user, eventsCount: 3 });
+    expect(eventRepoMock.countByUserId).toHaveBeenCalledWith(user.id.toValue());
+  });
+
+  it('should let an admin read a deleted user', async () => {
+    const admin = fakeUser({ type: UserTypeEnum.ADMIN });
+    const deletedUser = fakeUser({ deletedAt: new Date() });
+
+    userRepoMock.findByIdIncludingDeleted.mockResolvedValueOnce(deletedUser);
+    eventRepoMock.countByUserId.mockResolvedValueOnce(1);
+
+    const result = await service.execute(deletedUser.id.toValue(), admin);
+
+    expect(result.user.deletedAt).toBeInstanceOf(Date);
+    expect(userRepoMock.findById).not.toHaveBeenCalled();
   });
 
   it('should hide other users from a common user', async () => {

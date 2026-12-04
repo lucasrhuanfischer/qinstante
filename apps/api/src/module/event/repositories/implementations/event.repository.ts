@@ -182,4 +182,8 @@ export class EventRepository
 
     return count;
   }
+
+  async countByUserId(userId: string): Promise<number> {
+    return this.manager().count({ where: { userId } });
+  }
 }
