@@ -3,7 +3,8 @@ import { HttpStatus } from '@nestjs/common';
 
 import { upsertEventBasicPlan } from '@/module/billing/repositories/tests/entities/fakePlan';
 import { insertFakeEvent } from '@/module/event/repositories/tests/entities/fakeEvent';
-import { StripePaymentGateway } from '@/shared/infra/paymentGateway/implementations/stripe/stripe';
+import * as paymentGatewayFactory from '@/shared/infra/paymentGateway/factories/paymentGateway';
+import { IPaymentGateway } from '@/shared/infra/paymentGateway/paymentGateway.interface';
 import getAuthenticatedUser, { IAuthenticatedUserData } from '@/shared/test/helpers/getAuthenticatedUser';
 import { request } from '@/shared/test/utils';
 import { EventStatusEnum, PaymentStatusEnum } from '@/shared/types';
@@ -38,7 +39,10 @@ describe('SyncEventPaymentController (e2e)', () => {
   describe('POST /v1/event/:id/payment/sync', () => {
     it('should publish the event when the checkout was paid', async () => {
       const event = await insertPendingEvent(authInfos.userId);
-      jest.spyOn(StripePaymentGateway.prototype, 'getPaymentLinkStatus').mockResolvedValueOnce('paid');
+      const gateway = { getPaymentLinkStatus: jest.fn().mockResolvedValue('paid') };
+      jest
+        .spyOn(paymentGatewayFactory, 'makePaymentGatewayByType')
+        .mockReturnValue(gateway as unknown as IPaymentGateway);
 
       const response = await request()
         .post(`/v1/event/${event.id}/payment/sync`)
