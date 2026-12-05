@@ -78,6 +78,13 @@ export class UpdateEventService {
     if (dto.slug) {
       eventSlug = EventSlug.create(dto.slug);
 
+      const isChangingSlug = eventSlug.value !== currentEvent.slug.value;
+
+      // A printed QR code points to the slug, so changing it would break every copy already distributed.
+      if (isChangingSlug && !dto.isAdmin) {
+        throw new UpdateEventErrors.SlugChangeNotAllowed();
+      }
+
       const existingEvent = await this.eventRepo.findBySlug(eventSlug);
 
       if (existingEvent && !existingEvent.id.equals(currentEvent.id)) {

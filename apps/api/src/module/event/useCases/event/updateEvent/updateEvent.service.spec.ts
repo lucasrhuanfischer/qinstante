@@ -88,11 +88,38 @@ describe('UpdateEventService', () => {
       description: faker.lorem.paragraph(),
       slug: faker.lorem.words(3),
       image: makeFile(),
+      isAdmin: true,
     });
 
     expect(result).toBe(event.id.toValue());
     expect(eventRepoMock.update).toHaveBeenCalled();
     expect(spyReplaceFileService).toHaveBeenCalled();
+  });
+
+  it('should throw a slug change not allowed error if a non admin user changes the slug', async () => {
+    const event = fakeEvent();
+
+    eventRepoMock.findCompleteById.mockResolvedValueOnce(event);
+
+    await expect(
+      service.execute({ id: event.id.toValue(), slug: `${event.slug.value}-novo`, isAdmin: false }),
+    ).rejects.toThrow(UpdateEventErrors.SlugChangeNotAllowed);
+
+    expect(eventRepoMock.update).not.toHaveBeenCalled();
+  });
+
+  it('should keep the slug when a non admin user sends the current slug', async () => {
+    const event = fakeEvent();
+
+    eventRepoMock.findCompleteById.mockResolvedValueOnce(event);
+    eventRepoMock.update.mockResolvedValueOnce(event.id.toValue());
+
+    const result = await service.execute({ id: event.id.toValue(), slug: event.slug.value, isAdmin: false });
+
+    expect(result).toBe(event.id.toValue());
+    expect(eventRepoMock.update).toHaveBeenCalledWith(
+      expect.objectContaining({ slug: expect.objectContaining({ value: event.slug.value }) }),
+    );
   });
 
   it('should throw a not found error if event does not exist', async () => {
