@@ -12,10 +12,10 @@ import {
 } from '@/shared/components/hookForm';
 import { Button, LoadingScreen } from '@/shared/components/ui';
 import ThemeToggleButton from '@/shared/components/ui/themeToggleButton';
-import { useAlert, useClientRouter } from '@/shared/hooks';
+import { useAlert } from '@/shared/hooks';
 import { useAuth } from '@/shared/store/useAuth';
 import { EventStatusEnum, UserTypeEnum } from '@/shared/types/dtos';
-import { handleClientError } from '@/shared/utils';
+import { formatPrice, handleClientError } from '@/shared/utils';
 import { cn } from '@/shared/utils/helpers/cn';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { endOfDay, startOfDay } from 'date-fns';
@@ -25,26 +25,26 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { ReactNode, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { GuestPreview } from './(components)/GuestPreview';
-import { PaymentStep } from './(components)/PaymentStep';
+import { PaymentWaitingModal } from './(components)/PaymentWaitingModal';
 import { ReadyStep } from './(components)/ReadyStep';
 import { StepIndicator } from './(components)/StepIndicator';
 import { useOnboardingEvent } from './(hooks)/useOnboardingEvent';
-import { slugify } from './(utils)/slug';
+import { baseSlugFromName, withRandomSuffix } from './(utils)/slug';
 
-type StepKey = 'event' | 'customize' | 'account' | 'review' | 'payment' | 'ready';
+type StepKey = 'event' | 'customize' | 'account' | 'review' | 'ready';
 
 const STEP_LABELS: Record<StepKey, string> = {
     event: 'Evento',
     customize: 'Personalizar',
     account: 'Conta',
-    review: 'Revisão',
-    payment: 'Pagamento',
+    review: 'Pagamento',
     ready: 'Pronto',
 };
 
 const CREATED_EVENT_PARAM = 'evento';
+const SLUG_ATTEMPTS = 4;
 
-function formatLongDate(value?: string) {
+function formatLongDate(value?: string | Date) {
     if (!value) return '';
     return new Date(value).toLocaleDateString('pt-BR', {
         weekday: 'long',
@@ -80,6 +80,16 @@ function StepActions({ onBack, children }: { onBack?: () => void; children: Reac
     );
 }
 
+function openPendingPaymentWindow() {
+    const paymentWindow = window.open('', '_blank');
+
+    paymentWindow?.document.write(
+        '<p style="font-family:sans-serif;text-align:center;margin-top:40vh">Abrindo o pagamento seguro…</p>',
+    );
+
+    return paymentWindow;
+}
+
 function CreateEventOnboarding() {
     const [initializeAuth, isInitialized, isAuthenticated, user, signIn, signUp] = useAuth(state => [
         state.initializeAuth,
@@ -90,10 +100,9 @@ function CreateEventOnboarding() {
         state.signUp,
     ]);
     const { errorAlert } = useAlert();
-    const { currentDomain } = useClientRouter();
     const router = useRouter();
     const searchParams = useSearchParams();
-    const { isSlugAvailable, createEventMutation, useCreatedEvent } = useOnboardingEvent();
+    const { isSlugAvailable, createEventMutation, useCreatedEvent, useEventPlan } = useOnboardingEvent();
 
     const [createdEventId, setCreatedEventId] = useState(searchParams.get(CREATED_EVENT_PARAM) ?? undefined);
     const {
@@ -105,11 +114,16 @@ function CreateEventOnboarding() {
 
     const [needsAccount, setNeedsAccount] = useState<boolean>();
     const [stepKey, setStepKey] = useState<StepKey>('event');
-    const [isCheckingSlug, setIsCheckingSlug] = useState(false);
     const [isAuthenticating, setIsAuthenticating] = useState(false);
-    const slugEditedByUser = useRef(false);
+    const [isPreparingEvent, setIsPreparingEvent] = useState(false);
+    const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
+    const paymentWindowRef = useRef<Window | null>(null);
 
     const isAdmin = user?.type === UserTypeEnum.ADMIN;
+    const isPendingPayment = createdEvent?.status === EventStatusEnum.PENDING_PAYMENT;
+    const paymentUrl = createdEvent?.payment?.paymentUrl;
+
+    const { data: plan } = useEventPlan(isAuthenticated && stepKey === 'review');
 
     useEffect(() => {
         initializeAuth();
@@ -131,22 +145,42 @@ function CreateEventOnboarding() {
     useEffect(() => {
         if (!createdEvent) return;
 
-        setStepKey(createdEvent.status === EventStatusEnum.PENDING_PAYMENT ? 'payment' : 'ready');
+        if (createdEvent.status === EventStatusEnum.PENDING_PAYMENT) {
+            setStepKey('review');
+            setIsPaymentModalOpen(true);
+            return;
+        }
+
+        paymentWindowRef.current?.close();
+        paymentWindowRef.current = null;
+        setIsPaymentModalOpen(false);
+        setStepKey('ready');
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }, [createdEvent?.id, createdEvent?.status]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    useEffect(() => {
+        const paymentWindow = paymentWindowRef.current;
+
+        if (!paymentUrl || !paymentWindow) return;
+
+        if (!paymentWindow.closed) {
+            paymentWindow.location.href = paymentUrl;
+        }
+        paymentWindowRef.current = null;
+    }, [paymentUrl]);
 
     const steps = useMemo<StepKey[]>(
         () =>
             needsAccount
-                ? ['event', 'customize', 'account', 'review', 'payment', 'ready']
-                : ['event', 'customize', 'review', 'payment', 'ready'],
+                ? ['event', 'customize', 'account', 'review', 'ready']
+                : ['event', 'customize', 'review', 'ready'],
         [needsAccount],
     );
     const currentIndex = Math.max(steps.indexOf(stepKey), 0);
 
     const eventForm = useForm({
         resolver: yupResolver(onboardingEventSchema),
-        defaultValues: { name: '', slug: '', description: '', isForTesting: false },
+        defaultValues: { name: '', description: '', isForTesting: false },
     });
 
     const accountForm = useForm({
@@ -154,13 +188,14 @@ function CreateEventOnboarding() {
         defaultValues: { hasAccount: false, name: '', email: '', password: '' },
     });
 
-    const [name, slug, description, image, date, isForTesting] = useWatch({
+    const [name, image, date, isForTesting] = useWatch({
         control: eventForm.control,
-        name: ['name', 'slug', 'description', 'image', 'date', 'isForTesting'],
+        name: ['name', 'image', 'date', 'isForTesting'],
     });
     const hasAccount = useWatch({ control: accountForm.control, name: 'hasAccount' });
 
-    const displayDomain = currentDomain.replace(/^https?:\/\//, '');
+    const summaryName = name || createdEvent?.name;
+    const summaryDate = date || createdEvent?.startAt;
 
     const goTo = (key: StepKey) => {
         setStepKey(key);
@@ -171,24 +206,8 @@ function CreateEventOnboarding() {
     const goNext = () => goTo(steps[currentIndex + 1]);
 
     const handleEventNext = async () => {
-        const isValid = await eventForm.trigger(['name', 'date', 'slug']);
-        if (!isValid) return;
-
-        setIsCheckingSlug(true);
-        try {
-            const available = await isSlugAvailable(eventForm.getValues('slug'));
-
-            if (!available) {
-                eventForm.setError('slug', { message: 'Este link já está em uso. Tente outro.' });
-                return;
-            }
-
-            goNext();
-        } catch (error) {
-            errorAlert(handleClientError(error));
-        } finally {
-            setIsCheckingSlug(false);
-        }
+        const isValid = await eventForm.trigger(['name', 'date']);
+        if (isValid) goNext();
     };
 
     const handleCustomizeNext = async () => {
@@ -217,33 +236,65 @@ function CreateEventOnboarding() {
         }
     });
 
-    const handleCreateEvent = () => {
-        const values = eventForm.getValues();
-        const eventDate = new Date(values.date);
+    const findAvailableSlug = async (eventName: string) => {
+        const baseSlug = baseSlugFromName(eventName);
+        let candidate = baseSlug;
 
-        createEventMutation.mutate(
-            {
+        for (let attempt = 0; attempt < SLUG_ATTEMPTS; attempt++) {
+            if (await isSlugAvailable(candidate)) return candidate;
+            candidate = withRandomSuffix(baseSlug);
+        }
+
+        return candidate;
+    };
+
+    const handleCreateEvent = async () => {
+        if (isPendingPayment && paymentUrl) {
+            window.open(paymentUrl, '_blank');
+            setIsPaymentModalOpen(true);
+            return;
+        }
+
+        const values = eventForm.getValues();
+        const willPay = !(isAdmin && values.isForTesting);
+
+        // O navegador só deixa abrir janela no mesmo clique; o link da Stripe chega depois, então a janela
+        // é aberta vazia agora e recebe o endereço quando o evento estiver criado.
+        if (willPay) {
+            paymentWindowRef.current = openPendingPaymentWindow();
+            setIsPaymentModalOpen(true);
+        }
+
+        setIsPreparingEvent(true);
+        try {
+            const eventDate = new Date(values.date);
+            const slug = await findAvailableSlug(values.name);
+
+            const { data: event } = await createEventMutation.mutateAsync({
                 name: values.name.trim(),
-                slug: values.slug,
+                slug,
                 description: values.description?.trim() || undefined,
                 startAt: startOfDay(eventDate),
                 endAt: endOfDay(eventDate),
                 image: values.image?.[0]?.originFileObj,
                 ...(isAdmin && { isForTesting: Boolean(values.isForTesting) }),
-            },
-            {
-                onSuccess: ({ data: event }) => {
-                    setCreatedEventId(event.id);
-                    router.replace(`/criar-evento?${CREATED_EVENT_PARAM}=${event.id}`, { scroll: false });
-                },
-                onError: error => errorAlert(handleClientError(error)),
-            },
-        );
+            });
+
+            setCreatedEventId(event.id);
+            router.replace(`/criar-evento?${CREATED_EVENT_PARAM}=${event.id}`, { scroll: false });
+        } catch (error) {
+            paymentWindowRef.current?.close();
+            paymentWindowRef.current = null;
+            setIsPaymentModalOpen(false);
+            errorAlert(handleClientError(error));
+        } finally {
+            setIsPreparingEvent(false);
+        }
     };
 
     const isLoadingCreatedEvent = Boolean(createdEventId) && !createdEvent && !createdEventError;
 
-    if (!isInitialized || needsAccount === undefined || isLoadingCreatedEvent) {
+    if (!isInitialized || needsAccount === undefined || (isLoadingCreatedEvent && !isPaymentModalOpen)) {
         return <LoadingScreen />;
     }
 
@@ -266,7 +317,7 @@ function CreateEventOnboarding() {
             <main
                 className={cn(
                     'mx-auto grid w-full max-w-6xl gap-8 px-4 py-6 sm:px-8 lg:gap-12 lg:py-10',
-                    isReady ? 'max-w-4xl' : 'lg:grid-cols-[minmax(0,1fr)_300px]',
+                    isReady ? 'max-w-4xl' : 'lg:grid-cols-[minmax(0,1fr)_280px]',
                 )}
             >
                 <section className="flex min-w-0 flex-col gap-6">
@@ -291,14 +342,6 @@ function CreateEventOnboarding() {
                             (isReady || createdEventError) && 'hidden',
                         )}
                     >
-                        {stepKey === 'payment' && createdEvent && (
-                            <PaymentStep
-                                event={createdEvent}
-                                isCheckingStatus={isFetchingCreatedEvent}
-                                onCheckStatus={() => refetchCreatedEvent()}
-                            />
-                        )}
-
                         {stepKey === 'event' && (
                             <FormProvider {...eventForm}>
                                 <StepHeader
@@ -312,11 +355,6 @@ function CreateEventOnboarding() {
                                         placeholder="Ex.: Casamento Ana & João"
                                         autoComplete="off"
                                         required
-                                        onChange={e => {
-                                            if (!slugEditedByUser.current) {
-                                                eventForm.setValue('slug', slugify(e.target.value));
-                                            }
-                                        }}
                                     />
                                     <HookFormDatePicker
                                         name="date"
@@ -328,34 +366,11 @@ function CreateEventOnboarding() {
                                             current && current.isBefore(dayjs().startOf('day'))
                                         }
                                     />
-                                    <div className="flex flex-col gap-1">
-                                        <HookFormInput
-                                            name="slug"
-                                            label="Link do evento"
-                                            placeholder="ana-e-joao"
-                                            autoComplete="off"
-                                            required
-                                            onChange={e => {
-                                                slugEditedByUser.current = true;
-                                                eventForm.setValue(
-                                                    'slug',
-                                                    e.target.value.toLowerCase().replace(/\s+/g, '-'),
-                                                );
-                                            }}
-                                        />
-                                        <p className="break-all text-xs text-gray-500 dark:text-white/50">
-                                            Os convidados vão acessar{' '}
-                                            <span className="font-medium text-champagne-dark dark:text-soft-gold">
-                                                {displayDomain}/evento/{slug || 'seu-evento'}
-                                            </span>
-                                        </p>
-                                    </div>
                                 </div>
                                 <StepActions>
                                     <Button
                                         type="primary"
                                         className="w-full sm:w-auto sm:px-10"
-                                        loading={isCheckingSlug}
                                         onClick={handleEventNext}
                                     >
                                         Continuar
@@ -368,19 +383,20 @@ function CreateEventOnboarding() {
                             <FormProvider {...eventForm}>
                                 <StepHeader
                                     title="Deixe com a cara de vocês"
-                                    subtitle="É isso que o convidado vê ao escanear o QR code. Esta etapa é opcional."
+                                    subtitle="A foto de capa aparece para o convidado ao escanear o QR code. Esta etapa é opcional."
                                 />
                                 <div className="lg:hidden">
-                                    <GuestPreview name={name} description={description} image={image} />
+                                    <GuestPreview name={name} image={image} />
                                 </div>
                                 <div className="flex flex-col gap-4">
                                     <HookFormUpload name="image" label="Foto de capa" />
                                     <HookFormTextArea
                                         name="description"
                                         label="Mensagem de boas-vindas"
-                                        rows={3}
+                                        placeholder="Ex.: Que alegria ter você aqui! Compartilhe as fotos que tirar hoje."
+                                        rows={5}
                                         maxLength={280}
-                                        showCount
+                                        className="h-auto min-h-32 resize-none"
                                     />
                                 </div>
                                 <StepActions onBack={goBack}>
@@ -391,14 +407,6 @@ function CreateEventOnboarding() {
                                     >
                                         Continuar
                                     </Button>
-                                    {!description && !image?.length && (
-                                        <Button
-                                            className="w-full border-none shadow-none sm:w-auto"
-                                            onClick={goNext}
-                                        >
-                                            Pular por enquanto
-                                        </Button>
-                                    )}
                                 </StepActions>
                             </FormProvider>
                         )}
@@ -477,54 +485,65 @@ function CreateEventOnboarding() {
                                 <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 rounded-xl bg-snow-white p-4 text-sm dark:bg-matte-black">
                                     <dt className="text-gray-500 dark:text-white/50">Evento</dt>
                                     <dd className="font-medium text-matte-black break-words dark:text-snow-white">
-                                        {name}
+                                        {summaryName}
                                     </dd>
                                     <dt className="text-gray-500 dark:text-white/50">Data</dt>
                                     <dd className="font-medium text-matte-black first-letter:uppercase dark:text-snow-white">
-                                        {formatLongDate(date)}
-                                    </dd>
-                                    <dt className="text-gray-500 dark:text-white/50">Link</dt>
-                                    <dd className="font-medium text-matte-black break-all dark:text-snow-white">
-                                        {displayDomain}/evento/{slug}
+                                        {formatLongDate(summaryDate)}
                                     </dd>
                                 </dl>
-                                <button
-                                    type="button"
-                                    onClick={() => goTo('event')}
-                                    className="-mt-3 self-start text-sm font-medium text-champagne-dark hover:underline dark:text-soft-gold"
-                                >
-                                    Editar dados
-                                </button>
+                                {!createdEvent && (
+                                    <button
+                                        type="button"
+                                        onClick={() => goTo('event')}
+                                        className="-mt-3 self-start text-sm font-medium text-champagne-dark hover:underline dark:text-soft-gold"
+                                    >
+                                        Editar dados
+                                    </button>
+                                )}
 
                                 {!isForTesting && (
                                     <div className="rounded-xl border border-soft-gold/40 bg-champagne/40 p-4 dark:border-soft-gold-dark/40 dark:bg-soft-gold-dark/10">
-                                        <p className="font-semibold text-matte-black dark:text-snow-white">
-                                            Plano Evento
-                                        </p>
+                                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                                            <p className="font-semibold text-matte-black dark:text-snow-white">
+                                                Plano Evento
+                                            </p>
+                                            {plan && (
+                                                <p className="text-2xl font-bold text-matte-black dark:text-snow-white">
+                                                    {formatPrice(plan.price / 100)}
+                                                </p>
+                                            )}
+                                        </div>
                                         <ul className="mt-2 flex list-disc flex-col gap-1 pl-5 text-sm text-gray-700 dark:text-white/70">
                                             <li>Convidados enviam fotos sem baixar app nem criar conta</li>
                                             <li>Fotos ao vivo no telão da festa</li>
                                             <li>Álbum online e download das fotos</li>
+                                            {Boolean(plan?.accessDays) && (
+                                                <li>
+                                                    Fotos disponíveis por {plan?.accessDays} dias depois do
+                                                    evento
+                                                </li>
+                                            )}
                                         </ul>
                                         <p className="mt-3 text-xs text-gray-500 dark:text-white/50">
-                                            Pagamento único, sem mensalidade. O valor aparece na página segura
-                                            da Stripe.
+                                            Pagamento único, sem mensalidade, processado com segurança pela
+                                            Stripe.
                                         </p>
                                     </div>
                                 )}
 
-                                {isAdmin && (
+                                {isAdmin && !createdEvent && (
                                     <HookFormSwitch
                                         name="isForTesting"
                                         label="Evento de teste (sem pagamento)"
                                     />
                                 )}
 
-                                <StepActions onBack={goBack}>
+                                <StepActions onBack={createdEvent ? undefined : goBack}>
                                     <Button
                                         type="primary"
                                         className="w-full sm:w-auto sm:px-10"
-                                        loading={createEventMutation.isPending}
+                                        loading={isPreparingEvent && !isPaymentModalOpen}
                                         onClick={handleCreateEvent}
                                     >
                                         {isForTesting ? 'Criar evento' : 'Ir para o pagamento'}
@@ -537,10 +556,18 @@ function CreateEventOnboarding() {
 
                 <aside className={cn('hidden', !isReady && 'lg:block')}>
                     <div className="sticky top-10">
-                        <GuestPreview name={name} description={description} image={image} />
+                        <GuestPreview name={summaryName} image={image} />
                     </div>
                 </aside>
             </main>
+
+            <PaymentWaitingModal
+                open={isPaymentModalOpen}
+                paymentUrl={paymentUrl}
+                isCheckingStatus={isFetchingCreatedEvent}
+                onCheckStatus={() => refetchCreatedEvent()}
+                onClose={() => setIsPaymentModalOpen(false)}
+            />
 
             <div className="fixed bottom-6 right-6 z-50">
                 <ThemeToggleButton type="secondary" />

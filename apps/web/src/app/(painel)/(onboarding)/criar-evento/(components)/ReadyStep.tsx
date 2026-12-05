@@ -1,7 +1,7 @@
 import { Button } from '@/shared/components/ui';
 import { useAlert, useClientRouter, useQRCode } from '@/shared/hooks';
 import { EventDTO } from '@/shared/types/dtos';
-import { CopyOutlined, DownloadOutlined, WhatsAppOutlined } from '@ant-design/icons';
+import { CopyOutlined, DownloadOutlined } from '@ant-design/icons';
 import Image from 'next/image';
 import { ReactNode } from 'react';
 import { DayChecklist } from './DayChecklist';
@@ -36,8 +36,6 @@ export function ReadyStep({ event, firstName }: ReadyStepProps) {
         : `${currentDomain}/evento/${event.slug}`;
 
     const { qrCodeDataUrl, isLoading: isQrLoading, downloadQRCode } = useQRCode({ text: guestUrl, width: 512 });
-
-    const whatsappText = `Envie suas fotos de ${event.name}: ${guestUrl}`;
 
     const handleCopy = async () => {
         try {
@@ -86,23 +84,15 @@ export function ReadyStep({ event, firstName }: ReadyStepProps) {
                     </Button>
                 </div>
 
-                <div className="grid w-full max-w-md grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="flex w-full max-w-md justify-center">
                     <Button
                         type="primary"
                         icon={<DownloadOutlined />}
+                        className="w-full sm:w-auto sm:px-10"
                         onClick={() => downloadQRCode(`${event.slug}-qrcode.png`)}
                         disabled={!qrCodeDataUrl}
                     >
                         Baixar para imprimir
-                    </Button>
-                    <Button
-                        type="secondary"
-                        icon={<WhatsAppOutlined />}
-                        href={`https://wa.me/?text=${encodeURIComponent(whatsappText)}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                    >
-                        Enviar no WhatsApp
                     </Button>
                 </div>
             </section>

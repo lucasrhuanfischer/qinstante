@@ -1,63 +1,82 @@
-import { useEffect, useMemo, useState } from 'react';
+import { CameraOutlined, PictureOutlined, UploadOutlined } from '@ant-design/icons';
 import { UploadFile } from 'antd';
+import Image from 'next/image';
+import { useEffect, useState } from 'react';
 
 interface GuestPreviewProps {
     name?: string;
-    description?: string;
     image?: UploadFile[];
 }
 
-function initialsOf(name?: string) {
-    const words = (name || '').split(/\s+|&/).filter(Boolean);
-    return (
-        words
-            .slice(0, 2)
-            .map(word => word[0]?.toUpperCase())
-            .join('') || 'Q'
-    );
-}
-
-export function GuestPreview({ name, description, image }: GuestPreviewProps) {
-    const file = image?.[0]?.originFileObj;
-    const [coverUrl, setCoverUrl] = useState<string>();
+function useObjectUrl(file?: Blob) {
+    const [url, setUrl] = useState<string>();
 
     useEffect(() => {
         if (!file) {
-            setCoverUrl(undefined);
+            setUrl(undefined);
             return;
         }
 
-        const url = URL.createObjectURL(file);
-        setCoverUrl(url);
+        const objectUrl = URL.createObjectURL(file);
+        setUrl(objectUrl);
 
-        return () => URL.revokeObjectURL(url);
+        return () => URL.revokeObjectURL(objectUrl);
     }, [file]);
 
-    const initials = useMemo(() => initialsOf(name), [name]);
+    return url;
+}
+
+export function GuestPreview({ name, image }: GuestPreviewProps) {
+    const coverUrl = useObjectUrl(image?.[0]?.originFileObj);
 
     return (
-        <figure className="mx-auto w-full max-w-[280px]" aria-label="Prévia da tela do convidado">
-            <div className="overflow-hidden rounded-[28px] border-[6px] border-matte-black bg-snow-white shadow-xl dark:border-matte-black-contrast dark:bg-matte-black">
-                <div
-                    className="flex h-36 items-center justify-center bg-gradient-to-br from-champagne to-soft-gold bg-cover bg-center text-3xl font-semibold text-matte-black/70"
-                    style={coverUrl ? { backgroundImage: `url(${coverUrl})` } : undefined}
-                >
-                    {!coverUrl && initials}
-                </div>
-                <div className="flex flex-col items-center gap-2 px-4 py-5 text-center">
-                    <p className="text-lg font-semibold text-matte-black dark:text-snow-white break-words w-full">
-                        {name || 'Nome do evento'}
-                    </p>
-                    <p className="text-sm text-gray-600 dark:text-white/60 break-words w-full">
-                        {description || 'Compartilhe com a gente as fotos que você tirar hoje.'}
-                    </p>
-                    <span className="mt-2 w-full rounded-lg bg-soft-gold py-2 text-sm font-bold text-snow-white dark:bg-soft-gold-dark">
-                        Enviar minhas fotos
-                    </span>
+        <figure className="mx-auto w-full max-w-[260px]" aria-label="Prévia da tela do convidado no celular">
+            <div className="relative aspect-[9/19] overflow-hidden rounded-[2.5rem] border-[8px] border-matte-black bg-matte-black shadow-xl">
+                <div className="absolute left-1/2 top-2 z-10 h-5 w-20 -translate-x-1/2 rounded-full bg-matte-black" />
+
+                <div className="flex h-full flex-col overflow-hidden rounded-[2rem]">
+                    <div className="flex items-center justify-between border-b border-gray-200 bg-snow-white px-3 pb-2 pt-8 dark:border-gray-700 dark:bg-matte-black">
+                        <span className="font-nanum-brush text-lg font-bold text-matte-black dark:text-snow-white">
+                            Qinstante
+                        </span>
+                        <span className="h-6 w-6 rounded-full border border-gray-200 dark:border-gray-600" />
+                    </div>
+
+                    <div className="flex flex-1 flex-col items-center justify-center gap-3 bg-champagne px-4 dark:bg-champagne-dark">
+                        {coverUrl && (
+                            <div className="relative h-24 w-24 overflow-hidden rounded-full">
+                                <Image
+                                    src={coverUrl}
+                                    alt="Foto de capa do evento"
+                                    fill
+                                    unoptimized
+                                    className="object-cover"
+                                />
+                            </div>
+                        )}
+                        <p className="w-full break-words text-center text-base font-bold text-matte-black dark:text-snow-white">
+                            {name || 'Nome do evento'}
+                        </p>
+                        <div className="mt-2 flex w-full flex-col gap-2">
+                            <span className="flex items-center justify-center gap-2 rounded-lg bg-soft-gold py-3 text-xs font-bold text-snow-white dark:bg-soft-gold-dark">
+                                <CameraOutlined /> Tirar uma foto
+                            </span>
+                            <span className="flex items-center justify-center gap-2 rounded-lg bg-soft-gold py-3 text-xs font-bold text-snow-white dark:bg-soft-gold-dark">
+                                <UploadOutlined /> Carregar fotos
+                            </span>
+                        </div>
+                    </div>
+
+                    <div className="flex items-center justify-around border-t border-gray-200 bg-white pb-4 pt-2 text-base dark:border-gray-700 dark:bg-matte-black">
+                        <PictureOutlined className="text-gray-600 dark:text-gray-400" />
+                        <span className="rounded-lg bg-snow-white px-3 py-1 text-soft-gold dark:bg-soft-gold/[0.36] dark:text-soft-gold-dark">
+                            <CameraOutlined />
+                        </span>
+                    </div>
                 </div>
             </div>
             <figcaption className="mt-3 text-center text-xs text-gray-500 dark:text-white/50">
-                O que o convidado vê ao escanear o QR code
+                Assim o convidado vê o evento ao escanear o QR code
             </figcaption>
         </figure>
     );

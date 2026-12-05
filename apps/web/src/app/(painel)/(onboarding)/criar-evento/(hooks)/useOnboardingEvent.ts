@@ -5,6 +5,7 @@ import FormattedError from '@/shared/utils/helpers/formattedError';
 import { useMutation, useQuery } from '@tanstack/react-query';
 
 export const ONBOARDING_CREATED_EVENT_QUERY_KEY = 'onboarding_created_event_query_key';
+export const ONBOARDING_EVENT_PLAN_QUERY_KEY = 'onboarding_event_plan_query_key';
 
 const PAYMENT_POLLING_INTERVAL_MS = 5 * 1000;
 
@@ -48,5 +49,20 @@ export function useOnboardingEvent() {
             refetchOnWindowFocus: true,
         });
 
-    return { isSlugAvailable, createEventMutation, useCreatedEvent };
+    const useEventPlan = (enabled: boolean) =>
+        useQuery({
+            queryKey: [ONBOARDING_EVENT_PLAN_QUERY_KEY],
+            queryFn: async () => {
+                if (!('planService' in client)) {
+                    throw new Error('Plano indisponível');
+                }
+
+                const { data } = await client.planService.findEventPlan();
+                return data;
+            },
+            enabled,
+            staleTime: 5 * 60 * 1000,
+        });
+
+    return { isSlugAvailable, createEventMutation, useCreatedEvent, useEventPlan };
 }
