@@ -7,6 +7,7 @@ import { FindEventByIdModule } from './findEventById/findEventById.module';
 import { FindEventByIdForGuestModule } from './findEventByIdForGuest/findEventByIdForGuest.module';
 import { FindEventBySlugModule } from './findEventBySlug/findEventBySlug.module';
 import { ListEventsModule } from './listEvents/listEvents.module';
+import { SyncEventPaymentModule } from './syncEventPayment/syncEventPayment.module';
 import { UpdateEventModule } from './updateEvent/updateEvent.module';
 
 @Module({
@@ -19,6 +20,7 @@ import { UpdateEventModule } from './updateEvent/updateEvent.module';
     FindEventByIdForGuestModule,
     FindEventBySlugModule,
     CompleteExpiredEventsModule,
+    SyncEventPaymentModule,
   ],
 })
 export class EventModule {}

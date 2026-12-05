@@ -34,6 +34,12 @@ export class UpdateEventService {
       throw new UpdateEventErrors.NotFoundError();
     }
 
+    const isOwner = currentEvent.userId.toValue() === dto.userId;
+
+    if (!dto.isAdmin && !isOwner) {
+      throw new UpdateEventErrors.NotFoundError();
+    }
+
     if (!dto.isAdmin) {
       dto.userId = undefined;
       dto.availableUntil = undefined;
@@ -77,6 +83,13 @@ export class UpdateEventService {
 
     if (dto.slug) {
       eventSlug = EventSlug.create(dto.slug);
+
+      const isChangingSlug = eventSlug.value !== currentEvent.slug.value;
+
+      // A printed QR code points to the slug, so changing it would break every copy already distributed.
+      if (isChangingSlug && !dto.isAdmin) {
+        throw new UpdateEventErrors.SlugChangeNotAllowed();
+      }
 
       const existingEvent = await this.eventRepo.findBySlug(eventSlug);
 

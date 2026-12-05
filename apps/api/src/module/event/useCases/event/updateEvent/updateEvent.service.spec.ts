@@ -88,11 +88,81 @@ describe('UpdateEventService', () => {
       description: faker.lorem.paragraph(),
       slug: faker.lorem.words(3),
       image: makeFile(),
+      isAdmin: true,
     });
 
     expect(result).toBe(event.id.toValue());
     expect(eventRepoMock.update).toHaveBeenCalled();
     expect(spyReplaceFileService).toHaveBeenCalled();
+  });
+
+  it('should throw a slug change not allowed error if a non admin user changes the slug', async () => {
+    const event = fakeEvent();
+
+    eventRepoMock.findCompleteById.mockResolvedValueOnce(event);
+
+    await expect(
+      service.execute({
+        id: event.id.toValue(),
+        userId: event.userId.toValue(),
+        slug: `${event.slug.value}-novo`,
+        isAdmin: false,
+      }),
+    ).rejects.toThrow(UpdateEventErrors.SlugChangeNotAllowed);
+
+    expect(eventRepoMock.update).not.toHaveBeenCalled();
+  });
+
+  it('should keep the slug when a non admin user sends the current slug', async () => {
+    const event = fakeEvent();
+
+    eventRepoMock.findCompleteById.mockResolvedValueOnce(event);
+    eventRepoMock.update.mockResolvedValueOnce(event.id.toValue());
+
+    const result = await service.execute({
+      id: event.id.toValue(),
+      userId: event.userId.toValue(),
+      slug: event.slug.value,
+      isAdmin: false,
+    });
+
+    expect(result).toBe(event.id.toValue());
+    expect(eventRepoMock.update).toHaveBeenCalledWith(
+      expect.objectContaining({ slug: expect.objectContaining({ value: event.slug.value }) }),
+    );
+  });
+
+  it('should throw a not found error if a non admin user edits an event of another user', async () => {
+    const event = fakeEvent();
+
+    eventRepoMock.findCompleteById.mockResolvedValueOnce(event);
+
+    await expect(
+      service.execute({
+        id: event.id.toValue(),
+        userId: faker.string.uuid(),
+        name: 'Outro nome',
+        isAdmin: false,
+      }),
+    ).rejects.toThrow(UpdateEventErrors.NotFoundError);
+
+    expect(eventRepoMock.update).not.toHaveBeenCalled();
+  });
+
+  it('should let an admin edit an event of another user', async () => {
+    const event = fakeEvent();
+
+    eventRepoMock.findCompleteById.mockResolvedValueOnce(event);
+    eventRepoMock.update.mockResolvedValueOnce(event.id.toValue());
+
+    const result = await service.execute({
+      id: event.id.toValue(),
+      name: 'Outro nome',
+      isAdmin: true,
+    });
+
+    expect(result).toBe(event.id.toValue());
+    expect(eventRepoMock.update).toHaveBeenCalledWith(expect.objectContaining({ name: 'Outro nome' }));
   });
 
   it('should throw a not found error if event does not exist', async () => {
@@ -121,9 +191,9 @@ describe('UpdateEventService', () => {
     eventRepoMock.findCompleteById.mockResolvedValueOnce(event);
     eventRepoMock.findBySlug.mockResolvedValueOnce(otherEvent);
 
-    await expect(service.execute({ id: event.id.toValue(), slug: event.slug.value })).rejects.toThrow(
-      UpdateEventErrors.SlugAlreadyInUse,
-    );
+    await expect(
+      service.execute({ id: event.id.toValue(), slug: event.slug.value, userId: event.userId.toValue() }),
+    ).rejects.toThrow(UpdateEventErrors.SlugAlreadyInUse);
 
     expect(eventRepoMock.findCompleteById).toHaveBeenCalled();
     expect(eventRepoMock.findBySlug).toHaveBeenCalled();
@@ -136,7 +206,12 @@ describe('UpdateEventService', () => {
     eventRepoMock.findCompleteById.mockResolvedValueOnce(event);
 
     await expect(
-      service.execute({ id: event.id.toValue(), startAt: new Date(), endAt: addDays(new Date(), 8) }),
+      service.execute({
+        id: event.id.toValue(),
+        userId: event.userId.toValue(),
+        startAt: new Date(),
+        endAt: addDays(new Date(), 8),
+      }),
     ).rejects.toThrow(UpdateEventErrors.InvalidEventDaysRange);
 
     expect(eventRepoMock.findCompleteById).toHaveBeenCalled();
@@ -152,6 +227,7 @@ describe('UpdateEventService', () => {
 
     const result = await service.execute({
       id: event.id.toValue(),
+      userId: event.userId.toValue(),
       status: newStatus,
     });
 

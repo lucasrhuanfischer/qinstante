@@ -26,6 +26,8 @@ import { PlanTypeEnum } from '@/shared/types/billing/plan';
 import { EventStatusEnum } from '@/shared/types/event/event';
 import { MAX_EVENT_DAYS_RANGE } from '@/shared/utils';
 
+const ONBOARDING_SUCCESS_PATH = '/criar-evento?evento={eventId}';
+
 @Injectable()
 export class CreateEventService {
   constructor(
@@ -65,7 +67,11 @@ export class CreateEventService {
       }
 
       if (event.status.value === EventStatusEnum.PENDING_PAYMENT) {
-        const payment = await this.createPaymentService.execute({ event, plan });
+        const payment = await this.createPaymentService.execute({
+          event,
+          plan,
+          successPath: dto.fromOnboarding ? ONBOARDING_SUCCESS_PATH : undefined,
+        });
 
         if (!payment) {
           event.status = EventStatus.create(EventStatusEnum.PUBLISHED);

@@ -39,6 +39,10 @@ export class CreateEventDTO {
   isForTesting?: boolean;
 
   @IsOptional()
+  @ValidatedBoolean('criado pelo assistente')
+  fromOnboarding?: boolean;
+
+  @IsOptional()
   @ValidatedUUID('usuário')
   userId?: string;
 

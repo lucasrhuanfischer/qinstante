@@ -15,7 +15,7 @@ import { PaymentIntegratorEnum, PaymentStatusEnum } from '@/shared/types';
 export class CreatePaymentService {
   constructor(@Inject(IPaymentRepositorySymbol) private readonly paymentRepository: IPaymentRepository) {}
 
-  async execute({ event, plan }: CreatePaymentDTO) {
+  async execute({ event, plan, successPath }: CreatePaymentDTO) {
     if (!event) {
       return null;
     }
@@ -26,7 +26,11 @@ export class CreatePaymentService {
 
     const paymentGateway = makePaymentGatewayByType(PaymentIntegratorEnum.STRIPE);
 
-    const { integratorId, paymentUrl } = await paymentGateway.createPaymentLink({ amount: plan.price, event });
+    const { integratorId, paymentUrl } = await paymentGateway.createPaymentLink({
+      amount: plan.price,
+      event,
+      successPath,
+    });
 
     const payment = Payment.create({
       planId: plan.id,

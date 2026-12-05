@@ -21,6 +21,14 @@ export namespace UpdateEventErrors {
     }
   }
 
+  export class SlugChangeNotAllowed extends GenericErrors.InvalidParam {
+    constructor() {
+      super(
+        'O link de acesso não pode ser alterado depois que o evento é criado. Fale com o suporte se precisar trocá-lo.',
+      );
+    }
+  }
+
   export class InvalidEventDaysRange extends GenericErrors.InvalidParam {
     constructor(daysRange: number) {
       super(`O evento deve ter no máximo ${daysRange} dias de duração`);

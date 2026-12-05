@@ -47,6 +47,11 @@ export default class EventService extends BaseService {
         return data;
     }
 
+    async syncPayment(id: string): Promise<FindEventByIdResponse> {
+        const { data } = await this.client.post<FindEventByIdResponse>(`${this.baseUrl}/${id}/payment/sync`);
+        return data;
+    }
+
     async findByIdForGuest(id: string): Promise<FindEventByIdResponse> {
         const { data } = await this.client.get<FindEventByIdResponse>(`${this.baseUrl}/guest/${id}`);
         return data;

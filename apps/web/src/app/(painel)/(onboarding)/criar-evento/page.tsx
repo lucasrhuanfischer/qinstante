@@ -1,0 +1,585 @@
+'use client';
+
+import { onboardingAccountSchema, onboardingEventSchema } from '@/lib/services/event';
+import {
+    FormProvider,
+    HookFormDatePicker,
+    HookFormInput,
+    HookFormInputPassword,
+    HookFormSwitch,
+    HookFormTextArea,
+    HookFormUpload,
+} from '@/shared/components/hookForm';
+import { Button, LoadingScreen } from '@/shared/components/ui';
+import ThemeToggleButton from '@/shared/components/ui/themeToggleButton';
+import { useAlert } from '@/shared/hooks';
+import { useAuth } from '@/shared/store/useAuth';
+import { EventStatusEnum, UserTypeEnum } from '@/shared/types/dtos';
+import { formatPrice, handleClientError } from '@/shared/utils';
+import { cn } from '@/shared/utils/helpers/cn';
+import { yupResolver } from '@hookform/resolvers/yup';
+import { endOfDay, startOfDay } from 'date-fns';
+import dayjs from 'dayjs';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { ReactNode, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
+import { GuestPreview } from './(components)/GuestPreview';
+import { PaymentWaitingModal } from './(components)/PaymentWaitingModal';
+import { ReadyStep } from './(components)/ReadyStep';
+import { StepIndicator } from './(components)/StepIndicator';
+import { useOnboardingEvent } from './(hooks)/useOnboardingEvent';
+import { baseSlugFromName, withRandomSuffix } from './(utils)/slug';
+
+type StepKey = 'event' | 'customize' | 'account' | 'review' | 'ready';
+
+const STEP_LABELS: Record<StepKey, string> = {
+    event: 'Evento',
+    customize: 'Personalizar',
+    account: 'Conta',
+    review: 'Pagamento',
+    ready: 'Pronto',
+};
+
+const CREATED_EVENT_PARAM = 'evento';
+const SLUG_ATTEMPTS = 4;
+
+function formatLongDate(value?: string | Date) {
+    if (!value) return '';
+    return new Date(value).toLocaleDateString('pt-BR', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+    });
+}
+
+function StepHeader({ title, subtitle }: { title: string; subtitle?: ReactNode }) {
+    return (
+        <div className="flex flex-col gap-1">
+            <h1 className="text-2xl font-semibold text-matte-black dark:text-snow-white sm:text-3xl">
+                {title}
+            </h1>
+            {subtitle && <p className="text-sm text-gray-600 dark:text-white/60 sm:text-base">{subtitle}</p>}
+        </div>
+    );
+}
+
+function StepActions({ onBack, children }: { onBack?: () => void; children: ReactNode }) {
+    return (
+        <div className="mt-2 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+            {onBack ? (
+                <Button type="secondary" className="w-full sm:w-auto" onClick={onBack}>
+                    Voltar
+                </Button>
+            ) : (
+                <span />
+            )}
+            <div className="flex flex-col gap-3 sm:flex-row-reverse">{children}</div>
+        </div>
+    );
+}
+
+function openPendingPaymentWindow() {
+    const paymentWindow = window.open('', '_blank');
+
+    paymentWindow?.document.write(
+        '<p style="font-family:sans-serif;text-align:center;margin-top:40vh">Abrindo o pagamento seguro…</p>',
+    );
+
+    return paymentWindow;
+}
+
+function CreateEventOnboarding() {
+    const [initializeAuth, isInitialized, isAuthenticated, user, signIn, signUp] = useAuth(state => [
+        state.initializeAuth,
+        state.isInitialized,
+        state.isAuthenticated,
+        state.user,
+        state.signIn,
+        state.signUp,
+    ]);
+    const { errorAlert } = useAlert();
+    const router = useRouter();
+    const searchParams = useSearchParams();
+    const { isSlugAvailable, createEventMutation, useCreatedEvent, useEventPlan } = useOnboardingEvent();
+
+    const [createdEventId, setCreatedEventId] = useState(searchParams.get(CREATED_EVENT_PARAM) ?? undefined);
+    const {
+        data: createdEvent,
+        error: createdEventError,
+        refetch: refetchCreatedEvent,
+        isFetching: isFetchingCreatedEvent,
+    } = useCreatedEvent(isAuthenticated ? createdEventId : undefined);
+
+    const [needsAccount, setNeedsAccount] = useState<boolean>();
+    const [stepKey, setStepKey] = useState<StepKey>('event');
+    const [isAuthenticating, setIsAuthenticating] = useState(false);
+    const [isPreparingEvent, setIsPreparingEvent] = useState(false);
+    const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
+    const paymentWindowRef = useRef<Window | null>(null);
+
+    const isAdmin = user?.type === UserTypeEnum.ADMIN;
+    const isPendingPayment = createdEvent?.status === EventStatusEnum.PENDING_PAYMENT;
+    const paymentUrl = createdEvent?.payment?.paymentUrl;
+
+    const { data: plan } = useEventPlan(isAuthenticated && stepKey === 'review');
+
+    useEffect(() => {
+        initializeAuth();
+    }, [initializeAuth]);
+
+    useEffect(() => {
+        if (isInitialized && needsAccount === undefined) {
+            setNeedsAccount(!isAuthenticated);
+        }
+    }, [isInitialized, isAuthenticated, needsAccount]);
+
+    useEffect(() => {
+        if (isInitialized && createdEventId && !isAuthenticated) {
+            const returnTo = `/criar-evento?${CREATED_EVENT_PARAM}=${createdEventId}`;
+            window.location.href = `/entrar?redirect=${encodeURIComponent(returnTo)}`;
+        }
+    }, [isInitialized, isAuthenticated, createdEventId]);
+
+    useEffect(() => {
+        if (!createdEvent) return;
+
+        if (createdEvent.status === EventStatusEnum.PENDING_PAYMENT) {
+            setStepKey('review');
+            setIsPaymentModalOpen(true);
+            return;
+        }
+
+        paymentWindowRef.current?.close();
+        paymentWindowRef.current = null;
+        setIsPaymentModalOpen(false);
+        setStepKey('ready');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }, [createdEvent?.id, createdEvent?.status]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    useEffect(() => {
+        const paymentWindow = paymentWindowRef.current;
+
+        if (!paymentUrl || !paymentWindow) return;
+
+        if (!paymentWindow.closed) {
+            paymentWindow.location.href = paymentUrl;
+        }
+        paymentWindowRef.current = null;
+    }, [paymentUrl]);
+
+    const steps = useMemo<StepKey[]>(
+        () =>
+            needsAccount
+                ? ['event', 'customize', 'account', 'review', 'ready']
+                : ['event', 'customize', 'review', 'ready'],
+        [needsAccount],
+    );
+    const currentIndex = Math.max(steps.indexOf(stepKey), 0);
+
+    const eventForm = useForm({
+        resolver: yupResolver(onboardingEventSchema),
+        defaultValues: { name: '', description: '', isForTesting: false },
+    });
+
+    const accountForm = useForm({
+        resolver: yupResolver(onboardingAccountSchema),
+        defaultValues: { hasAccount: false, name: '', email: '', password: '' },
+    });
+
+    const [name, image, date, isForTesting] = useWatch({
+        control: eventForm.control,
+        name: ['name', 'image', 'date', 'isForTesting'],
+    });
+    const hasAccount = useWatch({ control: accountForm.control, name: 'hasAccount' });
+
+    const summaryName = name || createdEvent?.name;
+    const summaryDate = date || createdEvent?.startAt;
+
+    const goTo = (key: StepKey) => {
+        setStepKey(key);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    const goBack = () => goTo(steps[currentIndex - 1]);
+    const goNext = () => goTo(steps[currentIndex + 1]);
+
+    const handleEventNext = async () => {
+        const isValid = await eventForm.trigger(['name', 'date']);
+        if (isValid) goNext();
+    };
+
+    const handleCustomizeNext = async () => {
+        const isValid = await eventForm.trigger(['description', 'image']);
+        if (isValid) goNext();
+    };
+
+    const handleAccountSubmit = accountForm.handleSubmit(async data => {
+        setIsAuthenticating(true);
+        try {
+            if (!data.hasAccount) {
+                await signUp({ name: data.name!.trim(), email: data.email.trim(), password: data.password });
+            }
+
+            const { meta } = await signIn({ email: data.email.trim(), password: data.password });
+
+            if (meta?.tokens?.refreshToken) {
+                localStorage.setItem('stripe_refresh_token', meta.tokens.refreshToken);
+            }
+
+            goTo('review');
+        } catch (error) {
+            errorAlert(handleClientError(error));
+        } finally {
+            setIsAuthenticating(false);
+        }
+    });
+
+    const findAvailableSlug = async (eventName: string) => {
+        const baseSlug = baseSlugFromName(eventName);
+        let candidate = baseSlug;
+
+        for (let attempt = 0; attempt < SLUG_ATTEMPTS; attempt++) {
+            if (await isSlugAvailable(candidate)) return candidate;
+            candidate = withRandomSuffix(baseSlug);
+        }
+
+        return candidate;
+    };
+
+    const handleCreateEvent = async () => {
+        if (isPendingPayment && paymentUrl) {
+            window.open(paymentUrl, '_blank');
+            setIsPaymentModalOpen(true);
+            return;
+        }
+
+        const values = eventForm.getValues();
+        const willPay = !(isAdmin && values.isForTesting);
+
+        // O navegador só deixa abrir janela no mesmo clique; o link da Stripe chega depois, então a janela
+        // é aberta vazia agora e recebe o endereço quando o evento estiver criado.
+        if (willPay) {
+            paymentWindowRef.current = openPendingPaymentWindow();
+            setIsPaymentModalOpen(true);
+        }
+
+        setIsPreparingEvent(true);
+        try {
+            const eventDate = new Date(values.date);
+            const slug = await findAvailableSlug(values.name);
+
+            const { data: event } = await createEventMutation.mutateAsync({
+                name: values.name.trim(),
+                slug,
+                description: values.description?.trim() || undefined,
+                startAt: startOfDay(eventDate),
+                endAt: endOfDay(eventDate),
+                image: values.image?.[0]?.originFileObj,
+                ...(isAdmin && { isForTesting: Boolean(values.isForTesting) }),
+            });
+
+            setCreatedEventId(event.id);
+            router.replace(`/criar-evento?${CREATED_EVENT_PARAM}=${event.id}`, { scroll: false });
+        } catch (error) {
+            paymentWindowRef.current?.close();
+            paymentWindowRef.current = null;
+            setIsPaymentModalOpen(false);
+            errorAlert(handleClientError(error));
+        } finally {
+            setIsPreparingEvent(false);
+        }
+    };
+
+    const isLoadingCreatedEvent = Boolean(createdEventId) && !createdEvent && !createdEventError;
+
+    if (!isInitialized || needsAccount === undefined || (isLoadingCreatedEvent && !isPaymentModalOpen)) {
+        return <LoadingScreen />;
+    }
+
+    const isReady = stepKey === 'ready' && createdEvent;
+
+    return (
+        <div className="min-h-screen bg-snow-white dark:bg-matte-black">
+            <header className="flex items-center justify-between border-b border-gray px-4 py-3 dark:border-white/10 sm:px-8">
+                <Link href="/" className="font-nanum-brush text-3xl text-matte-black dark:text-snow-white">
+                    Qinstante
+                </Link>
+                <Link
+                    href={isAuthenticated ? '/painel' : '/'}
+                    className="text-sm font-medium text-gray-600 hover:text-soft-gold dark:text-white/60 dark:hover:text-soft-gold"
+                >
+                    Sair
+                </Link>
+            </header>
+
+            <main
+                className={cn(
+                    'mx-auto grid w-full max-w-6xl gap-8 px-4 py-6 sm:px-8 lg:gap-12 lg:py-10',
+                    isReady ? 'max-w-4xl' : 'lg:grid-cols-[minmax(0,1fr)_280px]',
+                )}
+            >
+                <section className="flex min-w-0 flex-col gap-6">
+                    <StepIndicator steps={steps.map(key => STEP_LABELS[key])} current={currentIndex} />
+
+                    {createdEventError && (
+                        <div className="flex flex-col gap-3 rounded-2xl border border-gray bg-white p-5 dark:border-white/10 dark:bg-matte-black-contrast sm:p-8">
+                            <p className="text-matte-black dark:text-snow-white">
+                                Não conseguimos carregar o seu evento. Ele continua salvo no seu painel.
+                            </p>
+                            <Button type="primary" className="w-full sm:w-auto" href="/painel/eventos">
+                                Ver meus eventos
+                            </Button>
+                        </div>
+                    )}
+
+                    {isReady && <ReadyStep event={createdEvent} firstName={user?.name?.split(' ')[0]} />}
+
+                    <div
+                        className={cn(
+                            'flex flex-col gap-6 rounded-2xl border border-gray bg-white p-5 shadow-theme-xs dark:border-white/10 dark:bg-matte-black-contrast sm:p-8',
+                            (isReady || createdEventError) && 'hidden',
+                        )}
+                    >
+                        {stepKey === 'event' && (
+                            <FormProvider {...eventForm}>
+                                <StepHeader
+                                    title="Vamos começar pelo seu evento"
+                                    subtitle="Dá para mudar tudo depois, no painel."
+                                />
+                                <div className="flex flex-col gap-4">
+                                    <HookFormInput
+                                        name="name"
+                                        label="Nome do evento"
+                                        placeholder="Ex.: Casamento Ana & João"
+                                        autoComplete="off"
+                                        required
+                                    />
+                                    <HookFormDatePicker
+                                        name="date"
+                                        label="Data do evento"
+                                        format="DD/MM/YYYY"
+                                        inputReadOnly
+                                        required
+                                        disabledDate={current =>
+                                            current && current.isBefore(dayjs().startOf('day'))
+                                        }
+                                    />
+                                </div>
+                                <StepActions>
+                                    <Button
+                                        type="primary"
+                                        className="w-full sm:w-auto sm:px-10"
+                                        onClick={handleEventNext}
+                                    >
+                                        Continuar
+                                    </Button>
+                                </StepActions>
+                            </FormProvider>
+                        )}
+
+                        {stepKey === 'customize' && (
+                            <FormProvider {...eventForm}>
+                                <StepHeader
+                                    title="Deixe com a cara de vocês"
+                                    subtitle="A foto de capa aparece para o convidado ao escanear o QR code. Esta etapa é opcional."
+                                />
+                                <div className="lg:hidden">
+                                    <GuestPreview name={name} image={image} />
+                                </div>
+                                <div className="flex flex-col gap-4">
+                                    <HookFormUpload name="image" label="Foto de capa" />
+                                    <HookFormTextArea
+                                        name="description"
+                                        label="Mensagem de boas-vindas"
+                                        placeholder="Ex.: Que alegria ter você aqui! Compartilhe as fotos que tirar hoje."
+                                        rows={5}
+                                        maxLength={280}
+                                        className="h-auto min-h-32 resize-none"
+                                    />
+                                </div>
+                                <StepActions onBack={goBack}>
+                                    <Button
+                                        type="primary"
+                                        className="w-full sm:w-auto sm:px-10"
+                                        onClick={handleCustomizeNext}
+                                    >
+                                        Continuar
+                                    </Button>
+                                </StepActions>
+                            </FormProvider>
+                        )}
+
+                        {stepKey === 'account' && (
+                            <FormProvider {...accountForm}>
+                                <form onSubmit={handleAccountSubmit} className="flex flex-col gap-6">
+                                    <StepHeader
+                                        title={
+                                            hasAccount
+                                                ? 'Que bom te ver de novo'
+                                                : 'Crie sua conta para salvar o evento'
+                                        }
+                                        subtitle={
+                                            hasAccount ? (
+                                                <>
+                                                    Entre para salvar <b>{name}</b> na sua conta.
+                                                </>
+                                            ) : (
+                                                'É por ela que você acompanha as fotos e baixa o álbum depois.'
+                                            )
+                                        }
+                                    />
+                                    <div className="flex flex-col gap-4">
+                                        {!hasAccount && (
+                                            <HookFormInput
+                                                name="name"
+                                                label="Seu nome"
+                                                autoComplete="name"
+                                                required
+                                            />
+                                        )}
+                                        <HookFormInput
+                                            name="email"
+                                            label="E-mail"
+                                            type="email"
+                                            autoComplete="email"
+                                            required
+                                        />
+                                        <HookFormInputPassword
+                                            name="password"
+                                            label="Senha"
+                                            autoComplete={hasAccount ? 'current-password' : 'new-password'}
+                                            required
+                                        />
+                                    </div>
+                                    <StepActions onBack={goBack}>
+                                        <Button
+                                            type="primary"
+                                            htmlType="submit"
+                                            className="w-full sm:w-auto sm:px-10"
+                                            loading={isAuthenticating}
+                                        >
+                                            {hasAccount ? 'Entrar e continuar' : 'Criar conta e continuar'}
+                                        </Button>
+                                        <Button
+                                            className="w-full border-none shadow-none sm:w-auto"
+                                            onClick={() => {
+                                                accountForm.clearErrors();
+                                                accountForm.setValue('hasAccount', !hasAccount);
+                                            }}
+                                        >
+                                            {hasAccount ? 'Não tenho conta' : 'Já tenho conta'}
+                                        </Button>
+                                    </StepActions>
+                                </form>
+                            </FormProvider>
+                        )}
+
+                        {stepKey === 'review' && (
+                            <FormProvider {...eventForm}>
+                                <StepHeader
+                                    title={isForTesting ? 'Tudo certo?' : 'Tudo certo? Falta só o pagamento'}
+                                    subtitle="Confira os dados antes de continuar."
+                                />
+                                <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 rounded-xl bg-snow-white p-4 text-sm dark:bg-matte-black">
+                                    <dt className="text-gray-500 dark:text-white/50">Evento</dt>
+                                    <dd className="font-medium text-matte-black break-words dark:text-snow-white">
+                                        {summaryName}
+                                    </dd>
+                                    <dt className="text-gray-500 dark:text-white/50">Data</dt>
+                                    <dd className="font-medium text-matte-black first-letter:uppercase dark:text-snow-white">
+                                        {formatLongDate(summaryDate)}
+                                    </dd>
+                                </dl>
+                                {!createdEvent && (
+                                    <button
+                                        type="button"
+                                        onClick={() => goTo('event')}
+                                        className="-mt-3 self-start text-sm font-medium text-champagne-dark hover:underline dark:text-soft-gold"
+                                    >
+                                        Editar dados
+                                    </button>
+                                )}
+
+                                {!isForTesting && (
+                                    <div className="rounded-xl border border-soft-gold/40 bg-champagne/40 p-4 dark:border-soft-gold-dark/40 dark:bg-soft-gold-dark/10">
+                                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                                            <p className="font-semibold text-matte-black dark:text-snow-white">
+                                                Plano Evento
+                                            </p>
+                                            {plan && (
+                                                <p className="text-2xl font-bold text-matte-black dark:text-snow-white">
+                                                    {formatPrice(plan.price / 100)}
+                                                </p>
+                                            )}
+                                        </div>
+                                        <ul className="mt-2 flex list-disc flex-col gap-1 pl-5 text-sm text-gray-700 dark:text-white/70">
+                                            <li>Convidados enviam fotos sem baixar app nem criar conta</li>
+                                            <li>Fotos ao vivo no telão da festa</li>
+                                            <li>Álbum online e download das fotos</li>
+                                            {Boolean(plan?.accessDays) && (
+                                                <li>
+                                                    Fotos disponíveis por {plan?.accessDays} dias depois do
+                                                    evento
+                                                </li>
+                                            )}
+                                        </ul>
+                                        <p className="mt-3 text-xs text-gray-500 dark:text-white/50">
+                                            Pagamento único, sem mensalidade, processado com segurança pela
+                                            Stripe.
+                                        </p>
+                                    </div>
+                                )}
+
+                                {isAdmin && !createdEvent && (
+                                    <HookFormSwitch
+                                        name="isForTesting"
+                                        label="Evento de teste (sem pagamento)"
+                                    />
+                                )}
+
+                                <StepActions onBack={createdEvent ? undefined : goBack}>
+                                    <Button
+                                        type="primary"
+                                        className="w-full sm:w-auto sm:px-10"
+                                        loading={isPreparingEvent && !isPaymentModalOpen}
+                                        onClick={handleCreateEvent}
+                                    >
+                                        {isForTesting ? 'Criar evento' : 'Ir para o pagamento'}
+                                    </Button>
+                                </StepActions>
+                            </FormProvider>
+                        )}
+                    </div>
+                </section>
+
+                <aside className={cn('hidden', !isReady && 'lg:block')}>
+                    <div className="sticky top-10">
+                        <GuestPreview name={summaryName} image={image} />
+                    </div>
+                </aside>
+            </main>
+
+            <PaymentWaitingModal
+                open={isPaymentModalOpen}
+                paymentUrl={paymentUrl}
+                isCheckingStatus={isFetchingCreatedEvent}
+                onCheckStatus={() => refetchCreatedEvent()}
+                onClose={() => setIsPaymentModalOpen(false)}
+            />
+
+            <div className="fixed bottom-6 right-6 z-50">
+                <ThemeToggleButton type="secondary" />
+            </div>
+        </div>
+    );
+}
+
+export default function CreateEventOnboardingPage() {
+    return (
+        <Suspense fallback={<LoadingScreen />}>
+            <CreateEventOnboarding />
+        </Suspense>
+    );
+}

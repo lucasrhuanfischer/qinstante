@@ -93,7 +93,7 @@ export default function Home() {
                         </Paragraph>
                     </div>
                     <div className="flex flex-row flex-wrap gap-4 justify-center mt-2">
-                        <LinkButton type="primary" href="/cadastro" className="px-20 py-5 md:px-10">
+                        <LinkButton type="primary" href="/criar-evento" className="px-20 py-5 md:px-10">
                             Criar meu evento
                         </LinkButton>
                         <Button

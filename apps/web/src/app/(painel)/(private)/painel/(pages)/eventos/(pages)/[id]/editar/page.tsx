@@ -29,6 +29,7 @@ export default function EditEventPage() {
         if (event) {
             updateEventMutation.mutate({
                 ...data,
+                slug: isAdmin ? data.slug : event.slug,
                 id: event.id,
                 startAt: data.dates[0]!,
                 endAt: data.dates[1]!,

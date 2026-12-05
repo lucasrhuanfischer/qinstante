@@ -13,6 +13,11 @@ export default class PlanService {
         return data;
     }
 
+    async findEventPlan(): Promise<FindPlanByIdResponse> {
+        const { data } = await this.client.get<FindPlanByIdResponse>(`${this.baseUrl}/event`);
+        return data;
+    }
+
     async findById(id: string): Promise<FindPlanByIdResponse> {
         const { data } = await this.client.get<FindPlanByIdResponse>(`${this.baseUrl}/${id}`);
         return data;

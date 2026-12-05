@@ -27,6 +27,7 @@ export function EventForm({ action = 'create' }: EventFormProps) {
 
     const isAdmin = user?.type === UserTypeEnum.ADMIN;
     const slug = watch('slug');
+    const isSlugLocked = action === 'update' && !isAdmin;
 
     const { options: usersOptions, isLoading: isLoadingUsers } = useListUsers(
         { limit: 1000, types: [UserTypeEnum.COMMON] },
@@ -35,7 +36,7 @@ export function EventForm({ action = 'create' }: EventFormProps) {
 
     const handleChangeName = (e: ChangeEvent<HTMLInputElement>) => {
         const { value } = e.target;
-        if (value) {
+        if (value && !isSlugLocked) {
             setValue('slug', value?.trim().toLowerCase().replace(/ /g, '-') || '');
             clearErrors('slug');
         }
@@ -57,8 +58,14 @@ export function EventForm({ action = 'create' }: EventFormProps) {
                 </div>
                 <div className="space-y-4">
                     <>
-                        <HookFormInput name="slug" label="Link de Acesso" required />
-                        {slug && (
+                        <HookFormInput name="slug" label="Link de Acesso" required disabled={isSlugLocked} />
+                        {isSlugLocked && (
+                            <Paragraph className="block p-0 text-start text-sm opacity-50">
+                                O link não pode ser alterado depois que o evento é criado, porque o QR code já
+                                pode ter sido impresso. Fale com o suporte se precisar trocá-lo.
+                            </Paragraph>
+                        )}
+                        {slug && !isSlugLocked && (
                             <Paragraph className="text-sm opacity-50 block text-start p-0">
                                 Exemplo do link de acesso: {currentDomain}/eventos/{slug}
                             </Paragraph>
