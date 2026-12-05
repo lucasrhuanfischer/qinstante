@@ -31,8 +31,8 @@ export function GuestPreview({ name, image }: GuestPreviewProps) {
 
     return (
         <figure className="mx-auto w-full max-w-[260px]" aria-label="Prévia da tela do convidado no celular">
-            <div className="relative aspect-[9/19] overflow-hidden rounded-[2.5rem] border-[8px] border-matte-black bg-matte-black shadow-xl">
-                <div className="absolute left-1/2 top-2 z-10 h-5 w-20 -translate-x-1/2 rounded-full bg-matte-black" />
+            <div className="relative aspect-[9/19] overflow-hidden rounded-[2.5rem] border-[8px] border-matte-black bg-matte-black shadow-xl dark:border-gray-700 dark:bg-gray-700 dark:shadow-black/60 dark:ring-1 dark:ring-white/10">
+                <div className="absolute left-1/2 top-2 z-10 h-5 w-20 -translate-x-1/2 rounded-full bg-matte-black dark:bg-black dark:ring-1 dark:ring-gray-700" />
 
                 <div className="flex h-full flex-col overflow-hidden rounded-[2rem]">
                     <div className="flex items-center justify-between border-b border-gray-200 bg-snow-white px-3 pb-2 pt-8 dark:border-gray-700 dark:bg-matte-black">
