@@ -34,6 +34,12 @@ export class UpdateEventService {
       throw new UpdateEventErrors.NotFoundError();
     }
 
+    const isOwner = currentEvent.userId.toValue() === dto.userId;
+
+    if (!dto.isAdmin && !isOwner) {
+      throw new UpdateEventErrors.NotFoundError();
+    }
+
     if (!dto.isAdmin) {
       dto.userId = undefined;
       dto.availableUntil = undefined;
