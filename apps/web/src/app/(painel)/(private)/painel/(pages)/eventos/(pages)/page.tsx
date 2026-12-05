@@ -1,13 +1,11 @@
 'use client';
 
-import { PlusOutlined } from '@ant-design/icons';
-import { useRouter } from 'next/navigation';
-
 import { EventsTable } from '../(components)/EventsTable';
+import { NewEventButtons } from '../(components)/NewEventButtons';
 
 import PageBreadcrumb from '@/shared/components/ui/pageBreadCrumb';
 import { InputSearch, Select } from '@/shared/components/form';
-import { AddButton, Container } from '@/shared/components/ui';
+import { Container } from '@/shared/components/ui';
 import { Box } from '@/shared/components/ui/box';
 import { useEventCrud } from '../../../../../../../shared/hooks/useEventCrud';
 import { EventStatusEnum, UserTypeEnum } from '@/shared/types/dtos';
@@ -16,7 +14,6 @@ import { EVENT_STATUS_OPTIONS } from '@/shared/consts/event';
 import useQueryParams from '@/shared/hooks/useQueryParams';
 
 export default function EventsPage() {
-    const router = useRouter();
     const user = useAuth(state => state.user);
     const isAdmin = user?.type === UserTypeEnum.ADMIN;
 
@@ -39,18 +36,7 @@ export default function EventsPage() {
 
     return (
         <Box className="bg-snow-white dark:bg-matte-black-contrast ">
-            <PageBreadcrumb
-                pageTitle="Eventos"
-                sideElement={
-                    <AddButton
-                        type="primary"
-                        icon={<PlusOutlined />}
-                        onClick={() => router.push('/painel/eventos/cadastrar')}
-                    >
-                        Novo Evento
-                    </AddButton>
-                }
-            />
+            <PageBreadcrumb pageTitle="Eventos" sideElement={<NewEventButtons />} />
             <Container>
                 <Box className="mb-4 space-y-4">
                     <Box className="flex flex-col gap-2 justify-end items-end md:flex-row">
