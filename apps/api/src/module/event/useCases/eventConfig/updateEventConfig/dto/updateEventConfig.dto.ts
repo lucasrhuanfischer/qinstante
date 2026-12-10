@@ -8,4 +8,10 @@ export class UpdateEventConfigDTO extends PartialType(OmitType(EventConfigDTO, [
 
   @ApiHideProperty()
   eventId: string;
+
+  @ApiHideProperty()
+  userId?: string;
+
+  @ApiHideProperty()
+  isAdmin?: boolean;
 }
