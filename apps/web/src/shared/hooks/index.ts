@@ -11,3 +11,4 @@ export * from './useApi';
 export * from './useResponsiveLimit';
 export * from './useQueryParams';
 export * from './useListUsers';
+export * from './useIdentifyEventGuest';
