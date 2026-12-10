@@ -1,5 +1,6 @@
 import { AxiosInstance } from 'axios';
 import { BaseService } from '@/lib/baseService';
+import { UpdateResponse } from '@/shared/types/utils';
 import { IdentifyEventGuestRequest, IdentifyEventGuestResponse } from './types';
 
 export default class EventGuestService extends BaseService {
@@ -11,6 +12,13 @@ export default class EventGuestService extends BaseService {
 
     async identify(dto: IdentifyEventGuestRequest): Promise<IdentifyEventGuestResponse> {
         const { data } = await this.client.post<IdentifyEventGuestResponse>(`${this.baseUrl}/identify`, dto);
+        return data;
+    }
+
+    async disqualify(id: string, disqualified: boolean): Promise<UpdateResponse> {
+        const { data } = await this.client.put<UpdateResponse>(`${this.baseUrl}/${id}/disqualification`, {
+            disqualified,
+        });
         return data;
     }
 }

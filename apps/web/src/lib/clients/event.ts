@@ -6,6 +6,7 @@ import { getCookie, removeCookie } from '@/shared/utils/helpers/cookies';
 import FormattedError from '@/shared/utils/helpers/formattedError';
 import MemoryService from '../services/memory/service';
 import EventGuestService from '../services/eventGuest/service';
+import ChallengeService from '../services/challenge/service';
 import { EVENT_REDIRECT_SECONDS } from '@/shared/consts/event';
 
 class EventClient {
@@ -16,6 +17,7 @@ class EventClient {
     readonly eventService: EventService;
     readonly memoryService: MemoryService;
     readonly eventGuestService: EventGuestService;
+    readonly challengeService: ChallengeService;
 
     constructor() {
         this.client = this.buildClient();
@@ -25,6 +27,7 @@ class EventClient {
         this.eventService = new EventService(this.client);
         this.memoryService = new MemoryService(this.client);
         this.eventGuestService = new EventGuestService(this.client);
+        this.challengeService = new ChallengeService(this.client);
     }
 
     private buildClient() {
