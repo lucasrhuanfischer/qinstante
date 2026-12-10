@@ -1,4 +1,4 @@
-import { CameraOutlined, PictureOutlined, UploadOutlined } from '@ant-design/icons';
+import { CameraOutlined, PictureOutlined, TrophyOutlined, UploadOutlined } from '@ant-design/icons';
 import { UploadFile } from 'antd';
 import Image from 'next/image';
 import { useEffect, useState } from 'react';
@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 interface GuestPreviewProps {
     name?: string;
     image?: UploadFile[];
+    challengesEnabled?: boolean;
 }
 
 function useObjectUrl(file?: Blob) {
@@ -26,7 +27,7 @@ function useObjectUrl(file?: Blob) {
     return url;
 }
 
-export function GuestPreview({ name, image }: GuestPreviewProps) {
+export function GuestPreview({ name, image, challengesEnabled }: GuestPreviewProps) {
     const coverUrl = useObjectUrl(image?.[0]?.originFileObj);
 
     return (
@@ -65,6 +66,15 @@ export function GuestPreview({ name, image }: GuestPreviewProps) {
                                 <UploadOutlined /> Carregar fotos
                             </span>
                         </div>
+                        {challengesEnabled && (
+                            <div className="flex w-full items-start gap-2 rounded-lg border border-soft-gold/40 bg-snow-white p-2 text-left dark:border-soft-gold-dark/50 dark:bg-matte-black">
+                                <TrophyOutlined className="mt-0.5 text-xs text-soft-gold dark:text-soft-gold-dark" />
+                                <p className="text-[11px] leading-snug text-matte-black dark:text-snow-white">
+                                    <span className="font-bold">Desafio:</span> Tire uma foto comendo um
+                                    brigadeiro
+                                </p>
+                            </div>
+                        )}
                     </div>
 
                     <div className="flex items-center justify-around border-t border-gray-200 bg-white pb-4 pt-2 text-base dark:border-gray-700 dark:bg-matte-black">

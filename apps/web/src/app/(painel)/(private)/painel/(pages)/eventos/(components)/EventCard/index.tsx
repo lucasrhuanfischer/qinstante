@@ -1,6 +1,12 @@
 import { useRouter } from 'next/navigation';
 
-import { CreditCardOutlined, EditFilled, PictureOutlined, QrcodeOutlined } from '@ant-design/icons';
+import {
+    CreditCardOutlined,
+    EditFilled,
+    PictureOutlined,
+    QrcodeOutlined,
+    TrophyOutlined,
+} from '@ant-design/icons';
 import ResponsiveImage from '@/shared/components/ui/responsiveImage';
 import { formatDate } from '@/shared/utils';
 import { EventDTO, EventStatusEnum } from '@/shared/types/dtos';
@@ -37,6 +43,12 @@ export const EventCard = ({ event, detailed }: EventCardProps) => {
             label: 'Editar',
             icon: <EditFilled className="text-soft-gold dark:text-soft-gold-dark scale-150" />,
             onClick: () => router.push(`/painel/eventos/${event.id}/editar`),
+        },
+        {
+            key: 'challenges',
+            label: 'Desafios',
+            icon: <TrophyOutlined className="text-soft-gold dark:text-soft-gold-dark scale-150" />,
+            onClick: () => router.push(`/painel/eventos/${event.id}/desafios`),
         },
     ];
 

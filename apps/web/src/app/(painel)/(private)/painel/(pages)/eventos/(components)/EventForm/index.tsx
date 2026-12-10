@@ -85,6 +85,16 @@ export function EventForm({ action = 'create' }: EventFormProps) {
 
                     <HookFormUpload name="image" label="Foto do evento" />
 
+                    <div className="flex flex-col gap-1 rounded-lg border border-gray-200 p-3 dark:border-white/15">
+                        <HookFormSwitch
+                            name="challengesEnabled"
+                            label="Desafios e ranking para os convidados"
+                        />
+                        <Paragraph className="block p-0 text-start text-sm text-gray-600 dark:text-white/60">
+                            Os convidados recebem desafios de foto e disputam um ranking durante a festa.
+                        </Paragraph>
+                    </div>
+
                     {isAdmin && action === 'create' && (
                         <div className="flex justify-end">
                             <HookFormSwitch

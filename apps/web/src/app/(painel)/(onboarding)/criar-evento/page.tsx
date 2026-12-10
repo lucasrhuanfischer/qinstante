@@ -180,7 +180,7 @@ function CreateEventOnboarding() {
 
     const eventForm = useForm({
         resolver: yupResolver(onboardingEventSchema),
-        defaultValues: { name: '', description: '', isForTesting: false },
+        defaultValues: { name: '', description: '', isForTesting: false, challengesEnabled: true },
     });
 
     const accountForm = useForm({
@@ -188,9 +188,9 @@ function CreateEventOnboarding() {
         defaultValues: { hasAccount: false, name: '', email: '', password: '' },
     });
 
-    const [name, image, date, isForTesting] = useWatch({
+    const [name, image, date, isForTesting, challengesEnabled] = useWatch({
         control: eventForm.control,
-        name: ['name', 'image', 'date', 'isForTesting'],
+        name: ['name', 'image', 'date', 'isForTesting', 'challengesEnabled'],
     });
     const hasAccount = useWatch({ control: accountForm.control, name: 'hasAccount' });
 
@@ -277,6 +277,7 @@ function CreateEventOnboarding() {
                 startAt: startOfDay(eventDate),
                 endAt: endOfDay(eventDate),
                 image: values.image?.[0]?.originFileObj,
+                challengesEnabled: Boolean(values.challengesEnabled),
                 ...(isAdmin && { isForTesting: Boolean(values.isForTesting) }),
             });
 
@@ -386,7 +387,11 @@ function CreateEventOnboarding() {
                                     subtitle="A foto de capa aparece para o convidado ao escanear o QR code. Esta etapa é opcional."
                                 />
                                 <div className="lg:hidden">
-                                    <GuestPreview name={name} image={image} />
+                                    <GuestPreview
+                                        name={name}
+                                        image={image}
+                                        challengesEnabled={challengesEnabled}
+                                    />
                                 </div>
                                 <div className="flex flex-col gap-4">
                                     <HookFormUpload name="image" label="Foto de capa" />
@@ -398,6 +403,16 @@ function CreateEventOnboarding() {
                                         maxLength={280}
                                         className="h-auto min-h-32 resize-none"
                                     />
+                                    <div className="flex flex-col gap-1 rounded-lg border border-gray-200 p-3 dark:border-white/15">
+                                        <HookFormSwitch
+                                            name="challengesEnabled"
+                                            label="Desafios e ranking para os convidados"
+                                        />
+                                        <p className="text-sm text-gray-600 dark:text-white/60">
+                                            Os convidados recebem desafios de foto e disputam um ranking durante
+                                            a festa. Você pode mudar os desafios depois.
+                                        </p>
+                                    </div>
                                 </div>
                                 <StepActions onBack={goBack}>
                                     <Button
@@ -491,6 +506,14 @@ function CreateEventOnboarding() {
                                     <dd className="font-medium text-matte-black first-letter:uppercase dark:text-snow-white">
                                         {formatLongDate(summaryDate)}
                                     </dd>
+                                    {!createdEvent && (
+                                        <>
+                                            <dt className="text-gray-500 dark:text-white/50">Desafios</dt>
+                                            <dd className="font-medium text-matte-black dark:text-snow-white">
+                                                {challengesEnabled ? 'Ligados' : 'Desligados'}
+                                            </dd>
+                                        </>
+                                    )}
                                 </dl>
                                 {!createdEvent && (
                                     <button
@@ -556,7 +579,13 @@ function CreateEventOnboarding() {
 
                 <aside className={cn('hidden', !isReady && 'lg:block')}>
                     <div className="sticky top-10">
-                        <GuestPreview name={summaryName} image={image} />
+                        <GuestPreview
+                            name={summaryName}
+                            image={image}
+                            challengesEnabled={
+                                createdEvent ? createdEvent.challengesEnabled : challengesEnabled
+                            }
+                        />
                     </div>
                 </aside>
             </main>
