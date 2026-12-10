@@ -11,6 +11,7 @@ import { isEmpty } from '@/shared/core/utils/undefinedHelpers';
 
 export function fakeMemory(overrides?: Partial<MemoryModel>): Memory {
   const fileId = overrides?.fileId ? new UniqueEntityID(overrides.fileId) : undefined;
+  const guestId = overrides?.guestId ? new UniqueEntityID(overrides.guestId) : undefined;
 
   return Memory.create(
     {
@@ -21,6 +22,7 @@ export function fakeMemory(overrides?: Partial<MemoryModel>): Memory {
       eventId: UniqueEntityID.create(overrides?.eventId ?? faker.string.uuid()),
       ipAddress: IpAddress.create(overrides?.ipAddress ?? faker.internet.ip()),
       fileId,
+      guestId,
     },
     new UniqueEntityID(overrides?.id ?? faker.string.uuid()),
   );

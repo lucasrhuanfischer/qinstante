@@ -1,4 +1,4 @@
-import { FileFieldsInterceptor } from '@nest-lab/fastify-multer';
+import { File, FileFieldsInterceptor } from '@nest-lab/fastify-multer';
 import { Controller, Post, UseGuards, Inject, Ip, UseInterceptors, UploadedFiles } from '@nestjs/common';
 import { ApiConsumes, ApiTags } from '@nestjs/swagger';
 
@@ -11,11 +11,12 @@ import MemoryMapper from '@/module/event/mappers/memory.mapper';
 import ITransactionManager, {
   ITransactionManagerSymbol,
 } from '@/shared/core/infra/transactionManager.interface';
-import { ValidatedBody } from '@/shared/decorators';
+import { GetEventSession, ValidatedBody } from '@/shared/decorators';
 import { GetEvent } from '@/shared/decorators/getEvent.decorator';
 import { EventEndAtGuard } from '@/shared/guards/eventEndAt.guard';
 import { JwtEventAuthGuard } from '@/shared/guards/jwtEventAuth.guard';
 import { FileValidatorInterceptor } from '@/shared/interceptors/fileValidator.interceptor';
+import { EventSession } from '@/shared/types/user';
 
 @Controller('/memory')
 @ApiTags('memory')
@@ -35,14 +36,16 @@ export class CreateMemoryController {
     @ValidatedBody() body: CreateMemoryDTO,
     @Ip() ipAddress: string,
     @UploadedFiles() file: { image?: File[] },
+    @GetEventSession() session: EventSession,
   ): Promise<MemoryDTO> {
     const result = await this.transactionManager.run(() =>
       this.useCase.execute({
+        ...body,
         eventId: event.id.toValue(),
         ipAddress,
         image: file?.image?.[0],
         event,
-        ...body,
+        guestId: session?.guestId ?? undefined,
       }),
     );
 

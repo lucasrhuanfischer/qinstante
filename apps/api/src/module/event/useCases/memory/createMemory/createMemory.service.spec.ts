@@ -96,6 +96,26 @@ describe('CreateMemoryService', () => {
     expect(result.message).toEqual(memory.message);
   });
 
+  it('should link the memory to the identified guest', async () => {
+    const guestId = faker.string.uuid();
+    const payload = makePayload({ guestId });
+
+    memoryRepoMock.create.mockImplementationOnce(async (memory) => memory);
+
+    const result = await service.execute(payload);
+
+    expect(memoryRepoMock.create.mock.calls[0][0].guestId.toValue()).toBe(guestId);
+    expect(result.guestId.toValue()).toBe(guestId);
+  });
+
+  it('should keep an anonymous memory without guest', async () => {
+    memoryRepoMock.create.mockImplementationOnce(async (memory) => memory);
+
+    await service.execute(makePayload());
+
+    expect(memoryRepoMock.create.mock.calls[0][0].guestId).toBeUndefined();
+  });
+
   it('should throw an error if the ip address is not valid', async () => {
     process.env.NODE_ENV = 'staging';
 

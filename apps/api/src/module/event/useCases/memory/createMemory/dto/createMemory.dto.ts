@@ -29,4 +29,7 @@ export class CreateMemoryDTO {
 
   @ApiHideProperty()
   image: File;
+
+  @ApiHideProperty()
+  guestId?: string;
 }

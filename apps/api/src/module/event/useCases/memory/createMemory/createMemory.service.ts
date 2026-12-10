@@ -31,6 +31,7 @@ export class CreateMemoryService {
       message: dto.message,
       identifier: dto.identifier,
       ipAddress: IpAddress.create(dto.ipAddress),
+      guestId: UniqueEntityID.createOrUndefined(dto.guestId),
     });
 
     const file = await this.addFileService.execute({ file: dto.image, event: dto.event });
