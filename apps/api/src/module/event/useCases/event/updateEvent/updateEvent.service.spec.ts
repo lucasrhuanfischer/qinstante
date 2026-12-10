@@ -10,6 +10,7 @@ import { AddAccessToEvent } from '@/module/event/domain/eventAccess/services/add
 import { IEventRepositorySymbol } from '@/module/event/repositories/event.repository.interface';
 import { fakeEvent } from '@/module/event/repositories/tests/entities/fakeEvent';
 import { FakeEventRepository } from '@/module/event/repositories/tests/repositories/fakeEvent.repository';
+import { SeedDefaultChallengesService } from '@/module/event/useCases/challenge/seedDefaultChallenges/seedDefaultChallenges.service';
 import { ReplaceFileService } from '@/module/shared/domain/file/services/replaceFile/replaceFile.service';
 import { fakeFile } from '@/module/shared/repositories/tests/entities/fakeFile';
 import { FakeFileRepository } from '@/module/shared/repositories/tests/repositories/fakeFile.repository';
@@ -41,6 +42,7 @@ describe('UpdateEventService', () => {
   const fileStoreServiceMock = new FakeFileStoreService();
 
   replaceFileService = new ReplaceFileService(fileRepoMock, fileStoreServiceMock);
+  const seedDefaultChallengesMock = { execute: jest.fn() };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -59,6 +61,7 @@ describe('UpdateEventService', () => {
           useValue: replaceFileService,
         },
         AddAccessToEvent,
+        { provide: SeedDefaultChallengesService, useValue: seedDefaultChallengesMock },
       ],
     }).compile();
 
@@ -236,5 +239,54 @@ describe('UpdateEventService', () => {
     expect(eventRepoMock.update).toHaveBeenCalled();
 
     expect(eventRepoMock.update).toHaveBeenCalledWith(expect.objectContaining({ status: event.status }));
+  });
+
+  describe('challenges', () => {
+    const ownerId = faker.string.uuid();
+
+    const execute = (event: ReturnType<typeof fakeEvent>, overrides = {}) => {
+      eventRepoMock.findCompleteById.mockResolvedValueOnce(event);
+      eventRepoMock.update.mockResolvedValueOnce(event.id.toValue());
+
+      return service.execute({ id: event.id.toValue(), userId: ownerId, ...overrides });
+    };
+
+    it('should seed the default challenges when the organizer turns them on', async () => {
+      const event = fakeEvent({ userId: ownerId, challengesEnabled: false });
+
+      await execute(event, { challengesEnabled: true });
+
+      expect(eventRepoMock.update.mock.calls[0][0].challengesEnabled).toBe(true);
+      expect(seedDefaultChallengesMock.execute).toHaveBeenCalledWith({ eventId: event.id });
+    });
+
+    it('should not seed again when challenges were already on', async () => {
+      const event = fakeEvent({ userId: ownerId, challengesEnabled: true });
+
+      await execute(event, { challengesEnabled: true });
+
+      expect(seedDefaultChallengesMock.execute).not.toHaveBeenCalled();
+    });
+
+    it('should keep the current flag and prize when the form does not send the flag', async () => {
+      const event = fakeEvent({ userId: ownerId, challengesEnabled: true, challengePrize: 'Espumante' });
+
+      await execute(event, { name: 'Novo nome' });
+
+      const updated = eventRepoMock.update.mock.calls[0][0];
+      expect(updated.challengesEnabled).toBe(true);
+      expect(updated.challengePrize).toBe('Espumante');
+      expect(seedDefaultChallengesMock.execute).not.toHaveBeenCalled();
+    });
+
+    it('should turn challenges off without touching the prize', async () => {
+      const event = fakeEvent({ userId: ownerId, challengesEnabled: true, challengePrize: 'Espumante' });
+
+      await execute(event, { challengesEnabled: false });
+
+      const updated = eventRepoMock.update.mock.calls[0][0];
+      expect(updated.challengesEnabled).toBe(false);
+      expect(updated.challengePrize).toBe('Espumante');
+    });
   });
 });
