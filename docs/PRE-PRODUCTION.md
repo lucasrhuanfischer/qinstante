@@ -129,3 +129,28 @@ Sem estes, o produto está inseguro ou uma cobrança pode ser burlada.
 - `curl -s https://qinstante.com.br/robots.txt` traz `Sitemap: https://qinstante.com.br/sitemap.xml`, e o `sitemap.xml` lista as três URLs com o mesmo domínio.
 - No Search Console, a propriedade aparece verificada, o sitemap aparece como processado sem erro e a inspeção de URL diz que a home está no Google.
 - No Sharing Debugger do Facebook, um link real de evento mostra o nome e a capa do evento, e não a home.
+
+---
+
+## Antes de ligar a identificação do convidado
+
+### 8. Política de privacidade do site
+
+- [ ] Página de política de privacidade publicada, com link no formulário "Participar" e no rodapé
+- [ ] Controlador do dado do convidado definido com advogado (o Qinstante, o organizador do evento ou os dois)
+
+**O que fazer.** A identificação do convidado coleta nome e telefone com aceite explícito, guarda a data do aceite e apaga o telefone quando o acesso ao evento acaba. A LGPD (art. 9º) pede que o titular tenha acesso fácil a como o dado é tratado: finalidade, por quanto tempo fica guardado, quem vê e como pedir exclusão. Escreva a política com essas respostas e leve ao advogado a pergunta sobre quem é o controlador. Hoje o organizador vê o telefone de quem fica entre os três primeiros do ranking, o que pesa nessa resposta.
+
+**O que acontece sem.** O formulário funciona e o aceite é válido para o MVP, mas a base legal fica mais frágil: o convidado não tem onde ler as regras completas nem um canal para pedir a exclusão do telefone antes do fim do evento.
+
+**Como verificar.** A página abre a partir do formulário "Participar" na tela de envio de fotos e responde: que dado é coletado, para quê, por quanto tempo, quem vê e como pedir exclusão.
+
+### 9. Chave estrangeira em `memory` no deploy da migration `event_guest_table`
+
+- [ ] Tamanho da tabela `memory` conferido no Supabase antes do merge
+
+**O que fazer.** A migration cria a tabela `event_guest` e adiciona `memory.guest_id` com chave estrangeira. O `ADD CONSTRAINT ... FOREIGN KEY` toma lock `SHARE ROW EXCLUSIVE` em `memory` e percorre a tabela para validar, o que bloqueia escrita (envio de foto) durante a varredura. Com milhares de linhas isso leva de milissegundos a poucos segundos. No SQL editor do Supabase, rode `SELECT count(*) FROM memory;`. Se passar de algumas centenas de milhares de linhas, troque a migration, antes do merge, por `ADD CONSTRAINT ... NOT VALID` seguido de `VALIDATE CONSTRAINT` (a validação não bloqueia escrita). Em qualquer caso, faça o merge fora do horário de festas.
+
+**O que acontece sem.** Num deploy durante um evento ao vivo com `memory` grande, os envios de foto ficam presos até a validação terminar e podem estourar o tempo limite no celular do convidado.
+
+**Como verificar.** Depois do deploy, `SELECT conname, convalidated FROM pg_constraint WHERE conname = 'memory_guest_id_fkey';` devolve uma linha com `convalidated = true`, e o log do container mostra a migration aplicada sem erro.
