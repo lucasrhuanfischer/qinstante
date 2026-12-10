@@ -15,7 +15,7 @@ export interface IAuthenticatedEventData {
 }
 
 const jwtService = new JwtService({
-  secret: process.env.JWT_SECRET,
+  secret: process.env.JWT_EVENT_SECRET,
 });
 
 async function generateToken(payload: ITokenPayloadEvent): Promise<ITokenResponse> {
@@ -29,10 +29,13 @@ async function generateToken(payload: ITokenPayloadEvent): Promise<ITokenRespons
   };
 }
 
-const eventId = uuid();
+const defaultEventId = uuid();
 
-export default async function getAuthenticatedEvent(): Promise<IAuthenticatedEventData> {
-  const { userId } = await getAuthenticatedUser();
+export default async function getAuthenticatedEvent(
+  eventId = defaultEventId,
+  ownerId?: string,
+): Promise<IAuthenticatedEventData> {
+  const userId = ownerId ?? (await getAuthenticatedUser()).userId;
 
   const event = await prisma.eventModel.upsert({
     where: { id: eventId, deletedAt: null },

@@ -1,26 +1,41 @@
 import { Inject, Injectable } from '@nestjs/common';
 
 import { UpdateEventConfigDTO } from './dto/updateEventConfig.dto';
+import UpdateEventConfigErrors from './updateEventConfig.error';
 
 import EventConfig from '@/module/event/domain/eventConfig';
+import {
+  IEventRepository,
+  IEventRepositorySymbol,
+} from '@/module/event/repositories/event.repository.interface';
 import {
   IEventConfigRepository,
   IEventConfigRepositorySymbol,
 } from '@/module/event/repositories/eventConfig.repository.interface';
-import GenericErrors from '@/shared/core/logic/genericErrors';
 import { coalesce } from '@/shared/core/utils/undefinedHelpers';
 
 @Injectable()
 export class UpdateEventConfigService {
-  constructor(@Inject(IEventConfigRepositorySymbol) private readonly eventConfigRepo: IEventConfigRepository) {}
+  constructor(
+    @Inject(IEventConfigRepositorySymbol) private readonly eventConfigRepo: IEventConfigRepository,
+    @Inject(IEventRepositorySymbol) private readonly eventRepo: IEventRepository,
+  ) {}
 
   async execute(dto: UpdateEventConfigDTO) {
-    const { id, eventId } = dto;
+    const { id, eventId, userId, isAdmin } = dto;
+
+    if (!isAdmin) {
+      const event = await this.eventRepo.findById(eventId);
+
+      if (!event?.isOwnedBy(userId)) {
+        throw new UpdateEventConfigErrors.NotFound();
+      }
+    }
 
     const currentEventConfig = await this.eventConfigRepo.findById(id);
 
     if (!currentEventConfig || currentEventConfig.eventId?.toValue() !== eventId) {
-      throw new GenericErrors.NotFound('Configuração do evento não encontrada');
+      throw new UpdateEventConfigErrors.NotFound();
     }
 
     const eventConfig = EventConfig.create(

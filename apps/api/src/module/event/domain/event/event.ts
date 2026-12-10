@@ -187,6 +187,10 @@ export default class Event extends Entity<IEventProps> {
     this.props.payment = payment;
   }
 
+  public isOwnedBy(userId?: string): boolean {
+    return !!userId && this.userId.toValue() === userId;
+  }
+
   public static create(props: IEventProps, id?: UniqueEntityID) {
     const guardedProps = Guard.againstNullOrUndefinedBulk([
       { argument: props.name, argumentName: 'nome' },

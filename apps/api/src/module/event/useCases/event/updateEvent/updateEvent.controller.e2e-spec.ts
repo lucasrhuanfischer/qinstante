@@ -3,6 +3,8 @@ import { prisma } from '@database/index';
 import { faker } from '@faker-js/faker';
 import { File } from '@nest-lab/fastify-multer';
 import { HttpStatus } from '@nestjs/common';
+import { addDays } from 'date-fns';
+import { v4 as uuid } from 'uuid';
 
 import { insertFakeEvent } from '@/module/event/repositories/tests/entities/fakeEvent';
 import { insertFakeEventAccess } from '@/module/event/repositories/tests/entities/fakeEventAccess';
@@ -11,6 +13,7 @@ import { S3StorageService } from '@/shared/services/fileStore/implementations/aw
 import { IAuthenticatedUserData } from '@/shared/test/helpers/getAuthenticatedUser';
 import getAuthenticatedUser from '@/shared/test/helpers/getAuthenticatedUser';
 import { request } from '@/shared/test/utils';
+import { UserTypeEnum } from '@/shared/types/user';
 
 const makeFile = (overrides?: File) => {
   return {
@@ -97,6 +100,59 @@ describe('UpdateEventController (e2e)', () => {
       expect(uploadedFile.id).not.toBe(event.fileId);
 
       expect(deletedFile).toBeNull();
+    });
+
+    it('should accept the panel multipart payload with an empty userId from a common owner', async () => {
+      const event = await insertFakeEvent({ userId: authInfos.userId });
+      const newName = faker.lorem.words(3);
+
+      await request()
+        .put(`/v1/event/${event.id}`)
+        .set('authorization', `Bearer ${authInfos.accessToken}`)
+        .field('name', newName)
+        .field('startAt', new Date().toISOString())
+        .field('endAt', addDays(new Date(), 2).toISOString())
+        .field('userId', '')
+        .expect(HttpStatus.OK);
+
+      const updatedEvent = await prisma.eventModel.findUnique({ where: { id: event.id } });
+
+      expect(updatedEvent.name).toBe(newName);
+      expect(updatedEvent.userId).toBe(authInfos.userId);
+    });
+
+    it('should keep the current owner when an admin sends an empty userId', async () => {
+      const admin = await getAuthenticatedUser(uuid(), UserTypeEnum.ADMIN);
+      const event = await insertFakeEvent({ userId: authInfos.userId });
+
+      await request()
+        .put(`/v1/event/${event.id}`)
+        .set('authorization', `Bearer ${admin.accessToken}`)
+        .field('name', faker.lorem.words(3))
+        .field('startAt', new Date().toISOString())
+        .field('endAt', addDays(new Date(), 2).toISOString())
+        .field('userId', '')
+        .expect(HttpStatus.OK);
+
+      const updatedEvent = await prisma.eventModel.findUnique({ where: { id: event.id } });
+
+      expect(updatedEvent.userId).toBe(authInfos.userId);
+    });
+
+    it('should return 404 and keep the event when it belongs to another user', async () => {
+      const event = await insertFakeEvent();
+
+      const response = await request()
+        .put(`/v1/event/${event.id}`)
+        .set('authorization', `Bearer ${authInfos.accessToken}`)
+        .field('name', 'Nome de outra conta')
+        .expect(HttpStatus.NOT_FOUND);
+
+      expect(response.body.message).toBe('Evento não encontrado');
+
+      const untouchedEvent = await prisma.eventModel.findUnique({ where: { id: event.id } });
+
+      expect(untouchedEvent.name).toBe(event.name);
     });
   });
 });

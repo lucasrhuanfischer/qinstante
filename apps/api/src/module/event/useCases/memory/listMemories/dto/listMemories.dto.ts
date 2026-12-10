@@ -1,3 +1,4 @@
+import { ApiHideProperty } from '@nestjs/swagger';
 import { MemoryModel } from '@prisma/client';
 import { IsOptional, IsUUID } from 'class-validator';
 
@@ -13,4 +14,13 @@ export class ListMemoriesDTO extends PaginationOrderQuery<MemoryModel> {
   @IsOptional()
   @ValidatedBoolean('ocultar')
   hidden?: boolean;
+
+  @ApiHideProperty()
+  userId?: string;
+
+  @ApiHideProperty()
+  isAdmin?: boolean;
+
+  @ApiHideProperty()
+  guestEventId?: string;
 }

@@ -1,20 +1,26 @@
 import { Inject, Injectable } from '@nestjs/common';
 
+import { FindEventByIdForGuestDTO } from './dto/findEventByIdForGuest.dto';
+import FindEventByIdForGuestErrors from './findEventByIdForGuest.error';
+
 import {
   IEventRepository,
   IEventRepositorySymbol,
 } from '@/module/event/repositories/event.repository.interface';
-import GenericErrors from '@/shared/core/logic/genericErrors';
 
 @Injectable()
 export class FindEventByIdForGuestService {
   constructor(@Inject(IEventRepositorySymbol) private readonly eventRepo: IEventRepository) {}
 
-  async execute(id: string) {
+  async execute({ id, guestEventId }: FindEventByIdForGuestDTO) {
+    if (!guestEventId || id !== guestEventId) {
+      throw new FindEventByIdForGuestErrors.NotFound();
+    }
+
     const event = await this.eventRepo.findCompleteById(id);
 
     if (!event) {
-      throw new GenericErrors.NotFound(`Evento não encontrado`);
+      throw new FindEventByIdForGuestErrors.NotFound();
     }
 
     return event;

@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiHideProperty, ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { ValidateNested } from 'class-validator';
 
@@ -17,4 +17,10 @@ export class UpdateBulkMemoryDTO {
   @ValidateNested({ each: true })
   @Type(() => UpdateBulkMemoryMemoryDTO)
   memories: UpdateBulkMemoryMemoryDTO[];
+
+  @ApiHideProperty()
+  userId?: string;
+
+  @ApiHideProperty()
+  isAdmin?: boolean;
 }

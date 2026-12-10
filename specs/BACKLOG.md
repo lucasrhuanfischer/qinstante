@@ -61,8 +61,8 @@ Sobre as **10 specs em `specs/`**, contadas do frontmatter em 2026-12-10. Nenhum
 
 | status | qtd |
 |--------|-----|
-| `proposed` | 5 |
-| `approved` | 2 |
+| `proposed` | 3 |
+| `approved` | 3 |
 | `in-progress` | 2 |
 | `done` (arquivadas) | 0 |
 | `deferred` | 1 |
@@ -116,8 +116,8 @@ pipeline completo em `docs/features/<id>/`; falta o merge.
 |---|----|-----------------|----------|
 | 1 | [`trial-event-and-passwordless-auth`](trial-event-and-passwordless-auth.md) | alto · M | `in-progress` (feature [`trial-event-and-passwordless-auth`](../docs/features/trial-event-and-passwordless-auth/STATE.md), etapas até `test` em `done`). Corte construído e testado na branch; falta o merge. A #3 a #6 esperam por ela |
 | 2 | [`web-seo-baseline`](web-seo-baseline.md) | médio · P | `in-progress` (feature [`web-seo-baseline`](../docs/features/web-seo-baseline/STATE.md), etapas até `test` em `done`). Mesma branch da #1, entra na `main` junto. Search Console e Sharing Debugger ficam 🔒 até o deploy |
-| 3 | [`event-memory-ownership-checks`](event-memory-ownership-checks.md) | alto · M | `proposed` (sem aprovação na triagem de 2026-10-29), **bloqueada** pelo merge da #1. Vulnerabilidade que já está em produção: qualquer conta lê ou edita evento alheio pelo id, e `GET /memory` sem login devolve fotos ocultas. Inclui o 400 ao editar evento pelo painel, a reproduzir na `main`. Vem antes de ligar a flag do trial, que barateia a criação de conta. Se o merge atrasar, `GET /memory` e o download podem começar antes |
-| 4 | [`guest-identity`](guest-identity.md) | alto · M | `approved` (`/write` de 2026-12-10), **bloqueada** pela #3. Nome + telefone sem verificação, reentrada com limite de tentativas por telefone, desclassificação, telefone anonimizado quando o acesso expira. Fundação da #5 e de recursos futuros do convidado. Posição decidida pelo usuário |
+| 3 | [`event-memory-ownership-checks`](event-memory-ownership-checks.md) | alto · M | `approved` em 2026-12-10, construída sobre a `main` sem esperar a #1 (decisão do usuário). Vulnerabilidade que já está em produção: qualquer conta lê ou edita evento alheio pelo id, e `GET /memory` sem login devolve fotos ocultas. Inclui o 400 ao editar evento pelo painel, a reproduzir na `main`. Vem antes de ligar a flag do trial, que barateia a criação de conta. Se o merge atrasar, `GET /memory` e o download podem começar antes |
+| 4 | [`guest-identity`](guest-identity.md) | alto · M | `approved` (`/write` de 2026-12-10), depende da #3 (em construção). Nome + telefone sem verificação, reentrada com limite de tentativas por telefone, desclassificação, telefone anonimizado quando o acesso expira. Fundação da #5 e de recursos futuros do convidado. Posição decidida pelo usuário |
 | 5 | [`guest-challenges-ranking`](guest-challenges-ranking.md) | médio · G | `approved` (`/write` de 2026-12-10), **bloqueada** pela #4. Desafios em ordem aleatória por convidado, 1 ponto por desafio, ranking top 10, prêmio em texto livre. Valor médio: 1 de 5 concorrentes verificados tem o recurso, e nenhum publica efeito em número de fotos |
 | 6 | [`transactional-email-resend`](transactional-email-resend.md) | alto · P | `proposed`, **bloqueada** pelo merge da #1. Operação (conta, DNS, variáveis, entrega) mais a troca do remetente padrão para `nao-responda@qinstante.com.br`. É o que permite ligar o trial em produção |
 | 7 | [`magic-link-rate-limit`](magic-link-rate-limit.md) | alto · P | `proposed`, **bloqueada** pelo merge da #1. Logo depois da #6, em série: as duas alteram `configuration.ts`, e com SMTP configurado `POST /auth/magic-link` gasta cota mesmo com o trial desligado |
@@ -185,7 +185,6 @@ duas em série. E, se a correção do 400 de `event-memory-ownership-checks` for
 |---|----------|--------------|---------|
 | D1 | ~~Aprovar `trial-event-and-passwordless-auth`?~~ Aprovada em 2026-10-22 | — | — |
 | D4 | ~~Aprovar `web-seo-baseline`?~~ Aprovada em 2026-10-22 | — | — |
-| D5 | Aprovar `event-memory-ownership-checks`? Em 2026-10-29 você a manteve `proposed`; volta na próxima triagem, depois do merge | aprovar | vulnerabilidade em produção que expõe fotos ocultas de convidados e permite editar evento alheio (OWASP API1:2023), e agora também o 400 que pode impedir o organizador comum de editar o próprio evento |
 | D6 | ~~Aprovar `stripe-webhook-authentication`?~~ Adiada (`deferred`) pelo usuário em 2026-10-29 | — | a pergunta sobre a assinatura `stripe-signature` fica na spec até ela voltar à fila |
 | D7 | ~~Abordagem de contraste?~~ Decidido em 2026-10-29: escurecer o dourado do fundo, texto branco mantido | — | registrado em `design-tokens-contrast` |
 | D8 | ~~O 400 ao editar evento?~~ Decidido em 2026-10-29: entra em `event-memory-ownership-checks`, com reprodução na `main` antes da correção | — | — |
@@ -210,7 +209,7 @@ mexer nelas ([`cycle-policy` §5.1](../.claude/cycle-policy.md)).
 |------|--------------|------------------------|
 | [`trial-event-and-passwordless-auth`](trial-event-and-passwordless-auth.md) | — | ✅ sem dependência. Construída e testada na branch, fora da `main` |
 | [`web-seo-baseline`](web-seo-baseline.md) | — | ✅ sem dependência. Construída e testada na mesma branch, fora da `main` |
-| [`event-memory-ownership-checks`](event-memory-ownership-checks.md) | `trial-event-and-passwordless-auth` | ⛔ não satisfeita: spec `in-progress`, código fora da `main` |
+| [`event-memory-ownership-checks`](event-memory-ownership-checks.md) | — | dependência removida em 2026-12-10: construída sobre a `main` |
 | [`stripe-webhook-authentication`](stripe-webhook-authentication.md) | `trial-event-and-passwordless-auth` | ⏸ `deferred`; a dependência também não está satisfeita |
 | [`transactional-email-resend`](transactional-email-resend.md) | `trial-event-and-passwordless-auth` | ⛔ não satisfeita: idem |
 | [`magic-link-rate-limit`](magic-link-rate-limit.md) | `trial-event-and-passwordless-auth` | ⛔ não satisfeita: idem |
@@ -225,7 +224,7 @@ mexer nelas ([`cycle-policy` §5.1](../.claude/cycle-policy.md)).
 |----|--------|-----------|-------|---------|--------|--------|------------|
 | [`trial-event-and-passwordless-auth`](trial-event-and-passwordless-auth.md) | Evento trial grátis pela home, com conta sem senha e acesso por magic link | organizador | alto | M | `in-progress` | user | — |
 | [`web-seo-baseline`](web-seo-baseline.md) | SEO base da web (indexação, metadata e dados estruturados) | organizador | médio | P | `in-progress` | user | — |
-| [`event-memory-ownership-checks`](event-memory-ownership-checks.md) | Checagem de dono nas rotas de evento e de memória, e edição de evento pelo organizador | interno | alto | M | `proposed` | finding | ⛔ `trial-event-and-passwordless-auth` |
+| [`event-memory-ownership-checks`](event-memory-ownership-checks.md) | Checagem de dono nas rotas de evento e de memória, e edição de evento pelo organizador | interno | alto | M | `approved` | finding | — |
 | [`stripe-webhook-authentication`](stripe-webhook-authentication.md) | Autenticação do webhook de pagamento da Stripe | interno | alto | P | `deferred` | finding | ⛔ `trial-event-and-passwordless-auth` |
 | [`guest-identity`](guest-identity.md) | Identificação do convidado por nome e telefone, com reentrada | convidado | alto | M | `approved` | user | ⛔ `event-memory-ownership-checks` |
 | [`guest-challenges-ranking`](guest-challenges-ranking.md) | Desafios fotográficos e ranking para os convidados | convidado | médio | G | `approved` | user | ⛔ `guest-identity` |
