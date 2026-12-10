@@ -13,6 +13,12 @@ export namespace DownloadMemoriesErrors {
     }
   }
 
+  export class MemoryNotFound extends GenericErrors.NotFound {
+    constructor() {
+      super('Memória não encontrada');
+    }
+  }
+
   export class NoFilesToDownload extends GenericErrors.InvalidParam {
     constructor() {
       super(`Nenhum arquivo encontrado para download`);

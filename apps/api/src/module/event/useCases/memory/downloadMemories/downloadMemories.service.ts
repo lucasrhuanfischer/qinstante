@@ -8,6 +8,10 @@ import { DownloadMemoriesDTO } from './dto/downloadMemories.dto';
 
 import Memory from '@/module/event/domain/memory/memory';
 import {
+  IEventRepository,
+  IEventRepositorySymbol,
+} from '@/module/event/repositories/event.repository.interface';
+import {
   IMemoryRepository,
   IMemoryRepositorySymbol,
 } from '@/module/event/repositories/memory.repository.interface';
@@ -44,6 +48,7 @@ export interface DownloadMemoriesResult {
 export class DownloadMemoriesService {
   constructor(
     @Inject(IMemoryRepositorySymbol) private readonly memoryRepo: IMemoryRepository,
+    @Inject(IEventRepositorySymbol) private readonly eventRepo: IEventRepository,
     @Inject(IFileStoreServiceSymbol) private readonly fileStoreService: IFileStoreService,
     private readonly registerLogService: RegisterLogService,
   ) {}
@@ -61,11 +66,39 @@ export class DownloadMemoriesService {
       throw new DownloadMemoriesErrors.MemoriesNotFound();
     }
 
+    await this.assertCanDownload(memories, dto);
+
     if (memories.length === 1) {
       return this.handleUniqueMemory(memories[0]);
     }
 
     return this.handleMultipleMemories(memories, dto);
+  }
+
+  private async assertCanDownload(memories: Memory[], { userId, isAdmin, guestEventId }: DownloadMemoriesDTO) {
+    if (guestEventId) {
+      const allVisibleFromGuestEvent = memories.every(
+        (memory) => memory.eventId.toValue() === guestEventId && !memory.hidden,
+      );
+
+      if (!allVisibleFromGuestEvent) {
+        throw new DownloadMemoriesErrors.MemoryNotFound();
+      }
+
+      return;
+    }
+
+    if (isAdmin) {
+      return;
+    }
+
+    const eventIds = [...new Set(memories.map(({ eventId }) => eventId.toValue()))];
+    const events = await this.eventRepo.findByIds(eventIds);
+    const ownsAll = events.length === eventIds.length && events.every((event) => event.isOwnedBy(userId));
+
+    if (!ownsAll) {
+      throw new DownloadMemoriesErrors.MemoryNotFound();
+    }
   }
 
   async handleUniqueMemory(memory: Memory): Promise<DownloadMemoriesResult> {
