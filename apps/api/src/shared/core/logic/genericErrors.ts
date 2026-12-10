@@ -27,6 +27,9 @@ namespace GenericErrors {
     if (error instanceof GenericErrors.BadGateway) {
       return HttpStatus.BAD_GATEWAY;
     }
+    if (error instanceof GenericErrors.TooManyRequests) {
+      return HttpStatus.TOO_MANY_REQUESTS;
+    }
 
     return HttpStatus.INTERNAL_SERVER_ERROR;
   }
@@ -70,6 +73,12 @@ namespace GenericErrors {
   export class BadGateway extends GenericAppError {
     constructor(message?: string) {
       super(message || 'Não foi possível processar essa ação');
+    }
+  }
+
+  export class TooManyRequests extends GenericAppError {
+    constructor(message?: string) {
+      super(message || 'Muitas tentativas. Aguarde alguns minutos e tente de novo.');
     }
   }
 }
