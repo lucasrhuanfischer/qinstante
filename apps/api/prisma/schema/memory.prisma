@@ -3,6 +3,7 @@ model MemoryModel {
   eventId     String  @map("event_id") @db.Uuid
   fileId      String? @unique @map("file_id") @db.Uuid
   guestId     String? @map("guest_id") @db.Uuid
+  challengeId String? @map("challenge_id") @db.Uuid
   identifier  String?
   description String?
   ipAddress   String  @map("ip_address")
@@ -14,9 +15,10 @@ model MemoryModel {
   updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz()
   deletedAt DateTime? @map("deleted_at") @db.Timestamptz()
 
-  event EventModel       @relation(fields: [eventId], references: [id])
-  file  FileModel?       @relation(fields: [fileId], references: [id])
-  guest EventGuestModel? @relation(fields: [guestId], references: [id], onDelete: SetNull)
+  event     EventModel       @relation(fields: [eventId], references: [id])
+  file      FileModel?       @relation(fields: [fileId], references: [id])
+  guest     EventGuestModel? @relation(fields: [guestId], references: [id], onDelete: SetNull)
+  challenge ChallengeModel?  @relation(fields: [challengeId], references: [id], onDelete: SetNull)
 
   @@index([eventId])
   @@index([createdAt])
