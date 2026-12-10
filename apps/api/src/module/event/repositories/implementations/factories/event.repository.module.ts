@@ -3,9 +3,11 @@ import { Module } from '@nestjs/common';
 import { IEventRepositorySymbol } from '../../event.repository.interface';
 import { IEventAccessRepositorySymbol } from '../../eventAccess.repository.interface';
 import { IEventConfigRepositorySymbol } from '../../eventConfig.repository.interface';
+import { IEventGuestRepositorySymbol } from '../../eventGuest.repository.interface';
 import { EventRepository } from '../event.repository';
 import { EventAccessRepository } from '../eventAccess.repository';
 import { EventConfigRepository } from '../eventConfig.repository';
+import { EventGuestRepository } from '../eventGuest.repository';
 
 import { PaymentRepository } from '@/module/billing/repositories/implementations/payment.repository';
 import { IPaymentRepositorySymbol } from '@/module/billing/repositories/payment.repository.interface';
@@ -28,10 +30,14 @@ import { AlsModule } from '@/shared/services/als/als.module';
       useClass: EventRepository,
     },
     {
+      provide: IEventGuestRepositorySymbol,
+      useClass: EventGuestRepository,
+    },
+    {
       provide: IPaymentRepositorySymbol,
       useClass: PaymentRepository,
     },
   ],
-  exports: [IEventRepositorySymbol],
+  exports: [IEventRepositorySymbol, IEventGuestRepositorySymbol],
 })
 export class EventRepositoryFactory {}
