@@ -104,7 +104,8 @@ export default function GuestIdentityForm({ open, onClose }: GuestIdentityFormPr
 
                     <HookFormCheckbox<IdentifyEventGuestSchema>
                         name="acceptedTerms"
-                        label="Concordo que meu telefone seja usado para me identificar no ranking e para eu voltar a participar se trocar de celular. Se eu ficar entre os três primeiros, os organizadores verão meu telefone para combinar o prêmio. O telefone é apagado quando o acesso ao evento acaba."
+                        label="Concordo que meu telefone seja usado como identificação no ranking e para contato pela plataforma."
+                        className="text-xs text-gray-600 dark:text-white/70"
                     />
 
                     <p className="text-xs text-gray-600 dark:text-white/60">
