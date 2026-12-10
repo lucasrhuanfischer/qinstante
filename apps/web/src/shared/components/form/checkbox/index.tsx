@@ -12,8 +12,9 @@ export function Checkbox({ label, error, className, children, ...props }: Checkb
             <AntdCheckbox
                 className={cn(
                     'items-start text-sm text-matte-black dark:text-snow-white',
+                    '[&_.ant-checkbox:not(.ant-checkbox-checked)_.ant-checkbox-inner]:border-gray-500 dark:[&_.ant-checkbox:not(.ant-checkbox-checked)_.ant-checkbox-inner]:border-gray-400',
                     error &&
-                        '[&_.ant-checkbox-inner]:border-error-500 dark:[&_.ant-checkbox-inner]:border-error-500',
+                        '[&_.ant-checkbox-inner]:!border-error-500 dark:[&_.ant-checkbox-inner]:!border-error-500',
                     className,
                 )}
                 {...props}

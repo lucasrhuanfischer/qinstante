@@ -1,7 +1,7 @@
 'use client';
 
 import { yupResolver } from '@hookform/resolvers/yup';
-import { ChangeEvent } from 'react';
+import { ChangeEvent, useRef } from 'react';
 import { SubmitHandler, useForm } from 'react-hook-form';
 import { identifyEventGuestSchema, IdentifyEventGuestSchema } from '@/lib/services';
 import { Alert, FormProvider } from '@/shared/components/form';
@@ -12,8 +12,24 @@ import { handleClientError } from '@/shared/utils';
 
 const MAX_PHONE_DIGITS = 11;
 
+const BRAZIL_COUNTRY_CODE = '55';
+
+function normalizePhoneDigits(value: string) {
+    let digits = value.replace(/\D/g, '');
+
+    if ((digits.length === 12 || digits.length === 13) && digits.startsWith(BRAZIL_COUNTRY_CODE)) {
+        digits = digits.slice(BRAZIL_COUNTRY_CODE.length);
+    }
+
+    if ((digits.length === 11 || digits.length === 12) && digits.startsWith('0')) {
+        digits = digits.slice(1);
+    }
+
+    return digits.slice(0, MAX_PHONE_DIGITS);
+}
+
 function maskPhone(value: string) {
-    const digits = value.replace(/\D/g, '').slice(0, MAX_PHONE_DIGITS);
+    const digits = normalizePhoneDigits(value);
 
     if (digits.length <= 2) return digits.length ? `(${digits}` : '';
 
@@ -37,8 +53,9 @@ export default function GuestIdentityForm({ open, onClose }: GuestIdentityFormPr
         defaultValues: { name: '', phone: '', acceptedTerms: false },
     });
     const { handleSubmit, setValue } = form;
-
     const identifyMutation = useIdentifyEventGuest();
+    const isSending = form.formState.isSubmitting || identifyMutation.isPending;
+    const inFlightRef = useRef(false);
 
     const handleClose = () => {
         identifyMutation.reset();
@@ -46,9 +63,14 @@ export default function GuestIdentityForm({ open, onClose }: GuestIdentityFormPr
     };
 
     const onSubmit: SubmitHandler<IdentifyEventGuestSchema> = async data => {
-        if (identifyMutation.isPending) return;
+        if (inFlightRef.current) return;
+        inFlightRef.current = true;
 
-        await identifyMutation.mutateAsync(data, { onSuccess: handleClose }).catch(() => undefined);
+        try {
+            await identifyMutation.mutateAsync(data, { onSuccess: handleClose }).catch(() => undefined);
+        } finally {
+            inFlightRef.current = false;
+        }
     };
 
     const handlePhoneChange = (e: ChangeEvent<HTMLInputElement>) => {
@@ -97,8 +119,8 @@ export default function GuestIdentityForm({ open, onClose }: GuestIdentityFormPr
                         type="primary"
                         htmlType="submit"
                         className="w-full touch-manipulation"
-                        loading={identifyMutation.isPending}
-                        disabled={identifyMutation.isPending}
+                        loading={isSending}
+                        disabled={isSending}
                     >
                         Participar
                     </Button>
