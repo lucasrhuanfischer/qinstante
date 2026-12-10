@@ -18,6 +18,7 @@ export interface EventTokenPayload {
     slug: string;
     tokenId: string;
     type: EventAccessTypeEnum;
+    guestId?: string;
     iat: number;
     exp: number;
 }
