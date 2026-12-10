@@ -3,7 +3,7 @@ import { ApiHideProperty } from '@nestjs/swagger';
 import { IsOptional } from 'class-validator';
 
 import Event from '@/module/event/domain/event/event';
-import { ValidatedString } from '@/shared/decorators';
+import { ValidatedString, ValidatedUUID } from '@/shared/decorators';
 
 export class CreateMemoryDTO {
   @IsOptional()
@@ -17,6 +17,10 @@ export class CreateMemoryDTO {
   @IsOptional()
   @ValidatedString('mensagem')
   message?: string;
+
+  @IsOptional()
+  @ValidatedUUID('desafio')
+  challengeId?: string;
 
   @ApiHideProperty()
   ipAddress: string;

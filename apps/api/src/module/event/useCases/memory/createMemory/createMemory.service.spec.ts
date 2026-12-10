@@ -5,8 +5,12 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { CreateMemoryService } from './createMemory.service';
 import { CreateMemoryDTO } from './dto/createMemory.dto';
 
+import { IChallengeRepositorySymbol } from '@/module/event/repositories/challenge.repository.interface';
 import { IMemoryRepositorySymbol } from '@/module/event/repositories/memory.repository.interface';
+import { fakeChallenge } from '@/module/event/repositories/tests/entities/fakeChallenge';
+import { fakeEvent } from '@/module/event/repositories/tests/entities/fakeEvent';
 import { fakeMemory } from '@/module/event/repositories/tests/entities/fakeMemory';
+import { FakeChallengeRepository } from '@/module/event/repositories/tests/repositories/fakeChallenge.repository';
 import { FakeMemoryRepository } from '@/module/event/repositories/tests/repositories/fakeMemory.repository';
 import { AddFileService } from '@/module/shared/domain/file/services/addFile/addFile.service';
 import { BuildPathService } from '@/module/shared/domain/file/services/buildPath/buildPath';
@@ -43,6 +47,7 @@ describe('CreateMemoryService', () => {
   let service: CreateMemoryService;
 
   const memoryRepoMock = new FakeMemoryRepository();
+  const challengeRepoMock = new FakeChallengeRepository();
   const fileRepoMock = new FakeFileRepository();
   const fileStoreServiceMock = new FakeFileStoreService();
 
@@ -57,6 +62,10 @@ describe('CreateMemoryService', () => {
         {
           provide: IMemoryRepositorySymbol,
           useValue: memoryRepoMock,
+        },
+        {
+          provide: IChallengeRepositorySymbol,
+          useValue: challengeRepoMock,
         },
         {
           provide: AddFileService,
@@ -134,5 +143,95 @@ describe('CreateMemoryService', () => {
     await expect(service.execute(payload)).rejects.toThrow(GenericErrors.InvalidParam);
 
     expect(memoryRepoMock.create).not.toHaveBeenCalled();
+  });
+
+  describe('challenge photo', () => {
+    const guestId = faker.string.uuid();
+    const ongoingEvent = () =>
+      fakeEvent({
+        challengesEnabled: true,
+        startAt: new Date(Date.now() - 60 * 60 * 1000),
+        endAt: new Date(Date.now() + 60 * 60 * 1000),
+      });
+
+    const send = async (overrides: Partial<CreateMemoryDTO>) => {
+      memoryRepoMock.create.mockImplementationOnce(async (memory) => memory);
+      await service.execute(makePayload(overrides));
+      return memoryRepoMock.create.mock.calls[0][0];
+    };
+
+    it('should link the photo to a valid challenge of the event', async () => {
+      const event = ongoingEvent();
+      const challenge = fakeChallenge({ eventId: event.id.toValue() });
+      challengeRepoMock.findByIdAndEvent.mockResolvedValueOnce(challenge);
+
+      const memory = await send({
+        event,
+        eventId: event.id.toValue(),
+        guestId,
+        challengeId: challenge.id.toValue(),
+      });
+
+      expect(challengeRepoMock.findByIdAndEvent).toHaveBeenCalledWith(
+        challenge.id.toValue(),
+        event.id.toValue(),
+      );
+      expect(memory.challengeId.equals(challenge.id)).toBe(true);
+    });
+
+    it('should save without the link when the challenge is from another event or removed', async () => {
+      const event = ongoingEvent();
+      challengeRepoMock.findByIdAndEvent.mockResolvedValueOnce(null);
+
+      const memory = await send({
+        event,
+        eventId: event.id.toValue(),
+        guestId,
+        challengeId: faker.string.uuid(),
+      });
+
+      expect(memory.challengeId).toBeUndefined();
+    });
+
+    it('should save without the link for an anonymous guest', async () => {
+      const event = ongoingEvent();
+
+      const memory = await send({ event, eventId: event.id.toValue(), challengeId: faker.string.uuid() });
+
+      expect(memory.challengeId).toBeUndefined();
+      expect(challengeRepoMock.findByIdAndEvent).not.toHaveBeenCalled();
+    });
+
+    it('should save without the link when challenges are off', async () => {
+      const event = fakeEvent({ challengesEnabled: false });
+
+      const memory = await send({
+        event,
+        eventId: event.id.toValue(),
+        guestId,
+        challengeId: faker.string.uuid(),
+      });
+
+      expect(memory.challengeId).toBeUndefined();
+      expect(challengeRepoMock.findByIdAndEvent).not.toHaveBeenCalled();
+    });
+
+    it('should save without the link outside the event window', async () => {
+      const event = fakeEvent({
+        challengesEnabled: true,
+        startAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+        endAt: new Date(Date.now() + 48 * 60 * 60 * 1000),
+      });
+
+      const memory = await send({
+        event,
+        eventId: event.id.toValue(),
+        guestId,
+        challengeId: faker.string.uuid(),
+      });
+
+      expect(memory.challengeId).toBeUndefined();
+      expect(challengeRepoMock.findByIdAndEvent).not.toHaveBeenCalled();
+    });
   });
 });

@@ -5,6 +5,10 @@ import { CreateMemoryDTO } from './dto/createMemory.dto';
 import IpAddress from '@/module/event/domain/ipAddress';
 import Memory from '@/module/event/domain/memory/memory';
 import {
+  IChallengeRepository,
+  IChallengeRepositorySymbol,
+} from '@/module/event/repositories/challenge.repository.interface';
+import {
   IMemoryRepository,
   IMemoryRepositorySymbol,
 } from '@/module/event/repositories/memory.repository.interface';
@@ -17,6 +21,7 @@ import { isEmpty } from '@/shared/core/utils/undefinedHelpers';
 export class CreateMemoryService {
   constructor(
     @Inject(IMemoryRepositorySymbol) private readonly memoryRepo: IMemoryRepository,
+    @Inject(IChallengeRepositorySymbol) private readonly challengeRepo: IChallengeRepository,
     private readonly addFileService: AddFileService,
   ) {}
 
@@ -32,6 +37,7 @@ export class CreateMemoryService {
       identifier: dto.identifier,
       ipAddress: IpAddress.create(dto.ipAddress),
       guestId: UniqueEntityID.createOrUndefined(dto.guestId),
+      challengeId: await this.resolveChallengeId(dto, new Date()),
     });
 
     const file = await this.addFileService.execute({ file: dto.image, event: dto.event });
@@ -39,5 +45,16 @@ export class CreateMemoryService {
     memory.fileId = file.id;
 
     return this.memoryRepo.create(memory);
+  }
+
+  // The photo is the guest's main action and has already crossed a slow network, so a challenge that no
+  // longer counts (removed, turned off, out of the event window, anonymous guest) saves it without the link.
+  private async resolveChallengeId(dto: CreateMemoryDTO, now: Date): Promise<UniqueEntityID | undefined> {
+    if (!dto.challengeId || !dto.guestId || !dto.event?.challengesEnabled) return undefined;
+    if (dto.event.challengeWindow(now) !== 'active') return undefined;
+
+    const challenge = await this.challengeRepo.findByIdAndEvent(dto.challengeId, dto.eventId);
+
+    return challenge?.id;
   }
 }
