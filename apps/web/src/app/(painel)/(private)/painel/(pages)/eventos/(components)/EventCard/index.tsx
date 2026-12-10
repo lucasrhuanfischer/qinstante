@@ -32,6 +32,11 @@ export const EventCard = ({ event, detailed }: EventCardProps) => {
         router.push(`/painel/eventos/${event.id}/acessos`);
     };
 
+    const handleChallenges = (e: React.MouseEvent<HTMLSpanElement>) => {
+        e.stopPropagation();
+        router.push(`/painel/eventos/${event.id}/desafios`);
+    };
+
     const handleEdit = (e: React.MouseEvent<HTMLButtonElement>) => {
         e.stopPropagation();
         router.push(`/painel/eventos/${event.id}/editar`);
@@ -107,6 +112,11 @@ export const EventCard = ({ event, detailed }: EventCardProps) => {
                                 <QrcodeOutlined
                                     className="text-soft-gold dark:text-soft-gold-dark scale-150"
                                     onClick={handleShare}
+                                />
+                                <TrophyOutlined
+                                    aria-label="Desafios"
+                                    className="text-soft-gold dark:text-soft-gold-dark scale-150"
+                                    onClick={handleChallenges}
                                 />
                                 <EditFilled
                                     className="text-soft-gold dark:text-soft-gold-dark scale-150"
