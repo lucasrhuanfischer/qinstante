@@ -98,9 +98,9 @@ anônima, como hoje.
   telefone.
 - O limite de tentativas conta por telefone, não por IP. Num salão de festa, centenas de convidados saem pelo
   mesmo IP do Wi-Fi do local, e um limite por IP bloquearia a festa inteira.
-- O aceite nunca vem marcado. O texto diz: o telefone identifica o convidado no ranking e permite voltar
-  depois; os três primeiros colocados têm o telefone visto pelos organizadores para combinar o prêmio; o
-  telefone é apagado quando o acesso ao evento acaba.
+- O aceite nunca vem marcado. O texto é curto, em fonte pequena: o convidado concorda que o telefone seja
+  usado como identificação no ranking e para contato pela plataforma. O detalhe (pódio visto pelos
+  organizadores, telefone apagado quando o acesso acaba) fica para a política de privacidade.
 - Identificar-se só é possível enquanto o evento aceita envio de fotos (até o `endAt`).
 - Desclassificação é do organizador do evento, e a autorização é checada na API.
 
