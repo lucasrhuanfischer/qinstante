@@ -1,0 +1,17 @@
+import GenericErrors from '@/shared/core/logic/genericErrors';
+
+export namespace UpdateChallengeErrors {
+  export class EventNotFound extends GenericErrors.NotFound {
+    constructor() {
+      super('Evento não encontrado');
+    }
+  }
+
+  export class ChallengeNotFound extends GenericErrors.NotFound {
+    constructor() {
+      super('Desafio não encontrado');
+    }
+  }
+}
+
+export default UpdateChallengeErrors;
