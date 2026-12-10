@@ -45,7 +45,7 @@ export function ChallengeList({ eventId }: ChallengeListProps) {
         <Container
             title="Desafios"
             desc="Cada convidado recebe os desafios um por vez, em ordem sorteada."
-            subTitle={`${challenges.length} de ${MAX_CHALLENGES}`}
+            subTitle={<span className="whitespace-nowrap">{`${challenges.length} de ${MAX_CHALLENGES}`}</span>}
         >
             {listQuery.isPending ? (
                 <div className="h-24 animate-pulse rounded-lg bg-gray-100 dark:bg-white/5" />

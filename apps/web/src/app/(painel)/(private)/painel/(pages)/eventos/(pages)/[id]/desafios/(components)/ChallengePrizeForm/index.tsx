@@ -40,6 +40,7 @@ export function ChallengePrizeForm({ event }: ChallengePrizeFormProps) {
                         label="Prêmio"
                         placeholder="Ex.: Os três primeiros ganham uma garrafa de espumante!"
                         rows={3}
+                        className="h-auto min-h-24"
                         maxLength={280}
                     />
                     <div className="flex justify-end">

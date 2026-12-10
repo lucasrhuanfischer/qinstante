@@ -86,7 +86,7 @@ export default function RankingModal({ open, onClose }: RankingModalProps) {
                             </p>
                         )}
 
-                        {!me && !guestId && (
+                        {!me && !guestId && ranking?.state !== 'finished' && (
                             <p className="text-sm text-gray-700 dark:text-white/80">
                                 Informe seu nome e telefone na tela de envio para participar.
                             </p>

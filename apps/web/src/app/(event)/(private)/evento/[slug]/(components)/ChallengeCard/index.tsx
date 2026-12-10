@@ -1,11 +1,15 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
 import { TrophyOutlined } from '@ant-design/icons';
 import { useMemoryStore } from '@/shared/store/useMemory';
 import { useCurrentChallenge } from '@/shared/hooks';
 import { formatDate } from '@/shared/utils';
 import { CameraButton } from '../CameraButton';
 import { RankingButton } from '../RankingButton';
+
+// Um segundo toque logo depois da troca pularia um desafio que o convidado nem chegou a ler.
+const MIN_MS_BEFORE_SKIP = 500;
 
 const cardClassName =
     'flex w-full flex-col gap-3 rounded-lg border border-soft-gold/40 bg-snow-white p-4 dark:border-soft-gold-dark/50 dark:bg-matte-black';
@@ -19,6 +23,13 @@ export function ChallengeCard() {
     }));
 
     const current = currentQuery.data;
+    const currentChallengeId = current?.challenge?.id;
+    const skipInFlightRef = useRef(false);
+    const challengeShownAtRef = useRef(0);
+
+    useEffect(() => {
+        challengeShownAtRef.current = Date.now();
+    }, [currentChallengeId]);
 
     if (currentQuery.isPending) {
         return <div className="h-40 w-full animate-pulse rounded-lg bg-gray-200 dark:bg-white/10" />;
@@ -53,7 +64,15 @@ export function ChallengeCard() {
     }
 
     const handleSkip = () => {
-        if (!skipMutation.isPending) skipMutation.mutate(challenge.id);
+        if (skipInFlightRef.current || skipMutation.isPending) return;
+        if (Date.now() - challengeShownAtRef.current < MIN_MS_BEFORE_SKIP) return;
+
+        skipInFlightRef.current = true;
+        skipMutation.mutate(challenge.id, {
+            onSettled: () => {
+                skipInFlightRef.current = false;
+            },
+        });
     };
 
     return (
