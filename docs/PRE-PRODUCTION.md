@@ -145,12 +145,14 @@ Sem estes, o produto está inseguro ou uma cobrança pode ser burlada.
 
 **Como verificar.** A página abre a partir do formulário "Participar" na tela de envio de fotos e responde: que dado é coletado, para quê, por quanto tempo, quem vê e como pedir exclusão.
 
-### 9. Chave estrangeira em `memory` no deploy da migration `event_guest_table`
+### 9. Chaves estrangeiras em `memory` no deploy das migrations `event_guest_table` e `challenges`
 
 - [ ] Tamanho da tabela `memory` conferido no Supabase antes do merge
 
-**O que fazer.** A migration cria a tabela `event_guest` e adiciona `memory.guest_id` com chave estrangeira. O `ADD CONSTRAINT ... FOREIGN KEY` toma lock `SHARE ROW EXCLUSIVE` em `memory` e percorre a tabela para validar, o que bloqueia escrita (envio de foto) durante a varredura. Com milhares de linhas isso leva de milissegundos a poucos segundos. No SQL editor do Supabase, rode `SELECT count(*) FROM memory;`. Se passar de algumas centenas de milhares de linhas, troque a migration, antes do merge, por `ADD CONSTRAINT ... NOT VALID` seguido de `VALIDATE CONSTRAINT` (a validação não bloqueia escrita). Em qualquer caso, faça o merge fora do horário de festas.
+**O que fazer.** A migration `event_guest_table` cria a tabela `event_guest` e adiciona `memory.guest_id` com chave estrangeira. O `ADD CONSTRAINT ... FOREIGN KEY` toma lock `SHARE ROW EXCLUSIVE` em `memory` e percorre a tabela para validar, o que bloqueia escrita (envio de foto) durante a varredura. Com milhares de linhas isso leva de milissegundos a poucos segundos. No SQL editor do Supabase, rode `SELECT count(*) FROM memory;`. Se passar de algumas centenas de milhares de linhas, troque a migration, antes do merge, por `ADD CONSTRAINT ... NOT VALID` seguido de `VALIDATE CONSTRAINT` (a validação não bloqueia escrita). Em qualquer caso, faça o merge fora do horário de festas.
+
+A migration `challenges`, que sai na mesma branch logo depois, faz o mesmo em `memory` com `memory.challenge_id` (`memory_challenge_id_fkey`, para a tabela nova `challenge`). São duas varreduras seguidas da mesma tabela. O plano B vale para as duas: se a contagem pedir `NOT VALID`, troque as duas constraints antes do merge.
 
 **O que acontece sem.** Num deploy durante um evento ao vivo com `memory` grande, os envios de foto ficam presos até a validação terminar e podem estourar o tempo limite no celular do convidado.
 
-**Como verificar.** Depois do deploy, `SELECT conname, convalidated FROM pg_constraint WHERE conname = 'memory_guest_id_fkey';` devolve uma linha com `convalidated = true`, e o log do container mostra a migration aplicada sem erro.
+**Como verificar.** Depois do deploy, `SELECT conname, convalidated FROM pg_constraint WHERE conname IN ('memory_guest_id_fkey', 'memory_challenge_id_fkey');` devolve duas linhas com `convalidated = true`, e o log do container mostra a migration aplicada sem erro.
