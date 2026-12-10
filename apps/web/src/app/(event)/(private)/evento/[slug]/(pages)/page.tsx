@@ -10,6 +10,7 @@ import { CreateMemoryRequest } from '@/lib/services';
 import ResponsiveImage from '@/shared/components/ui/responsiveImage';
 import { PhotoSelector } from '../(components)/PhotoSelector';
 import { MemoryPreview } from '../(components)/MemoryPreview';
+import { GuestIdentity } from '../(components)/GuestIdentity';
 import { useMemoryStore } from '@/shared/store/useMemory';
 import { Alert } from '@/shared/components/form';
 
@@ -75,6 +76,7 @@ export default function SendPhotosPage() {
 
                 <div className="w-full max-w-md space-y-4 pb-4 flex-shrink-0 relative z-10">
                     <PhotoSelector disabled={isUploading} />
+                    <GuestIdentity hidden={isUploading} />
                 </div>
             </div>
 
