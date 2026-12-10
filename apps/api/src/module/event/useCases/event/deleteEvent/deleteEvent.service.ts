@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 
 import DeleteEventErrors from './deleteEvent.error';
+import { DeleteEventDTO } from './dto/deleteEvent.dto';
 
 import {
   IEventRepository,
@@ -12,10 +13,10 @@ import { EventStatusEnum } from '@/shared/types/event/event';
 export class DeleteEventService {
   constructor(@Inject(IEventRepositorySymbol) private readonly eventRepo: IEventRepository) {}
 
-  async execute(id: string) {
+  async execute({ id, userId, isAdmin }: DeleteEventDTO) {
     const event = await this.eventRepo.findById(id);
 
-    if (!event) {
+    if (!event || (!isAdmin && !event.isOwnedBy(userId))) {
       throw new DeleteEventErrors.NotFoundError();
     }
 
