@@ -25,8 +25,8 @@ src/
 │   └── shared/             # domínio compartilhado (file, log)
 └── shared/                 # infra e cross-cutting (não é domínio)
     ├── core/               # domain/ (Entity, ValueObject, Mapper, UniqueEntityID) · logic/ (Guard, GenericErrors) · infra/ (prisma/base.repository.ts, transactionManager, messageLogger, pagination)
-    ├── decorators/         # @Validated*, @ValidatedBody/Query/Params, @GetUser, @GetEvent
-    ├── guards/             # JwtAuth, JwtRefresh, UserRole, JwtEventAuth, EventEndAt, StripeWebhook
+    ├── decorators/         # @Validated*, @ValidatedBody/Query/Params, @GetUser, @GetEvent, @GetRequester
+    ├── guards/             # JwtAuth, JwtRefresh, UserRole, JwtEventAuth, JwtUserOrEventAuth, EventEndAt, StripeWebhook
     ├── strategies/         # jwt, jwtRefresh, jwtEvent
     ├── interceptors/       # transformResponse ({data, meta}), logRequest, fileValidator
     ├── exceptions/         # HttpExceptionFilter
@@ -117,10 +117,12 @@ Detalhada na skill **`/new-use-case`** (schema: **`/prisma-migration`**).
 | admin | `JwtAuthGuard` + `UserRoleGuard` (nessa ordem) | `@GetUser()` |
 | convidado | `JwtEventAuthGuard` | `@GetEvent()` |
 | convidado, só durante o evento | `JwtEventAuthGuard` + `EventEndAtGuard` | `EventEndAtGuard` compara com `endAt` |
+| organizador ou convidado | `JwtUserOrEventAuthGuard` (`authorization` tem precedência; token inválido não cai para o `event-token`) | `@GetRequester()` → `{ user }` ou `{ event }` |
 | webhook | `StripeWebhookGuard` (`x-api-secret`) | — |
 
 - Toda rota nova tem guard, salvo decisão explícita registrada no plano. Organizador comum só enxerga os próprios eventos: cheque posse no service.
-- ⚠️ `POST /memory/download` (`downloadMemories.controller.ts`) está **sem guard** hoje (`TODO(security)`). Não copie esse controller como modelo. Pendência em [`docs/PRE-PRODUCTION.md`](../../docs/PRE-PRODUCTION.md).
+- Rota de duas frentes (`GET /memory`, `POST /memory/download`): o controller traduz o `Requester` em `userId`/`isAdmin`/`guestEventId` (`@ApiHideProperty()` no DTO) e o service decide por `guestEventId`. Para checar posse de evento, use `Event.isOwnedBy(userId)`.
+- Em rota de convidado, o passport grava o `Event` também em `request.user`: ali `@GetUser()` devolve um `Event`, não um `User`. Use `@GetEvent()` (só convidado) ou `@GetRequester()` (duas frentes), que decide por `request.event`.
 
 ### Prisma e migrations
 
