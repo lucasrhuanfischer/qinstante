@@ -8,6 +8,7 @@ import { useResponsiveLimit } from '@/shared/hooks';
 import { MemoryDTO } from '@/shared/types/dtos';
 import useInfiniteMemoryQuery from '@/app/(painel)/(private)/painel/(pages)/eventos/(pages)/[id]/detalhes/(hooks)/useInfiniteMemoryQuery';
 import useEvent from '@/shared/context/EventContext';
+import { RankingButton } from '../../(components)/RankingButton';
 import { PhotoGrid } from '@/app/(painel)/(private)/painel/(pages)/eventos/(pages)/[id]/detalhes/(components)/PhotoGrid';
 import { MemoryModal } from '@/app/(painel)/(private)/painel/(pages)/eventos/(pages)/[id]/detalhes/(components)/MemoryModal';
 import { PhotoSkeleton } from '@/shared/components/common/PhotoSkeleton';
@@ -99,6 +100,9 @@ export default function PhotosPage() {
                         <div className="py-1 text-center w-10/12 bg-soft-gold dark:bg-soft-gold-dark text-white rounded-md font-bold text-sm">
                             {`${total} fotos`}
                         </div>
+                        {event?.challengesEnabled && (
+                            <RankingButton className="mt-2 w-10/12 bg-snow-white dark:bg-matte-black" />
+                        )}
                     </div>
                 </div>
 

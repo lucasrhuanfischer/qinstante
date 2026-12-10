@@ -14,8 +14,9 @@ interface MemoryPreviewProps {
 }
 
 export function MemoryPreview({ isLoading = false, onSubmit, onCancel }: MemoryPreviewProps) {
-    const { image, imageUrl, message, showPreview, cancelProcess } = useMemoryStore(state => ({
+    const { image, imageUrl, message, showPreview, cancelProcess, challenge } = useMemoryStore(state => ({
         image: state.image,
+        challenge: state.challenge,
         imageUrl: state.imageUrl,
         message: state.message,
         showPreview: state.showPreview,
@@ -78,6 +79,11 @@ export function MemoryPreview({ isLoading = false, onSubmit, onCancel }: MemoryP
                 </div>
 
                 <div className="w-full flex flex-col gap-4 flex-shrink-0 pb-safe-offset-4">
+                    {challenge && (
+                        <p className="rounded-lg border border-soft-gold/40 bg-snow-white px-3 py-2 text-sm text-matte-black dark:border-soft-gold-dark/50 dark:bg-matte-black dark:text-snow-white">
+                            <span className="font-semibold">Foto do desafio:</span> {challenge.title}
+                        </p>
+                    )}
                     <TextArea
                         value={message}
                         onChange={handleMessageChange}
