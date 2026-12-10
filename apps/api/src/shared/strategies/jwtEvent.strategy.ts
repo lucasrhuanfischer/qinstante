@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 
-import { ITokenPayloadEvent, JWT_EVENT_STRATEGY } from '../types/user';
+import { EventSession, ITokenPayloadEvent, JWT_EVENT_STRATEGY } from '../types/user';
 
 import Event from '@/module/event/domain/event/event';
 import { ValidateEventAccess } from '@/module/event/domain/event/services/validateEventAccess/validateEventAccess.service';
@@ -17,10 +17,17 @@ export class JwtEventStrategy extends PassportStrategy(Strategy, JWT_EVENT_STRAT
     super({
       jwtFromRequest: ExtractJwt.fromHeader('event-token'), // event-token: <token>
       secretOrKey: config.getOrThrow('jwt.eventSecret'),
+      passReqToCallback: true,
     });
   }
 
-  async validate({ sub }: ITokenPayloadEvent): Promise<Event> {
-    return this.validateEventAccess.execute(sub);
+  async validate(request: { eventSession?: EventSession }, payload: ITokenPayloadEvent): Promise<Event> {
+    request.eventSession = {
+      accessId: payload.tokenId,
+      accessType: payload.type,
+      guestId: payload.guestId ?? null,
+    };
+
+    return this.validateEventAccess.execute(payload.sub);
   }
 }

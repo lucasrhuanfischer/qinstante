@@ -8,6 +8,7 @@ export interface IGenerateEventTokenPayload extends Pick<ITokenPayloadEvent, 'ty
   id: string;
   expiresAt: number;
   tokenId: string;
+  guestId?: string;
 }
 
 export interface IJwtService {

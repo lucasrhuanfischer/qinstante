@@ -25,7 +25,7 @@ src/
 │   └── shared/             # domínio compartilhado (file, log)
 └── shared/                 # infra e cross-cutting (não é domínio)
     ├── core/               # domain/ (Entity, ValueObject, Mapper, UniqueEntityID) · logic/ (Guard, GenericErrors) · infra/ (prisma/base.repository.ts, transactionManager, messageLogger, pagination)
-    ├── decorators/         # @Validated*, @ValidatedBody/Query/Params, @GetUser, @GetEvent, @GetRequester
+    ├── decorators/         # @Validated*, @ValidatedBody/Query/Params, @GetUser, @GetEvent, @GetEventSession, @GetRequester
     ├── guards/             # JwtAuth, JwtRefresh, UserRole, JwtEventAuth, JwtUserOrEventAuth, EventEndAt, StripeWebhook
     ├── strategies/         # jwt, jwtRefresh, jwtEvent
     ├── interceptors/       # transformResponse ({data, meta}), logRequest, fileValidator
@@ -115,7 +115,7 @@ Detalhada na skill **`/new-use-case`** (schema: **`/prisma-migration`**).
 |---------|-------|----------|
 | organizador | `JwtAuthGuard` | `@GetUser()` |
 | admin | `JwtAuthGuard` + `UserRoleGuard` (nessa ordem) | `@GetUser()` |
-| convidado | `JwtEventAuthGuard` | `@GetEvent()` |
+| convidado | `JwtEventAuthGuard` | `@GetEvent()`; `@GetEventSession()` traz a sessão do token (`accessId`, `accessType`, `guestId`) |
 | convidado, só durante o evento | `JwtEventAuthGuard` + `EventEndAtGuard` | `EventEndAtGuard` compara com `endAt` |
 | organizador ou convidado | `JwtUserOrEventAuthGuard` (`authorization` tem precedência; token inválido não cai para o `event-token`) | `@GetRequester()` → `{ user }` ou `{ event }` |
 | webhook | `StripeWebhookGuard` (`x-api-secret`) | — |

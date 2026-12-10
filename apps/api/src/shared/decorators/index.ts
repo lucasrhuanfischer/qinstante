@@ -5,3 +5,4 @@ export * from './validatedDate.decorator';
 export * from './validatedPhone.decorator';
 export * from './validatedTypes.decorator';
 export * from './getRequester.decorator';
+export * from './getEventSession.decorator';
