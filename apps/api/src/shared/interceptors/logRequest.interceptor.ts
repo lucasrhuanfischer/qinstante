@@ -12,7 +12,7 @@ const IGNORE_ROUTES = [];
 
 const isTestEnvironment = process.env.NODE_ENV === 'test';
 
-/** Chaves cujo valor nunca deve ser persistido em log (credenciais/tokens). */
+/** Chaves cujo valor nunca deve ser persistido em log (credenciais, tokens e dados pessoais). */
 const SENSITIVE_KEYS = [
   'password',
   'senha',
@@ -21,6 +21,7 @@ const SENSITIVE_KEYS = [
   'refreshtoken',
   'eventtoken',
   'authorization',
+  'phone',
 ];
 
 /** Clona o valor mascarando recursivamente campos sensíveis antes de logar. */
