@@ -25,6 +25,15 @@ export class EventGuestRepository
     super('eventGuestModel', prisma, als);
   }
 
+  async listByEvent(eventId: GenericId): Promise<EventGuest[]> {
+    const guests = await this.manager().findMany({
+      where: { eventId: UniqueEntityID.raw(eventId) },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    });
+
+    return guests.map(this.mapper.toDomain);
+  }
+
   async findByEventAndPhone(eventId: GenericId, phone: string): Promise<EventGuest | null> {
     const eventGuest = await this.manager().findFirst({
       where: { eventId: UniqueEntityID.raw(eventId), phone },

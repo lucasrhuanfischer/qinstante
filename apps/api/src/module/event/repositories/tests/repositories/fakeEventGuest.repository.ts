@@ -3,6 +3,7 @@ import { IEventGuestRepository } from '@/module/event/repositories/eventGuest.re
 import { FakeBaseRepository } from '@/shared/test/fakeBase.repository';
 
 export class FakeEventGuestRepository extends FakeBaseRepository<EventGuest> implements IEventGuestRepository {
+  listByEvent = jest.fn();
   findByEventAndPhone = jest.fn();
   createIfAbsent = jest.fn();
   reserveReentryAttempt = jest.fn();

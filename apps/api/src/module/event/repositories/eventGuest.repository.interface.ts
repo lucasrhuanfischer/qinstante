@@ -4,6 +4,7 @@ import { IBaseRepository, SingleEntityResponse } from '@/shared/core/infra/repos
 import { GenericId } from '@/shared/types/common';
 
 export interface IEventGuestRepository extends IBaseRepository<EventGuest> {
+  listByEvent(eventId: GenericId): Promise<EventGuest[]>;
   findByEventAndPhone(eventId: GenericId, phone: string): SingleEntityResponse<EventGuest>;
   createIfAbsent(guest: EventGuest): SingleEntityResponse<EventGuest>;
   reserveReentryAttempt(id: GenericId, now: Date, windowStart: Date): Promise<number>;

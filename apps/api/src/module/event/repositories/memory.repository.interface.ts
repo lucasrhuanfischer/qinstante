@@ -1,5 +1,6 @@
 import { MemoryModel } from '@prisma/client';
 
+import { ChallengeCompletion } from '../domain/challenge/services/rankChallengeGuests';
 import Memory from '../domain/memory/memory';
 
 import { PaginatedResult, PaginationOrderQuery } from '@/shared/core/infra/pagination.interface';
@@ -14,11 +15,20 @@ export interface ListMemoriesWithFilesByQuery extends PaginationOrderQuery<Memor
   hidden?: boolean;
 }
 
+export interface ListChallengeCompletionsOptions {
+  includeDisqualified?: boolean;
+}
+
 export interface IMemoryRepository extends IBaseRepository<Memory> {
   findAllByIds(ids: GenericId[]): MultiEntityResponse<Memory>;
   findCompleteById(id: GenericId): SingleEntityResponse<Memory>;
   listWithFiles(eventId: GenericId, query?: ListMemoriesWithFilesByQuery): Promise<PaginatedResult<Memory>>;
   findAllForDownload(ids: GenericId[]): Promise<Memory[]>;
+  findCompletedChallengeIds(guestId: GenericId): Promise<string[]>;
+  listChallengeCompletions(
+    eventId: GenericId,
+    options?: ListChallengeCompletionsOptions,
+  ): Promise<ChallengeCompletion[]>;
 }
 
 export const IMemoryRepositorySymbol = Symbol('IMemoryRepository');

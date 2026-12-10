@@ -24,6 +24,16 @@ export default class GuestName extends ValueObject<GuestNameProps> {
       .toLowerCase();
   }
 
+  get publicName(): string {
+    const words = this.props.value.split(' ');
+
+    if (words.length === 1) return words[0];
+
+    const initial = words[words.length - 1].charAt(0).toLocaleUpperCase('pt-BR');
+
+    return `${words[0]} ${initial}.`;
+  }
+
   public matches(other: GuestName): boolean {
     return this.normalized === other.normalized;
   }

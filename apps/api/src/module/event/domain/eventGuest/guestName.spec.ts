@@ -24,4 +24,14 @@ describe('GuestName', () => {
   it('should not match a different name', () => {
     expect(GuestName.create('Ana Souza').matches(GuestName.create('Ana Sousa'))).toBe(false);
   });
+
+  it.each([
+    ['Ana Souza', 'Ana S.'],
+    ['Bruno', 'Bruno'],
+    ['ana de souza', 'ana S.'],
+    ['Ana Évora', 'Ana É.'],
+    ['  Carla   Maria  Lima ', 'Carla L.'],
+  ])('should expose %p publicly as %p', (raw, expected) => {
+    expect(GuestName.create(raw).publicName).toBe(expected);
+  });
 });
