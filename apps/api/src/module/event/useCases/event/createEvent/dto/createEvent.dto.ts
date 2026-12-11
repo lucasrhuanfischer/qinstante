@@ -43,6 +43,10 @@ export class CreateEventDTO {
   fromOnboarding?: boolean;
 
   @IsOptional()
+  @ValidatedBoolean('desafios e ranking')
+  challengesEnabled?: boolean;
+
+  @IsOptional()
   @ValidatedUUID('usuário')
   userId?: string;
 

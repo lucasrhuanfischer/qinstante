@@ -12,6 +12,7 @@ export interface CreateEventRequest {
     image?: File;
     isForTesting?: boolean;
     fromOnboarding?: boolean;
+    challengesEnabled?: boolean;
     userId?: string;
 }
 

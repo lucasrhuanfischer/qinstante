@@ -6,6 +6,7 @@ export interface CreateMemoryRequest {
     description?: string;
     message?: string;
     image?: File;
+    challengeId?: string;
 }
 
 export type UpdateMemoryRequest = UpdateRequest<CreateMemoryRequest>;

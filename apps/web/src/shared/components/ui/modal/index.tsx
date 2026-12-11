@@ -11,6 +11,7 @@ export interface ModalProps extends Omit<AntdModalProps, 'type'> {
     onClose?: () => void;
     onConfirm?: () => void;
     onToggle?: () => void;
+    hideActions?: boolean;
 }
 
 export function Modal({
@@ -21,19 +22,22 @@ export function Modal({
     onConfirm,
     cancelText,
     okText,
+    hideActions = false,
     ...props
 }: ModalProps) {
     return (
         <AntdModal className={cn('', className)} open={open} onCancel={onClose} {...props} footer={false}>
             <div className="flex flex-col p-4 sm:p-6 md:p-10 justify-center items-center">{children}</div>
-            <div className="flex justify-end gap-2">
-                <Button type="secondary" onClick={onClose} className="px-6">
-                    {cancelText ? cancelText : 'Fechar'}
-                </Button>
-                <Button type="primary" onClick={onConfirm}>
-                    {okText ? okText : 'Confirmar'}
-                </Button>
-            </div>
+            {!hideActions && (
+                <div className="flex justify-end gap-2">
+                    <Button type="secondary" onClick={onClose} className="px-6">
+                        {cancelText ? cancelText : 'Fechar'}
+                    </Button>
+                    <Button type="primary" onClick={onConfirm}>
+                        {okText ? okText : 'Confirmar'}
+                    </Button>
+                </div>
+            )}
         </AntdModal>
     );
 }

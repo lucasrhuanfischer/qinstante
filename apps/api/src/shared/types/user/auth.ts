@@ -21,8 +21,15 @@ export interface ITokenPayloadEvent {
   tokenId: string;
   type: EventAccessTypeEnum;
   slug: string;
+  guestId?: string;
   iat: number;
   exp: number;
+}
+
+export interface EventSession {
+  accessId: string;
+  accessType: EventAccessTypeEnum;
+  guestId: string | null;
 }
 
 export interface ITokenResponse {

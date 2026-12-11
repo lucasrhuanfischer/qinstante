@@ -7,6 +7,7 @@ import { addDays } from 'date-fns';
 
 import { CreateEventDTO } from './dto/createEvent.dto';
 
+import { DEFAULT_WEDDING_CHALLENGES } from '@/module/event/domain/challenge/challenge.consts';
 import { StripePaymentGateway } from '@/shared/infra/paymentGateway/implementations/stripe/stripe';
 import { S3StorageService } from '@/shared/services/fileStore/implementations/aws-s3/s3-storage.service';
 import { IAuthenticatedUserData } from '@/shared/test/helpers/getAuthenticatedUser';
@@ -111,6 +112,46 @@ describe('CreateEventController (e2e)', () => {
       expect(newFile.url).toBeDefined();
       expect(newFile.name).toBeDefined();
       expect(newFile.id).toBe(newEvent.fileId);
+    });
+
+    it('should turn challenges on and seed the ten default challenges in a new event', async () => {
+      const payload = makePayload();
+
+      const result = await request()
+        .post(`/v1/event`)
+        .set('authorization', `Bearer ${authInfos.accessToken}`)
+        .field('name', payload.name)
+        .field('startAt', payload.startAt.toISOString())
+        .field('endAt', payload.endAt.toISOString())
+        .field('slug', payload.slug)
+        .expect(HttpStatus.CREATED);
+
+      expect(result.body.data.challengesEnabled).toBe(true);
+      expect(result.body.data.challengePrize).toBeNull();
+
+      const challenges = await prisma.challengeModel.findMany({
+        where: { eventId: result.body.data.id },
+        orderBy: { createdAt: 'asc' },
+      });
+      expect(challenges.map((challenge) => challenge.title)).toEqual(DEFAULT_WEDDING_CHALLENGES);
+    });
+
+    it('should create an event without challenges when the organizer turns them off', async () => {
+      const payload = makePayload();
+
+      const result = await request()
+        .post(`/v1/event`)
+        .set('authorization', `Bearer ${authInfos.accessToken}`)
+        .field('name', payload.name)
+        .field('startAt', payload.startAt.toISOString())
+        .field('endAt', payload.endAt.toISOString())
+        .field('slug', payload.slug)
+        .field('challengesEnabled', 'false')
+        .expect(HttpStatus.CREATED);
+
+      const stored = await prisma.eventModel.findUnique({ where: { id: result.body.data.id } });
+      expect(stored.challengesEnabled).toBe(false);
+      expect(await prisma.challengeModel.count({ where: { eventId: stored.id } })).toBe(0);
     });
 
     it('should return 400 when invalid data is provided', async () => {

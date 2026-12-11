@@ -12,6 +12,7 @@ import {
   IEventRepository,
   IEventRepositorySymbol,
 } from '@/module/event/repositories/event.repository.interface';
+import { SeedDefaultChallengesService } from '@/module/event/useCases/challenge/seedDefaultChallenges/seedDefaultChallenges.service';
 import { ReplaceFileService } from '@/module/shared/domain/file/services/replaceFile/replaceFile.service';
 import { IUserRepository, IUserRepositorySymbol } from '@/module/user/repositories/user.repository.interface';
 import UniqueEntityID from '@/shared/core/domain/UniqueEntityID';
@@ -25,6 +26,7 @@ export class UpdateEventService {
     @Inject(IUserRepositorySymbol) private readonly userRepo: IUserRepository,
     private readonly replaceFileService: ReplaceFileService,
     private readonly addAccessToEvent: AddAccessToEvent,
+    private readonly seedDefaultChallenges: SeedDefaultChallengesService,
   ) {}
 
   async execute(dto: UpdateEventDTO) {
@@ -55,7 +57,13 @@ export class UpdateEventService {
 
     const event = await this.buildEvent(dto, currentEvent);
 
-    return this.eventRepo.update(event);
+    const rawId = await this.eventRepo.update(event);
+
+    if (event.challengesEnabled && !currentEvent.challengesEnabled) {
+      await this.seedDefaultChallenges.execute({ eventId: event.id });
+    }
+
+    return rawId;
   }
 
   private async buildEvent(dto: UpdateEventDTO, currentEvent: Event) {
@@ -108,6 +116,8 @@ export class UpdateEventService {
         startAt: startOfDay(coalesce(dto.startAt, currentEvent.startAt)),
         endAt: endOfDay(endAt),
         availableUntil: endOfDay(availableUntil),
+        challengesEnabled: coalesce(dto.challengesEnabled, currentEvent.challengesEnabled),
+        challengePrize: currentEvent.challengePrize,
         config: currentEvent.config,
         accesses: currentEvent.accesses,
       },

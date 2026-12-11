@@ -6,7 +6,15 @@ conteúdo. Contrato, statuses e frontmatter: [`README.md`](README.md).
 `specs/` contém **apenas o que não foi entregue**. Spec concluída é arquivada junto da feature e passa a
 constar na seção [Entregues](#entregues).
 
-> **Última rodada:** 2026-10-29 · **origem:** `/spec --sync` · **`main` em:** `239008f` · **branch auditada:**
+> **Rodada de 2026-12-10 (`/write`):** entraram duas specs com o convidado como público, a
+> partir de uma ideia do usuário (desafios fotográficos e ranking na tela do QR code):
+> [`guest-identity`](guest-identity.md), a identificação por nome e telefone que serve de fundação, e
+> [`guest-challenges-ranking`](guest-challenges-ranking.md), que depende dela. O usuário aprovou as duas na mesma rodada. Elas entram na ordem logo
+> depois de `event-memory-ownership-checks`, por decisão do usuário. Nota de pesquisa nova:
+> [`research/guest-gamification.md`](research/guest-gamification.md). O resto do backlog não foi reauditado
+> nesta rodada.
+>
+> **Última auditoria:** 2026-10-29 · **origem:** `/spec --sync` · **`main` em:** `239008f` · **branch auditada:**
 > `api/feat/trial-event-and-passwordless-auth` (`8edbcfa`, 71 commits à frente da `main`, nenhum pushado:
 > `git branch -r --contains HEAD` não devolve nada).
 >
@@ -48,29 +56,35 @@ constar na seção [Entregues](#entregues).
 
 ## Contadores
 
-Sobre as **8 specs em `specs/`**, contadas do frontmatter em 2026-10-29. Nenhuma spec arquivada em
+Sobre as **10 specs em `specs/`**, contadas do frontmatter em 2026-12-10. Nenhuma spec arquivada em
 `docs/features/`.
 
 | status | qtd |
 |--------|-----|
-| `proposed` | 4 |
-| `approved` | 1 |
+| `proposed` | 3 |
+| `approved` | 3 |
 | `in-progress` | 2 |
 | `done` (arquivadas) | 0 |
 | `deferred` | 1 |
 | `rejected` | 0 |
 | `superseded` | 0 |
 
-**Por audiência:** `organizador` 4 · `convidado` 0 · `admin` 0 · `interno` 4.
-**Por esforço:** P 4 · M 4 · G 0. **Por valor:** alto 5 · médio 3 · baixo 0.
-**Por origem:** `discovery` 3 · `user` 2 · `finding` 3.
+**Por audiência:** `organizador` 4 · `convidado` 2 · `admin` 0 · `interno` 4.
+**Por esforço:** P 4 · M 5 · G 1. **Por valor:** alto 6 · médio 4 · baixo 0.
+**Por origem:** `discovery` 3 · `user` 4 · `finding` 3.
 
-> **Elegíveis: 1 de 8**, `shared-contracts-package`, a única `proposed` com `depends_on` vazio; a própria
-> spec recomenda esperar o trial (D2, estacionada). As outras quatro `proposed` dependem de
+> **Elegíveis: 1 de 10**, `shared-contracts-package`, a única `proposed` com `depends_on` vazio; a própria
+> spec recomenda esperar o trial (D2, estacionada). `guest-identity` depende de
+> `event-memory-ownership-checks`, e `guest-challenges-ranking` depende de `guest-identity`. As outras quatro
+> `proposed` dependem de
 > `trial-event-and-passwordless-auth`, que não está na `main`, e `stripe-webhook-authentication` está
 > `deferred`. **O próximo passo do backlog é o merge da branch**, não uma spec.
 
-> **Lacuna do backlog, reavaliada em 2026-10-29: continua valendo.** Nenhuma spec tem o **convidado** como
+> **Lacuna do backlog, reavaliada em 2026-12-10: parcialmente coberta.** Desde o `/write` de 2026-12-10,
+> duas specs têm o **convidado** como público (`guest-identity` e `guest-challenges-ranking`). A descoberta
+> ampla da frente do convidado continua adiada. O texto abaixo é de 2026-10-29.
+>
+> Em 2026-10-29, nenhuma spec tinha o **convidado** como
 > público. Os únicos itens da frente `(event)` são correções pontuais (frase do trial vencido para quem
 > volta pelo cookie), a galeria vazia ilegível no escuro, que entrou em `design-tokens-contrast`, e dois
 > buracos de segurança que expõem as fotos dele (`event-memory-ownership-checks`).
@@ -90,7 +104,8 @@ dinâmico), revisados na seção "Carona da branch" do
 
 ## Ordem recomendada
 
-Respeita `depends_on` e prioriza valor × esforço × custo de adiar. As #1 e #2 estão `in-progress`, com o
+Respeita `depends_on` e prioriza valor × esforço × custo de adiar. As #4 e #5 entraram logo depois da #3 por decisão do usuário em 2026-12-10, apesar de valerem menos que a
+#6 e a #7: o usuário quer a frente do convidado antes da operação de e-mail. As #1 e #2 estão `in-progress`, com o
 pipeline completo em `docs/features/<id>/`; falta o merge.
 
 > **Critério de execução, sem exceção:** o que uma rodada autônoma consegue provar. O `/cycle` não
@@ -102,10 +117,12 @@ pipeline completo em `docs/features/<id>/`; falta o merge.
 | 1 | [`trial-event-and-passwordless-auth`](trial-event-and-passwordless-auth.md) | alto · M | `in-progress` (feature [`trial-event-and-passwordless-auth`](../docs/features/trial-event-and-passwordless-auth/STATE.md), etapas até `test` em `done`). Corte construído e testado na branch; falta o merge. A #3 a #6 esperam por ela |
 | 2 | [`web-seo-baseline`](web-seo-baseline.md) | médio · P | `in-progress` (feature [`web-seo-baseline`](../docs/features/web-seo-baseline/STATE.md), etapas até `test` em `done`). Mesma branch da #1, entra na `main` junto. Search Console e Sharing Debugger ficam 🔒 até o deploy |
 | 3 | [`event-memory-ownership-checks`](event-memory-ownership-checks.md) | alto · M | `approved` em 2026-12-10, construída sobre a `main` sem esperar a #1 (decisão do usuário). Vulnerabilidade que já está em produção: qualquer conta lê ou edita evento alheio pelo id, e `GET /memory` sem login devolve fotos ocultas. Inclui o 400 ao editar evento pelo painel, a reproduzir na `main`. Vem antes de ligar a flag do trial, que barateia a criação de conta. Se o merge atrasar, `GET /memory` e o download podem começar antes |
-| 4 | [`transactional-email-resend`](transactional-email-resend.md) | alto · P | `proposed`, **bloqueada** pelo merge da #1. Operação (conta, DNS, variáveis, entrega) mais a troca do remetente padrão para `nao-responda@qinstante.com.br`. É o que permite ligar o trial em produção |
-| 5 | [`magic-link-rate-limit`](magic-link-rate-limit.md) | alto · P | `proposed`, **bloqueada** pelo merge da #1. Logo depois da #4, em série: as duas alteram `configuration.ts`, e com SMTP configurado `POST /auth/magic-link` gasta cota mesmo com o trial desligado |
-| 6 | [`design-tokens-contrast`](design-tokens-contrast.md) | médio · M | `proposed`, **bloqueada** pelo merge da #1 (as telas do trial fazem parte da medição). Abordagem decidida: escurecer o dourado do fundo, texto branco mantido |
-| 7 | [`shared-contracts-package`](shared-contracts-package.md) | médio · M | `proposed`, elegível, mas a recomendação estacionada é esperar a #1 entrar na `main` (D2) |
+| 4 | [`guest-identity`](guest-identity.md) | alto · M | `approved` (`/write` de 2026-12-10), depende da #3 (em construção). Nome + telefone sem verificação, reentrada com limite de tentativas por telefone, desclassificação, telefone anonimizado quando o acesso expira. Fundação da #5 e de recursos futuros do convidado. Posição decidida pelo usuário |
+| 5 | [`guest-challenges-ranking`](guest-challenges-ranking.md) | médio · G | `approved` (`/write` de 2026-12-10), **bloqueada** pela #4. Desafios em ordem aleatória por convidado, 1 ponto por desafio, ranking top 10, prêmio em texto livre. Valor médio: 1 de 5 concorrentes verificados tem o recurso, e nenhum publica efeito em número de fotos |
+| 6 | [`transactional-email-resend`](transactional-email-resend.md) | alto · P | `proposed`, **bloqueada** pelo merge da #1. Operação (conta, DNS, variáveis, entrega) mais a troca do remetente padrão para `nao-responda@qinstante.com.br`. É o que permite ligar o trial em produção |
+| 7 | [`magic-link-rate-limit`](magic-link-rate-limit.md) | alto · P | `proposed`, **bloqueada** pelo merge da #1. Logo depois da #6, em série: as duas alteram `configuration.ts`, e com SMTP configurado `POST /auth/magic-link` gasta cota mesmo com o trial desligado |
+| 8 | [`design-tokens-contrast`](design-tokens-contrast.md) | médio · M | `proposed`, **bloqueada** pelo merge da #1 (as telas do trial fazem parte da medição). Abordagem decidida: escurecer o dourado do fundo, texto branco mantido |
+| 9 | [`shared-contracts-package`](shared-contracts-package.md) | médio · M | `proposed`, elegível, mas a recomendação estacionada é esperar a #1 entrar na `main` (D2) |
 
 ### Fora da fila
 
@@ -126,7 +143,7 @@ coisa, rode a #1 da ordem.
 
 ### Agora
 
-**Elegíveis: 1 de 8.** Só `shared-contracts-package`, com a recomendação estacionada de esperar (D2). Não há
+**Elegíveis: 1 de 10.** Só `shared-contracts-package`, com a recomendação estacionada de esperar (D2). Não há
 lote para rodar antes do merge da branch.
 
 | lote | specs | o que toca (`contends_on`) | por que não colide |
@@ -136,7 +153,9 @@ lote para rodar antes do merge da branch.
 ### Projeção para depois do merge da branch
 
 Vale só quando `trial-event-and-passwordless-auth` estiver na `main`. A próxima auditoria recalcula.
-`stripe-webhook-authentication` não entra: está `deferred`.
+`stripe-webhook-authentication` não entra: está `deferred`. `guest-identity` e `guest-challenges-ranking`
+também não: dependem de `event-memory-ownership-checks` e, a segunda, de `guest-identity`. Os
+`contends_on` das duas não foram cruzados com os lotes abaixo; a próxima auditoria recalcula.
 
 | lote | specs | o que toca (`contends_on`) | por que não colide |
 |------|-------|----------------------------|--------------------|
@@ -171,6 +190,8 @@ duas em série. E, se a correção do 400 de `event-memory-ownership-checks` for
 | D8 | ~~O 400 ao editar evento?~~ Decidido em 2026-10-29: entra em `event-memory-ownership-checks`, com reprodução na `main` antes da correção | — | — |
 | D9 | ~~Rodar `/spec` focado no convidado?~~ Decidido em 2026-10-29: não agora; pré-condição registrada (bucket S3 de dev) | — | ver a lacuna em [Contadores](#contadores) |
 | D10 | ~~Remetente do e-mail?~~ Decidido em 2026-10-29: `nao-responda@qinstante.com.br` | — | registrado em `transactional-email-resend` |
+| D12 | Métrica de sucesso dos desafios: mais fotos por convidado em eventos com o recurso e pelo menos 30% dos convidados que enviam foto entrando nos desafios? | confirmar | não foi perguntada na entrevista; está como proposta em `guest-challenges-ranking` |
+| D13 | Quem não participa dos desafios continua enviando foto anônima? | confirmar | suposição da análise, registrada como decisão proposta nas duas specs |
 
 ## Decisões estacionadas (§5.1)
 
@@ -194,6 +215,8 @@ mexer nelas ([`cycle-policy` §5.1](../.claude/cycle-policy.md)).
 | [`magic-link-rate-limit`](magic-link-rate-limit.md) | `trial-event-and-passwordless-auth` | ⛔ não satisfeita: idem |
 | [`design-tokens-contrast`](design-tokens-contrast.md) | `trial-event-and-passwordless-auth` | ⛔ não satisfeita: idem |
 | [`shared-contracts-package`](shared-contracts-package.md) | — | ✅ sem dependência formal; espera por recomendação (D2) |
+| [`guest-identity`](guest-identity.md) | `event-memory-ownership-checks` | ⛔ não satisfeita: spec `proposed` (situação em 2026-12-10) |
+| [`guest-challenges-ranking`](guest-challenges-ranking.md) | `guest-identity` | ⛔ não satisfeita: spec `approved`, ainda não entregue (situação em 2026-12-10) |
 
 ## Todas as specs
 
@@ -203,6 +226,8 @@ mexer nelas ([`cycle-policy` §5.1](../.claude/cycle-policy.md)).
 | [`web-seo-baseline`](web-seo-baseline.md) | SEO base da web (indexação, metadata e dados estruturados) | organizador | médio | P | `in-progress` | user | — |
 | [`event-memory-ownership-checks`](event-memory-ownership-checks.md) | Checagem de dono nas rotas de evento e de memória, e edição de evento pelo organizador | interno | alto | M | `approved` | finding | — |
 | [`stripe-webhook-authentication`](stripe-webhook-authentication.md) | Autenticação do webhook de pagamento da Stripe | interno | alto | P | `deferred` | finding | ⛔ `trial-event-and-passwordless-auth` |
+| [`guest-identity`](guest-identity.md) | Identificação do convidado por nome e telefone, com reentrada | convidado | alto | M | `approved` | user | ⛔ `event-memory-ownership-checks` |
+| [`guest-challenges-ranking`](guest-challenges-ranking.md) | Desafios fotográficos e ranking para os convidados | convidado | médio | G | `approved` | user | ⛔ `guest-identity` |
 | [`transactional-email-resend`](transactional-email-resend.md) | E-mail transacional em produção via Resend | organizador | alto | P | `proposed` | discovery | ⛔ `trial-event-and-passwordless-auth` |
 | [`magic-link-rate-limit`](magic-link-rate-limit.md) | Limite de envio nos endpoints de magic link e cadastro passwordless | interno | alto | P | `proposed` | discovery | ⛔ `trial-event-and-passwordless-auth` |
 | [`design-tokens-contrast`](design-tokens-contrast.md) | Contraste de texto dos tokens do design system | organizador | médio | M | `proposed` | finding | ⛔ `trial-event-and-passwordless-auth` |

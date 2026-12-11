@@ -10,12 +10,14 @@ import useMemory from '@/shared/store/useMemory';
 interface CameraButtonProps extends Omit<ButtonProps, 'onClick'> {
     onImageCapture?: (file: File) => void;
     disabled?: boolean;
+    label?: string;
 }
 
 export function CameraButton({
     onImageCapture,
     disabled = false,
     className = '',
+    label = 'Tirar uma foto',
     ...buttonProps
 }: CameraButtonProps) {
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -202,7 +204,7 @@ export function CameraButton({
                 {...buttonProps}
             >
                 <CameraOutlined className="scale-125" />
-                {buttonProps.loading ? 'Acessando câmera...' : 'Tirar uma foto'}
+                {buttonProps.loading ? 'Acessando câmera...' : label}
             </Button>
         </>
     );

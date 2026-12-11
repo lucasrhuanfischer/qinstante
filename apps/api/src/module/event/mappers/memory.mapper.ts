@@ -18,6 +18,8 @@ class BaseMemoryMapper extends Mapper<Memory, MemoryModelWithRelations, MemoryDT
       {
         eventId: new UniqueEntityID(memory.eventId),
         fileId: UniqueEntityID.createOrUndefined(memory.fileId),
+        guestId: UniqueEntityID.createOrUndefined(memory.guestId),
+        challengeId: UniqueEntityID.createOrUndefined(memory.challengeId),
         identifier: memory.identifier,
         description: memory.description,
         ipAddress: IpAddress.create(memory.ipAddress),
@@ -37,6 +39,8 @@ class BaseMemoryMapper extends Mapper<Memory, MemoryModelWithRelations, MemoryDT
       id: memory.id.toValue(),
       eventId: memory.eventId.toValue(),
       fileId: memory.fileId?.toValue(),
+      guestId: memory.guestId?.toValue(),
+      challengeId: memory.challengeId?.toValue(),
       identifier: memory.identifier,
       description: memory.description,
       ipAddress: memory.ipAddress.value,

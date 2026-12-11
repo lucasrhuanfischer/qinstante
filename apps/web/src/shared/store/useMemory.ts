@@ -4,8 +4,14 @@ import { subscribeWithSelector, persist, createJSONStorage } from 'zustand/middl
 import { immer } from 'zustand/middleware/immer';
 import { createWithEqualityFn } from 'zustand/traditional';
 
+export interface MemoryChallenge {
+    id: string;
+    title: string;
+}
+
 export interface MemoryState {
     image: File | null;
+    challenge: MemoryChallenge | null;
     imageUrl: string | null;
     message: string;
     error: string | null;
@@ -23,6 +29,7 @@ export interface MemoryState {
 
 interface MemoryActions {
     setImage(image: File | null): void;
+    setChallenge(challenge: MemoryChallenge | null): void;
     clearImage(): void;
     resetMemory(): void;
     startCapture(): void;
@@ -37,6 +44,7 @@ interface MemoryActions {
 
 const initialState: MemoryState = {
     image: null,
+    challenge: null,
     imageUrl: null,
     message: '',
     isCapturing: false,
@@ -63,6 +71,7 @@ const useMemory = createWithEqualityFn<MemoryState & MemoryActions>()(
                         }
 
                         state.image = image;
+                        state.challenge = null;
 
                         if (image) {
                             state.imageUrl = URL.createObjectURL(image);
@@ -75,6 +84,12 @@ const useMemory = createWithEqualityFn<MemoryState & MemoryActions>()(
                         }
 
                         state.error = null;
+                    });
+                },
+
+                setChallenge(challenge) {
+                    set(state => {
+                        state.challenge = challenge;
                     });
                 },
 
@@ -142,6 +157,7 @@ const useMemory = createWithEqualityFn<MemoryState & MemoryActions>()(
                         }
                         state.image = null;
                         state.imageUrl = null;
+                        state.challenge = null;
                         state.message = '';
                     });
                 },

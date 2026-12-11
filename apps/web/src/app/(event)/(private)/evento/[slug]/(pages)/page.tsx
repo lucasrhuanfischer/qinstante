@@ -3,13 +3,14 @@
 import { Title } from '@/shared/components/ui';
 import React, { useCallback } from 'react';
 import useEvent from '@/shared/context/EventContext';
-import { useMutation } from '@tanstack/react-query';
-import { useAlert, useApi } from '@/shared/hooks';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { CURRENT_CHALLENGE, GUEST_CHALLENGE_RANKING, useAlert, useApi } from '@/shared/hooks';
 import { handleClientError } from '@/shared/utils';
 import { CreateMemoryRequest } from '@/lib/services';
 import ResponsiveImage from '@/shared/components/ui/responsiveImage';
 import { PhotoSelector } from '../(components)/PhotoSelector';
 import { MemoryPreview } from '../(components)/MemoryPreview';
+import { GuestChallenges } from '../(components)/GuestChallenges';
 import { useMemoryStore } from '@/shared/store/useMemory';
 import { Alert } from '@/shared/components/form';
 
@@ -17,22 +18,25 @@ export default function SendPhotosPage() {
     const { client } = useApi();
     const { event } = useEvent();
     const { successAlert, errorAlert } = useAlert();
+    const queryClient = useQueryClient();
 
-    const { isUploading, startUpload, completeUpload, resetMemory, setError, error } = useMemoryStore(
-        state => ({
+    const { isUploading, startUpload, completeUpload, resetMemory, setError, error, challenge } =
+        useMemoryStore(state => ({
+            challenge: state.challenge,
             isUploading: state.isUploading,
             startUpload: state.startUpload,
             completeUpload: state.completeUpload,
             resetMemory: state.resetMemory,
             setError: state.setError,
             error: state.error,
-        }),
-    );
+        }));
 
     const createMemoryMutation = useMutation({
         mutationFn: (data: CreateMemoryRequest) => client.memoryService.create(data),
-        onSuccess: () => {
-            successAlert('Memória salva com sucesso');
+        onSuccess: (_, variables) => {
+            successAlert(variables.challengeId ? 'Desafio cumprido! +1 ponto' : 'Memória salva com sucesso');
+            queryClient.invalidateQueries({ queryKey: [CURRENT_CHALLENGE] });
+            queryClient.invalidateQueries({ queryKey: [GUEST_CHALLENGE_RANKING] });
             completeUpload();
         },
         onError: error => {
@@ -48,9 +52,10 @@ export default function SendPhotosPage() {
             createMemoryMutation.mutate({
                 message: data.message,
                 image: data.image,
+                ...(challenge && { challengeId: challenge.id }),
             });
         },
-        [startUpload, createMemoryMutation],
+        [startUpload, createMemoryMutation, challenge],
     );
 
     const handleCancel = useCallback(() => {
@@ -75,6 +80,7 @@ export default function SendPhotosPage() {
 
                 <div className="w-full max-w-md space-y-4 pb-4 flex-shrink-0 relative z-10">
                     <PhotoSelector disabled={isUploading} />
+                    <GuestChallenges hidden={isUploading} />
                 </div>
             </div>
 

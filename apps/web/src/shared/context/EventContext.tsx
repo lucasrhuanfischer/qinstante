@@ -1,13 +1,13 @@
 /* eslint-disable react-hooks/exhaustive-deps */
 import { useMutation } from '@tanstack/react-query';
 import useAlert from '../hooks/useAlert';
-import { getTokenPayload } from '../utils';
+import { getTokenPayload, isTokenExpired } from '../utils';
 import { createContext, useContext, useEffect, useState, useCallback, useMemo } from 'react';
 import { EventDTO } from '../types/dtos';
 import { LoadingScreen } from '../components/ui';
 import { getCookie, setCookie } from '../utils/helpers/cookies';
 import { SignInByTokenResponse } from '@/lib/services';
-import { EventTokenPayload } from '../types/dtos/user/auth';
+import { EventTokenDTO, EventTokenPayload } from '../types/dtos/user/auth';
 import { usePathname } from 'next/navigation';
 import useApi from '../hooks/useApi';
 import EventRedirect from '../components/common/eventRedirect';
@@ -19,6 +19,8 @@ interface EventContextData {
     authenticating: boolean;
     event?: EventDTO;
     isFinished: boolean;
+    guestId?: string;
+    applyEventToken: (token: EventTokenDTO) => void;
 }
 
 const EventContext = createContext({} as EventContextData);
@@ -32,6 +34,7 @@ export const EventProvider = ({ children }: { children: React.ReactNode }) => {
     const [event, setEvent] = useState<EventDTO | undefined>(undefined);
     const [isClient, setIsClient] = useState(false);
     const [isAuthenticating, setIsAuthenticating] = useState(true);
+    const [guestId, setGuestId] = useState<string | undefined>(undefined);
     const { client } = useApi();
     const { redirect } = useRedirect();
 
@@ -43,11 +46,15 @@ export const EventProvider = ({ children }: { children: React.ReactNode }) => {
         return event?.endAt && isAfter(startOfDayDate, event?.endAt);
     }, [event]);
 
+    const applyEventToken = useCallback((token: EventTokenDTO) => {
+        setCookie('eventToken', token.accessToken, token.expiresIn);
+        setGuestId(getTokenPayload<EventTokenPayload>(token.accessToken)?.guestId);
+    }, []);
+
     const signInByTokenMutation = useMutation({
         mutationFn: (token: string) => client.authService.signInByToken(token),
         onSuccess: ({ data: eventData, meta }: SignInByTokenResponse) => {
-            const { token } = meta;
-            setCookie('eventToken', token.accessToken, token.expiresIn);
+            applyEventToken(meta.token);
             setEvent(eventData);
         },
         onSettled: () => {
@@ -97,13 +104,22 @@ export const EventProvider = ({ children }: { children: React.ReactNode }) => {
         if (!isClient) return;
 
         const { eventToken: cookieEventToken } = getTokenFromCookies();
-        const { sub } = getTokenPayload<EventTokenPayload>(cookieEventToken) || {};
+        const {
+            sub,
+            tokenId,
+            guestId: cookieGuestId,
+        } = getTokenPayload<EventTokenPayload>(cookieEventToken) || {};
+
+        setGuestId(cookieGuestId);
 
         const url = new URLSearchParams(window.location.search);
         const tokenByParams = url.get('t');
+        const keepsGuestIdentity = Boolean(
+            tokenByParams && cookieGuestId && tokenId === tokenByParams && !isTokenExpired(cookieEventToken),
+        );
 
         (async () => {
-            if (tokenByParams) {
+            if (tokenByParams && !keepsGuestIdentity) {
                 await signInByTokenMutation.mutateAsync(tokenByParams, {
                     onSuccess: ({ data }) => {
                         setEvent(data);
@@ -112,6 +128,10 @@ export const EventProvider = ({ children }: { children: React.ReactNode }) => {
                     onError: handleFailedAuthentication,
                 });
                 return;
+            }
+
+            if (keepsGuestIdentity) {
+                window.history.replaceState({}, '', pathname);
             }
 
             if (cookieEventToken && sub) {
@@ -169,6 +189,8 @@ export const EventProvider = ({ children }: { children: React.ReactNode }) => {
                 authenticating: isAuthenticating,
                 event,
                 isFinished: isFinished ?? true,
+                guestId,
+                applyEventToken,
             }}
         >
             {!isClient || isAuthenticating ? <LoadingScreen /> : event ? children : <EventRedirect />}

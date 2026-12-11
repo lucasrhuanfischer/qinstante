@@ -5,6 +5,8 @@ import UserService from '../services/user/service';
 import { getCookie, removeCookie } from '@/shared/utils/helpers/cookies';
 import FormattedError from '@/shared/utils/helpers/formattedError';
 import MemoryService from '../services/memory/service';
+import EventGuestService from '../services/eventGuest/service';
+import ChallengeService from '../services/challenge/service';
 import PlanService from '../services/plan/service';
 import WebhookService from '../services/webhook/service';
 
@@ -15,6 +17,8 @@ class Client {
     readonly userService: UserService;
     readonly eventService: EventService;
     readonly memoryService: MemoryService;
+    readonly eventGuestService: EventGuestService;
+    readonly challengeService: ChallengeService;
     readonly planService: PlanService;
     readonly webhookService: WebhookService;
 
@@ -25,6 +29,8 @@ class Client {
         this.userService = new UserService(this.client);
         this.eventService = new EventService(this.client);
         this.memoryService = new MemoryService(this.client);
+        this.eventGuestService = new EventGuestService(this.client);
+        this.challengeService = new ChallengeService(this.client);
         this.planService = new PlanService(this.client);
         this.webhookService = new WebhookService(this.client);
     }

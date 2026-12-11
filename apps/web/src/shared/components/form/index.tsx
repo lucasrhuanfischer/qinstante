@@ -5,6 +5,7 @@ export * from './input';
 export * from './datePicker';
 export * from './combobox';
 export * from './switch';
+export * from './checkbox';
 export * from './select';
 export * from './input';
 export * from './inputPassword';

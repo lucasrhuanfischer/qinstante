@@ -9,6 +9,7 @@ export const createEventRequestSchema = yup.object({
         .required('Datas de início e término são obrigatórias'),
     image: yup.array().optional(),
     isForTesting: yup.boolean().optional(),
+    challengesEnabled: yup.boolean().optional(),
     userId: yup.string().optional().nullable(),
     availableUntil: yup.date().optional(),
 });
@@ -21,6 +22,7 @@ export const updateEventRequestSchema = yup.object({
     image: yup.array().optional(),
     isForTesting: yup.boolean().optional(),
     status: yup.string().optional(),
+    challengesEnabled: yup.boolean().optional(),
     userId: yup.string().optional().nullable(),
     availableUntil: yup.date().optional(),
 });
@@ -34,6 +36,7 @@ export const onboardingEventSchema = yup.object({
     description: yup.string().max(280, 'A mensagem pode ter no máximo 280 caracteres').optional(),
     image: yup.array().optional(),
     isForTesting: yup.boolean().optional(),
+    challengesEnabled: yup.boolean().optional(),
 });
 
 export const onboardingAccountSchema = yup.object({
