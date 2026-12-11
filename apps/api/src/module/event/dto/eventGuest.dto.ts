@@ -10,3 +10,8 @@ export class EventGuestDTO extends BaseEntityDTO {
   @ApiProperty()
   name: string;
 }
+
+export class EventGuestCountDTO {
+  @ApiProperty({ description: 'Convidados que se identificaram no evento, inclusive desclassificados' })
+  identified: number;
+}

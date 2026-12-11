@@ -34,6 +34,10 @@ export class EventGuestRepository
     return guests.map(this.mapper.toDomain);
   }
 
+  async countByEvent(eventId: GenericId): Promise<number> {
+    return this.manager().count({ where: { eventId: UniqueEntityID.raw(eventId) } });
+  }
+
   async findByEventAndPhone(eventId: GenericId, phone: string): Promise<EventGuest | null> {
     const eventGuest = await this.manager().findFirst({
       where: { eventId: UniqueEntityID.raw(eventId), phone },
