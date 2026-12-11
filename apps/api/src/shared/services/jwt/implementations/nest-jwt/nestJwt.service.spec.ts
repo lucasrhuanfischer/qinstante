@@ -122,6 +122,29 @@ describe('NestJwtService', () => {
   });
 
   describe('generateEventToken', () => {
+    it('should include the guest id in the payload when given', async () => {
+      const tokenId = uuid();
+      const guestId = uuid();
+      const mockPayload = {
+        id: uuid(),
+        slug: faker.internet.url(),
+        type: EventAccessTypeEnum.GUEST,
+        expiresAt: Date.now() + 24 * 60 * 60 * 1000,
+        tokenId,
+        guestId,
+      };
+
+      jest.spyOn(configService, 'getOrThrow').mockReturnValue('jwt-secret');
+      jest.spyOn(jwtService, 'signAsync').mockResolvedValue('mock.event.token');
+
+      await service.generateEventToken(mockPayload);
+
+      expect(jwtService.signAsync).toHaveBeenCalledWith(
+        { sub: mockPayload.id, slug: mockPayload.slug, type: mockPayload.type, tokenId, guestId },
+        expect.any(Object),
+      );
+    });
+
     it('should generate event token with expiration based on end of event end date', async () => {
       const now = Date.now();
       const tokenId = uuid();

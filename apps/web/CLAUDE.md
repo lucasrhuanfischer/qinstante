@@ -18,7 +18,7 @@ Next.js 16 (App Router, Turbopack) · React 19 · TypeScript `strict` · Tailwin
 
 Rotas do painel (`src/app/(painel)/(private)/painel/(pages)/`): dashboard, `eventos` (lista), `eventos/cadastrar`, `eventos/[id]/editar`, `.../detalhes` (galeria com seleção, download, ocultar), `.../acessos` (QR/link), `.../apresentar` (slideshow em tela cheia), `.../confirmar-pagamento` (checkout Stripe), `planos` e `planos/[id]/editar`. Públicas: `(painel)/(public)/entrar` e `cadastro`.
 
-Convidado (`src/app/(event)/(private)/evento/[slug]/`): entrada com `PhotoSelector`, `CameraButton`, `MemoryPreview`; galeria em `(pages)/fotos` com `ProgressiveImage`, `MemoryModal` e `mobileNavbar`.
+Convidado (`src/app/(event)/(private)/evento/[slug]/`): início com `GuestCover`, `RankingCard`, `ChallengeCard` e `GuestIdentity`; galeria em `(pages)/fotos` com `GalleryHeader`, `GalleryFilters` e `GuestPhotoGrid`. A barra inferior `GuestDock` (com `CameraButton`, `GalleryButton` e a prévia de envio `GuestUpload`) é renderizada pelo layout nas duas telas; o ranking abre na `RankingSheet`.
 
 ## Estrutura
 

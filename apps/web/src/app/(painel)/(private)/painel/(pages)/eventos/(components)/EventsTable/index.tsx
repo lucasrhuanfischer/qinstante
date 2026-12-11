@@ -1,6 +1,6 @@
 'use client';
 
-import { CreditCardOutlined, PictureOutlined, QrcodeOutlined } from '@ant-design/icons';
+import { CreditCardOutlined, PictureOutlined, QrcodeOutlined, TrophyOutlined } from '@ant-design/icons';
 import { useRouter } from 'next/navigation';
 
 import { PaginationTable, Tooltip, createColumn } from '@/shared/components/ui';
@@ -135,6 +135,15 @@ export function EventsTable({ events, meta, isLoading = false, showOwner = true 
                     },
                 ];
 
+                const challengesAction = {
+                    icon: <TrophyOutlined style={{ scale: 1.25 }} />,
+                    key: 'challenges',
+                    label: 'Desafios',
+                    onClick: () => {
+                        router.push(`/painel/eventos/${event.id}/desafios`);
+                    },
+                };
+
                 const actions: ActionMenuItem[] = [];
 
                 if (isPendingPayment) {
@@ -144,6 +153,8 @@ export function EventsTable({ events, meta, isLoading = false, showOwner = true 
                         actions.push(...actionsForConfirmedStatus);
                     }
                 }
+
+                if (!hideActions) actions.push(challengesAction);
 
                 return (
                     <ActionsMenu

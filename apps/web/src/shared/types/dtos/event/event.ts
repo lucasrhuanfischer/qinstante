@@ -62,6 +62,8 @@ export interface EventDTO extends BaseDTO {
     endAt: Date;
     availableUntil: Date;
     completedAt?: Date | null;
+    challengesEnabled: boolean;
+    challengePrize?: string | null;
     totalMemories: number;
 
     config?: EventConfigDTO;

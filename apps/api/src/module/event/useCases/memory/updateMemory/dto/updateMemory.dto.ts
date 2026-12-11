@@ -1,11 +1,11 @@
-import { ApiHideProperty, PartialType } from '@nestjs/swagger';
+import { ApiHideProperty, OmitType, PartialType } from '@nestjs/swagger';
 import { IsOptional } from 'class-validator';
 
 import { CreateMemoryDTO } from '../../createMemory/dto/createMemory.dto';
 
 import { ValidatedBoolean } from '@/shared/decorators';
 
-export class UpdateMemoryDTO extends PartialType(CreateMemoryDTO) {
+export class UpdateMemoryDTO extends PartialType(OmitType(CreateMemoryDTO, ['challengeId'] as const)) {
   @ApiHideProperty()
   id: string;
 

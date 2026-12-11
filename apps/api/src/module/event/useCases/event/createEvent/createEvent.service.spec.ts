@@ -16,6 +16,7 @@ import { AddAccessToEvent } from '@/module/event/domain/eventAccess/services/add
 import { IEventRepositorySymbol } from '@/module/event/repositories/event.repository.interface';
 import { fakeEvent } from '@/module/event/repositories/tests/entities/fakeEvent';
 import { FakeEventRepository } from '@/module/event/repositories/tests/repositories/fakeEvent.repository';
+import { SeedDefaultChallengesService } from '@/module/event/useCases/challenge/seedDefaultChallenges/seedDefaultChallenges.service';
 import { AddFileService } from '@/module/shared/domain/file/services/addFile/addFile.service';
 import { BuildPathService } from '@/module/shared/domain/file/services/buildPath/buildPath';
 import { fakeFile } from '@/module/shared/repositories/tests/entities/fakeFile';
@@ -64,6 +65,7 @@ describe('CreateEventService', () => {
   const buildPathServiceMock = new BuildPathService();
 
   const addFileService = new AddFileService(fileRepoMock, fileStoreServiceMock, buildPathServiceMock);
+  const seedDefaultChallengesMock = { execute: jest.fn() };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -86,6 +88,7 @@ describe('CreateEventService', () => {
           useValue: planRepoMock,
         },
         AddAccessToEvent,
+        { provide: SeedDefaultChallengesService, useValue: seedDefaultChallengesMock },
         {
           provide: CreatePaymentService,
           useValue: {
@@ -187,5 +190,27 @@ describe('CreateEventService', () => {
     await expect(service.execute(payload)).rejects.toThrow(CreateEventErrors.InvalidEventDaysRange);
 
     expect(eventRepoMock.save).not.toHaveBeenCalled();
+  });
+
+  it('should turn challenges on by default and seed the default challenges', async () => {
+    const payload = makePayload();
+
+    eventRepoMock.save.mockImplementationOnce(async (event) => event);
+
+    const result = await service.execute(payload);
+
+    expect(eventRepoMock.save.mock.calls[0][0].challengesEnabled).toBe(true);
+    expect(seedDefaultChallengesMock.execute).toHaveBeenCalledWith({ eventId: result.id });
+  });
+
+  it('should not seed challenges when the organizer turns them off', async () => {
+    const payload = makePayload({ challengesEnabled: false });
+
+    eventRepoMock.save.mockImplementationOnce(async (event) => event);
+
+    await service.execute(payload);
+
+    expect(eventRepoMock.save.mock.calls[0][0].challengesEnabled).toBe(false);
+    expect(seedDefaultChallengesMock.execute).not.toHaveBeenCalled();
   });
 });

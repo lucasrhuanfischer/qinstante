@@ -34,6 +34,7 @@ const defaultEventId = uuid();
 export default async function getAuthenticatedEvent(
   eventId = defaultEventId,
   ownerId?: string,
+  guestId?: string,
 ): Promise<IAuthenticatedEventData> {
   const userId = ownerId ?? (await getAuthenticatedUser()).userId;
 
@@ -63,6 +64,7 @@ export default async function getAuthenticatedEvent(
     tokenId: event.id,
     type: EventAccessTypeEnum.GUEST,
     slug: event.slug,
+    ...(guestId && { guestId }),
     iat: now,
     exp: now + 60 * 60, // 1 hora de expiração
   });

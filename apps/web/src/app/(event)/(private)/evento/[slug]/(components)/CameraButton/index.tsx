@@ -1,24 +1,20 @@
 'use client';
 
 import React, { useRef, useCallback } from 'react';
-import { CameraOutlined } from '@ant-design/icons';
-import { Button, ButtonProps } from '@/shared/components/ui';
 import { cn } from '@/shared/utils/helpers/cn';
 import { useMemoryStore } from '@/shared/store/useMemory';
 import useMemory from '@/shared/store/useMemory';
 
-interface CameraButtonProps extends Omit<ButtonProps, 'onClick'> {
+interface CameraButtonProps {
     onImageCapture?: (file: File) => void;
     disabled?: boolean;
+    className?: string;
+    children: React.ReactNode;
 }
 
-export function CameraButton({
-    onImageCapture,
-    disabled = false,
-    className = '',
-    ...buttonProps
-}: CameraButtonProps) {
+export function CameraButton({ onImageCapture, disabled = false, className, children }: CameraButtonProps) {
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const captureInFlightRef = useRef(false);
 
     const { setImage, compressImage, validateImage, setError } = useMemoryStore(state => ({
         setImage: state.setImage,
@@ -28,7 +24,9 @@ export function CameraButton({
     }));
 
     const handleCapture = useCallback(async () => {
-        if (disabled) return;
+        if (disabled || captureInFlightRef.current) return;
+
+        captureInFlightRef.current = true;
 
         try {
             useMemory.setState({ isCapturing: true });
@@ -133,6 +131,7 @@ export function CameraButton({
             }
             fileInputRef.current?.click();
         } finally {
+            captureInFlightRef.current = false;
             useMemory.setState({ isCapturing: false });
         }
     }, [disabled, setImage, compressImage, setError, onImageCapture]);
@@ -190,20 +189,17 @@ export function CameraButton({
                 disabled={disabled}
             />
 
-            <Button
-                type="primary"
+            <button
+                type="button"
                 onClick={handleCapture}
                 disabled={disabled}
                 className={cn(
-                    'w-full p-6 text-lg font-medium rounded-lg flex items-center justify-center gap-3 transition-opacity duration-200 touch-manipulation active:scale-95',
+                    'touch-manipulation transition active:scale-95 disabled:pointer-events-none disabled:opacity-40',
                     className,
-                    disabled && 'opacity-40 hover:opacity-40',
                 )}
-                {...buttonProps}
             >
-                <CameraOutlined className="scale-125" />
-                {buttonProps.loading ? 'Acessando câmera...' : 'Tirar uma foto'}
-            </Button>
+                {children}
+            </button>
         </>
     );
 }

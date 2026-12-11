@@ -37,10 +37,11 @@ export class NestJwtService implements IJwtService {
     };
   }
 
-  async generateEventToken({ id, expiresAt, ...rest }: IGenerateEventTokenPayload) {
+  async generateEventToken({ id, expiresAt, guestId, ...rest }: IGenerateEventTokenPayload) {
     const payload: Omit<ITokenPayloadEvent, 'iat' | 'exp'> = {
       sub: id,
       ...rest,
+      ...(guestId && { guestId }),
     };
 
     const now = new Date().getTime();

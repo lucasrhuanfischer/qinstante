@@ -46,6 +46,12 @@ export class EventDTO extends BaseEntityDTO {
   completedAt?: Date | null;
 
   @ApiProperty()
+  challengesEnabled: boolean;
+
+  @ApiProperty({ nullable: true })
+  challengePrize: string | null;
+
+  @ApiProperty()
   totalMemories: number;
 
   @ApiHideProperty()

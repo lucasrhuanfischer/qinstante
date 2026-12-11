@@ -6,11 +6,11 @@ import { ListMemoriesService } from './listMemories.service';
 
 import { MemoryDTO } from '@/module/event/dto/memory.dto';
 import MemoryMapper from '@/module/event/mappers/memory.mapper';
-import { GetRequester, Requester, ValidatedQuery } from '@/shared/decorators';
+import { GetEventSession, GetRequester, Requester, ValidatedQuery } from '@/shared/decorators';
 import { JwtUserOrEventAuthGuard } from '@/shared/guards/jwtUserOrEventAuth.guard';
 import { ApiListResponse } from '@/shared/infra/docs/swagger/decorators/apiListResponse.decorator';
 import { ListResponseDTO } from '@/shared/types/common';
-import { UserTypeEnum } from '@/shared/types/user';
+import { EventSession, UserTypeEnum } from '@/shared/types/user';
 
 @Controller('/memory')
 @ApiTags('memory')
@@ -22,6 +22,7 @@ export class ListMemoriesController {
   @ApiListResponse(MemoryDTO)
   async handle(
     @GetRequester() { user, event }: Requester,
+    @GetEventSession() session: EventSession | undefined,
     @ValidatedQuery() query: ListMemoriesDTO,
   ): Promise<ListResponseDTO<MemoryDTO>> {
     const result = await this.useCase.execute({
@@ -29,6 +30,7 @@ export class ListMemoriesController {
       userId: user?.id.toValue(),
       isAdmin: user?.type.value === UserTypeEnum.ADMIN,
       guestEventId: event?.id.toValue(),
+      guestId: session?.guestId ?? undefined,
     });
 
     return {

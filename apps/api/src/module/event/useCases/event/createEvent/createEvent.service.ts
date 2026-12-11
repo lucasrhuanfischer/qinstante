@@ -18,6 +18,7 @@ import {
   IEventRepository,
   IEventRepositorySymbol,
 } from '@/module/event/repositories/event.repository.interface';
+import { SeedDefaultChallengesService } from '@/module/event/useCases/challenge/seedDefaultChallenges/seedDefaultChallenges.service';
 import { AddFileService } from '@/module/shared/domain/file/services/addFile/addFile.service';
 import { IUserRepository, IUserRepositorySymbol } from '@/module/user/repositories/user.repository.interface';
 import UniqueEntityID from '@/shared/core/domain/UniqueEntityID';
@@ -37,6 +38,7 @@ export class CreateEventService {
     private readonly addAccessToEvent: AddAccessToEvent,
     private readonly addFileService: AddFileService,
     private readonly createPaymentService: CreatePaymentService,
+    private readonly seedDefaultChallenges: SeedDefaultChallengesService,
   ) {}
 
   async execute(dto: CreateEventDTO) {
@@ -48,6 +50,7 @@ export class CreateEventService {
 
     const event = Event.create({
       ...dto,
+      challengesEnabled: dto.challengesEnabled ?? true,
       startAt: startOfDay(dto.startAt),
       endAt: endOfDay(dto.endAt),
       userId: UniqueEntityID.create(userId),
@@ -86,7 +89,13 @@ export class CreateEventService {
       event.fileId = file.id;
     }
 
-    return this.eventRepo.save(event);
+    const savedEvent = await this.eventRepo.save(event);
+
+    if (savedEvent.challengesEnabled) {
+      await this.seedDefaultChallenges.execute({ eventId: savedEvent.id });
+    }
+
+    return savedEvent;
   }
 
   private async validatePayload(dto: CreateEventDTO) {

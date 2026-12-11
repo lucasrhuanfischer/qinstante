@@ -19,13 +19,17 @@ export class ListMemoriesService {
     @Inject(IEventRepositorySymbol) private readonly eventRepo: IEventRepository,
   ) {}
 
-  async execute({ eventId, userId, isAdmin, guestEventId, ...params }: ListMemoriesDTO) {
+  async execute({ eventId, userId, isAdmin, guestEventId, guestId, mine, ...params }: ListMemoriesDTO) {
     if (guestEventId) {
       if (guestEventId !== eventId) {
         throw new ListMemoriesErrors.EventNotFound();
       }
 
-      return this.memoryRepo.listWithFiles(eventId, { ...params, hidden: false });
+      if (mine && !guestId) {
+        throw new ListMemoriesErrors.GuestNotIdentified();
+      }
+
+      return this.memoryRepo.listWithFiles(eventId, { ...params, hidden: false, ...(mine && { guestId }) });
     }
 
     if (!isAdmin) {

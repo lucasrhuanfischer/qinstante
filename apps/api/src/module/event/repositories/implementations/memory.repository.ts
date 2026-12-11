@@ -1,9 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { MemoryModel, Prisma } from '@prisma/client';
 
+import { ChallengeCompletion } from '../../domain/challenge/services/rankChallengeGuests';
 import Memory from '../../domain/memory/memory';
 import MemoryMapper from '../../mappers/memory.mapper';
-import { IMemoryRepository, ListMemoriesWithFilesByQuery } from '../memory.repository.interface';
+import {
+  IMemoryRepository,
+  ListChallengeCompletionsOptions,
+  ListMemoriesWithFilesByQuery,
+} from '../memory.repository.interface';
 
 import UniqueEntityID from '@/shared/core/domain/UniqueEntityID';
 import { PaginatedResult } from '@/shared/core/infra/pagination.interface';
@@ -47,12 +52,14 @@ export class MemoryRepository
     eventId: GenericId,
     query?: ListMemoriesWithFilesByQuery,
   ): Promise<PaginatedResult<Memory>> {
-    const { orderBy, order, hidden } = query;
+    const { orderBy, order, hidden, guestId, fromChallenge } = query;
     const { page, take, skip } = this.getPaginationParams(query);
 
     const where: Prisma.MemoryModelWhereInput = {
       eventId: UniqueEntityID.raw(eventId),
       ...(!isEmpty(hidden) && { hidden }),
+      ...(guestId && { guestId }),
+      ...(fromChallenge && { challengeId: { not: null } }),
     };
 
     let ordination: Prisma.MemoryModelOrderByWithRelationInput;
@@ -79,5 +86,44 @@ export class MemoryRepository
     });
 
     return memories.map(this.mapper.toDomain);
+  }
+
+  async findCompletedChallengeIds(guestId: GenericId): Promise<string[]> {
+    const rows = await this.manager().findMany({
+      where: {
+        guestId: UniqueEntityID.raw(guestId),
+        hidden: false,
+        challengeId: { not: null },
+        challenge: { deletedAt: null },
+      },
+      select: { challengeId: true },
+      distinct: ['challengeId'],
+    });
+
+    return rows.map((row) => row.challengeId);
+  }
+
+  async listChallengeCompletions(
+    eventId: GenericId,
+    options?: ListChallengeCompletionsOptions,
+  ): Promise<ChallengeCompletion[]> {
+    const rows = await this.manager().groupBy({
+      by: ['guestId', 'challengeId'],
+      where: {
+        eventId: UniqueEntityID.raw(eventId),
+        hidden: false,
+        guestId: { not: null },
+        challengeId: { not: null },
+        challenge: { deletedAt: null },
+        guest: options?.includeDisqualified ? { deletedAt: null } : { deletedAt: null, disqualifiedAt: null },
+      },
+      _min: { createdAt: true },
+    });
+
+    return rows.map((row) => ({
+      guestId: row.guestId,
+      challengeId: row.challengeId,
+      doneAt: row._min.createdAt,
+    }));
   }
 }

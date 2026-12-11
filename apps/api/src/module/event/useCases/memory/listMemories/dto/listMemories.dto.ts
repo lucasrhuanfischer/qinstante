@@ -15,6 +15,14 @@ export class ListMemoriesDTO extends PaginationOrderQuery<MemoryModel> {
   @ValidatedBoolean('ocultar')
   hidden?: boolean;
 
+  @IsOptional()
+  @ValidatedBoolean('fotos de desafio')
+  fromChallenge?: boolean;
+
+  @IsOptional()
+  @ValidatedBoolean('minhas fotos')
+  mine?: boolean;
+
   @ApiHideProperty()
   userId?: string;
 
@@ -23,4 +31,7 @@ export class ListMemoriesDTO extends PaginationOrderQuery<MemoryModel> {
 
   @ApiHideProperty()
   guestEventId?: string;
+
+  @ApiHideProperty()
+  guestId?: string;
 }

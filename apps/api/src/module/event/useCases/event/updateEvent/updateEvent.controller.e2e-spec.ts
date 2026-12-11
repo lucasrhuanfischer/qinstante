@@ -6,6 +6,7 @@ import { HttpStatus } from '@nestjs/common';
 import { addDays } from 'date-fns';
 import { v4 as uuid } from 'uuid';
 
+import { DEFAULT_WEDDING_CHALLENGES } from '@/module/event/domain/challenge/challenge.consts';
 import { insertFakeEvent } from '@/module/event/repositories/tests/entities/fakeEvent';
 import { insertFakeEventAccess } from '@/module/event/repositories/tests/entities/fakeEventAccess';
 import { insertFakeFile } from '@/module/shared/repositories/tests/entities/fakeFile';
@@ -137,6 +138,56 @@ describe('UpdateEventController (e2e)', () => {
       const updatedEvent = await prisma.eventModel.findUnique({ where: { id: event.id } });
 
       expect(updatedEvent.userId).toBe(authInfos.userId);
+    });
+
+    it('should turn challenges on from the multipart form and seed the default challenges only once', async () => {
+      const event = await insertFakeEvent({ userId: authInfos.userId, challengesEnabled: false });
+
+      const sendFlag = (value: string) =>
+        request()
+          .put(`/v1/event/${event.id}`)
+          .set('authorization', `Bearer ${authInfos.accessToken}`)
+          .field('challengesEnabled', value)
+          .expect(HttpStatus.OK);
+
+      await sendFlag('true');
+
+      const turnedOn = await prisma.eventModel.findUnique({ where: { id: event.id } });
+      const seeded = await prisma.challengeModel.findMany({ where: { eventId: event.id } });
+
+      expect(turnedOn.challengesEnabled).toBe(true);
+      expect(seeded.map((challenge) => challenge.title).sort()).toEqual([...DEFAULT_WEDDING_CHALLENGES].sort());
+
+      await prisma.challengeModel.updateMany({ where: { eventId: event.id }, data: { deletedAt: new Date() } });
+      await sendFlag('false');
+      await sendFlag('true');
+
+      const turnedOnAgain = await prisma.eventModel.findUnique({ where: { id: event.id } });
+
+      expect(turnedOnAgain.challengesEnabled).toBe(true);
+      expect(await prisma.challengeModel.count({ where: { eventId: event.id } })).toBe(
+        DEFAULT_WEDDING_CHALLENGES.length,
+      );
+    });
+
+    it('should keep challenges and the prize when the form is sent without the flag', async () => {
+      const event = await insertFakeEvent({
+        userId: authInfos.userId,
+        challengesEnabled: true,
+        challengePrize: 'Espumante para o primeiro lugar',
+      });
+
+      await request()
+        .put(`/v1/event/${event.id}`)
+        .set('authorization', `Bearer ${authInfos.accessToken}`)
+        .field('name', faker.lorem.words(3))
+        .field('challengePrize', 'Outro prêmio')
+        .expect(HttpStatus.OK);
+
+      const stored = await prisma.eventModel.findUnique({ where: { id: event.id } });
+
+      expect(stored.challengesEnabled).toBe(true);
+      expect(stored.challengePrize).toBe('Espumante para o primeiro lugar');
     });
 
     it('should return 404 and keep the event when it belongs to another user', async () => {

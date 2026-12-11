@@ -1,22 +1,17 @@
 'use client';
 
 import React, { useRef, useCallback } from 'react';
-import { UploadOutlined } from '@ant-design/icons';
-import { Button, ButtonProps } from '@/shared/components/ui';
 import { cn } from '@/shared/utils/helpers/cn';
 import { useMemoryStore } from '@/shared/store/useMemory';
 
-interface GalleryButtonProps extends Omit<ButtonProps, 'onClick'> {
+interface GalleryButtonProps {
     onImageSelect?: (file: File) => void;
     disabled?: boolean;
+    className?: string;
+    children: React.ReactNode;
 }
 
-export function GalleryButton({
-    onImageSelect,
-    disabled = false,
-    className = '',
-    ...buttonProps
-}: GalleryButtonProps) {
+export function GalleryButton({ onImageSelect, disabled = false, className, children }: GalleryButtonProps) {
     const fileInputRef = useRef<HTMLInputElement>(null);
     const { setImage, compressImage, validateImage, setError } = useMemoryStore(state => ({
         setImage: state.setImage,
@@ -77,20 +72,17 @@ export function GalleryButton({
                 multiple={false}
             />
 
-            <Button
-                type="primary"
-                icon={<UploadOutlined className="scale-125" />}
+            <button
+                type="button"
                 onClick={handleGalleryClick}
                 disabled={disabled}
                 className={cn(
-                    'w-full p-6 text-lg font-medium rounded-lg flex items-center justify-center gap-3 transition-opacity duration-200 touch-manipulation active:scale-95',
+                    'touch-manipulation transition active:scale-95 disabled:pointer-events-none disabled:opacity-40',
                     className,
-                    disabled && 'opacity-40 hover:opacity-40',
                 )}
-                {...buttonProps}
             >
-                Carregar fotos
-            </Button>
+                {children}
+            </button>
         </>
     );
 }
