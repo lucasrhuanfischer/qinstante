@@ -23,12 +23,19 @@ export interface GuestRankingEntryDTO {
     points: number;
 }
 
+export interface GuestRankingSelfDTO {
+    position: number | null;
+    points: number;
+    name: string;
+    pointsToPodium: number | null;
+}
+
 export interface GuestChallengeRankingDTO {
     enabled: boolean;
     state: ChallengeWindowState;
     prize: string | null;
     top: GuestRankingEntryDTO[];
-    me: { position: number | null; points: number } | null;
+    me: GuestRankingSelfDTO | null;
 }
 
 export interface OrganizerRankingEntryDTO {

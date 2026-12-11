@@ -22,6 +22,8 @@ export interface CreateMemoryResponse {
 export interface ListPaginatedMemoryRequest extends PaginationRequestWithOrder<MemoryDTO> {
     eventId: string;
     hidden?: boolean;
+    fromChallenge?: boolean;
+    mine?: boolean;
 }
 
 export interface FindMemoryByIdResponse {
