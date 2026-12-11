@@ -14,6 +14,7 @@ import { fakeGuestChallengeQueueItem } from '@/module/event/repositories/tests/e
 import { FakeChallengeRepository } from '@/module/event/repositories/tests/repositories/fakeChallenge.repository';
 import { FakeGuestChallengeQueueRepository } from '@/module/event/repositories/tests/repositories/fakeGuestChallengeQueue.repository';
 import { FakeMemoryRepository } from '@/module/event/repositories/tests/repositories/fakeMemory.repository';
+import UniqueEntityID from '@/shared/core/domain/UniqueEntityID';
 import { ChallengeModeEnum } from '@/shared/types/event/event';
 
 describe('FindCurrentChallengeService', () => {
@@ -189,36 +190,43 @@ describe('FindCurrentChallengeService', () => {
     expect(result).toMatchObject({ challenge: null, completed: 0, total: 0 });
     expect(queueRepoMock.appendMany).not.toHaveBeenCalled();
   });
-  it('should list the queue with completed ones checked up to the next five pending', async () => {
+  it('should list completed ones from the most recent, then the next five pending in queue order', async () => {
     const challenges = makeChallenges(8);
     queue = queueOf(challenges);
     challengeRepoMock.listByEvent.mockResolvedValueOnce(challenges);
     memoryRepoMock.findCompletedChallengeIds.mockResolvedValueOnce([
-      challenges[0].id.toValue(),
       challenges[2].id.toValue(),
+      challenges[0].id.toValue(),
     ]);
 
     const result = await service.execute({ event: enabledEvent, guestId, now: during });
 
     expect(result.mode).toBe(ChallengeModeEnum.LIST);
     expect(result.list).toEqual(
-      challenges.slice(0, 7).map((challenge, index) => ({
-        id: challenge.id.toValue(),
-        title: challenge.title,
+      [2, 0, 1, 3, 4, 5, 6].map((index) => ({
+        id: challenges[index].id.toValue(),
+        title: challenges[index].title,
         completed: index === 0 || index === 2,
       })),
     );
   });
 
-  it('should list fewer than five pending when the event runs out of challenges', async () => {
+  it('should skip completed challenges that were removed from the event', async () => {
     const challenges = makeChallenges(3);
     queue = queueOf(challenges);
     challengeRepoMock.listByEvent.mockResolvedValueOnce(challenges);
-    memoryRepoMock.findCompletedChallengeIds.mockResolvedValueOnce([challenges[1].id.toValue()]);
+    memoryRepoMock.findCompletedChallengeIds.mockResolvedValueOnce([
+      new UniqueEntityID(faker.string.uuid()).toValue(),
+      challenges[1].id.toValue(),
+    ]);
 
     const result = await service.execute({ event: enabledEvent, guestId, now: during });
 
-    expect(result.list.map((item) => item.completed)).toEqual([false, true, false]);
+    expect(result.list.map((item) => [item.id, item.completed])).toEqual([
+      [challenges[1].id.toValue(), true],
+      [challenges[0].id.toValue(), false],
+      [challenges[2].id.toValue(), false],
+    ]);
   });
 
   it('should not build the list in draw mode', async () => {

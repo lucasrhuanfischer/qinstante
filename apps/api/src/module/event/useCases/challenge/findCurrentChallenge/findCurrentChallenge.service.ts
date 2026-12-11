@@ -52,7 +52,8 @@ export class FindCurrentChallengeService {
       return { ...base, challenge: null, completed: 0, total: challenges.length };
     }
 
-    const done = new Set(await this.memoryRepo.findCompletedChallengeIds(guestId));
+    const completedIds = await this.memoryRepo.findCompletedChallengeIds(guestId);
+    const done = new Set(completedIds);
     const completed = [...done].filter((id) => activeIds.has(id)).length;
 
     if (state !== 'active') {
@@ -68,26 +69,30 @@ export class FindCurrentChallengeService {
     return {
       ...base,
       challenge: next ? { id: next.id.toValue(), title: next.title } : null,
-      list: event.challengeMode === ChallengeModeEnum.LIST ? this.buildList(ordered, done) : [],
+      list:
+        event.challengeMode === ChallengeModeEnum.LIST ? this.buildList(ordered, completedIds, byId, done) : [],
       completed,
       total: challenges.length,
     };
   }
 
-  private buildList(ordered: Challenge[], done: Set<string>): ChallengeListItemDTO[] {
-    const list: ChallengeListItemDTO[] = [];
-    let pending = 0;
+  private buildList(
+    ordered: Challenge[],
+    completedIds: string[],
+    byId: Map<string, Challenge>,
+    done: Set<string>,
+  ): ChallengeListItemDTO[] {
+    const completed = completedIds
+      .map((id) => byId.get(id))
+      .filter(Boolean)
+      .map((challenge) => ({ id: challenge.id.toValue(), title: challenge.title, completed: true }));
 
-    for (const challenge of ordered) {
-      if (pending === GUEST_CHALLENGE_LIST_PENDING_SIZE) break;
+    const pending = ordered
+      .filter((challenge) => !done.has(challenge.id.toValue()))
+      .slice(0, GUEST_CHALLENGE_LIST_PENDING_SIZE)
+      .map((challenge) => ({ id: challenge.id.toValue(), title: challenge.title, completed: false }));
 
-      const completed = done.has(challenge.id.toValue());
-      if (!completed) pending += 1;
-
-      list.push({ id: challenge.id.toValue(), title: challenge.title, completed });
-    }
-
-    return list;
+    return [...completed, ...pending];
   }
 
   private async enqueueMissingChallenges(
