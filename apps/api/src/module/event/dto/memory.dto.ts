@@ -11,6 +11,9 @@ export class MemoryDTO extends BaseEntityDTO {
   @ApiUUIDProperty()
   fileId: string | null;
 
+  @ApiUUIDProperty({ nullable: true })
+  challengeId: string | null;
+
   @ApiProperty()
   identifier?: string;
 

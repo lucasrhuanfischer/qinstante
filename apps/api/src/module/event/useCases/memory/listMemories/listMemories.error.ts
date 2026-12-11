@@ -6,6 +6,12 @@ export namespace ListMemoriesErrors {
       super('Evento não encontrado');
     }
   }
+
+  export class GuestNotIdentified extends GenericErrors.InvalidParam {
+    constructor() {
+      super('Identifique-se para ver as suas fotos');
+    }
+  }
 }
 
 export default ListMemoriesErrors;
