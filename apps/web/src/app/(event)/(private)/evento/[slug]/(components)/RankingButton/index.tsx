@@ -1,17 +1,18 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useState } from 'react';
-import { TrophyOutlined } from '@ant-design/icons';
+import { useCallback, useState } from 'react';
 import { cn } from '@/shared/utils/helpers/cn';
 
-const RankingModal = dynamic(() => import('../RankingModal'), { ssr: false });
+const RankingSheet = dynamic(() => import('../RankingSheet'), { ssr: false });
 
 interface RankingButtonProps {
     className?: string;
+    children: React.ReactNode;
+    'aria-label'?: string;
 }
 
-export function RankingButton({ className }: RankingButtonProps) {
+export function RankingButton({ className, children, 'aria-label': ariaLabel }: RankingButtonProps) {
     const [isOpen, setIsOpen] = useState(false);
     const [hasOpened, setHasOpened] = useState(false);
 
@@ -20,20 +21,21 @@ export function RankingButton({ className }: RankingButtonProps) {
         setIsOpen(true);
     };
 
+    const close = useCallback(() => setIsOpen(false), []);
+
     return (
         <>
             <button
                 type="button"
                 onClick={open}
-                className={cn(
-                    'flex min-h-10 items-center justify-center gap-2 rounded-lg border border-soft-gold px-3 text-sm font-semibold text-soft-gold touch-manipulation dark:border-soft-gold-dark dark:text-soft-gold-dark',
-                    className,
-                )}
+                aria-haspopup="dialog"
+                aria-label={ariaLabel}
+                className={cn('touch-manipulation', className)}
             >
-                <TrophyOutlined /> Ver ranking
+                {children}
             </button>
 
-            {hasOpened && <RankingModal open={isOpen} onClose={() => setIsOpen(false)} />}
+            {hasOpened && <RankingSheet open={isOpen} onClose={close} />}
         </>
     );
 }
