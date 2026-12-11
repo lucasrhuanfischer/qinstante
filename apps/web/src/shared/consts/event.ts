@@ -23,3 +23,10 @@ export const CHALLENGE_MODE_OPTIONS = [
     { value: ChallengeModeEnum.LIST, label: 'Lista de desafios' },
     { value: ChallengeModeEnum.DRAW, label: 'Sorteio, um desafio por vez' },
 ];
+
+export const CHALLENGE_MODE_DESCRIPTIONS: Record<ChallengeModeEnum, string> = {
+    [ChallengeModeEnum.LIST]:
+        'Cada convidado vê os próximos 5 desafios sorteados para ele e escolhe qual fotografar. O último cumprido fica marcado no topo e um novo desafio entra na lista.',
+    [ChallengeModeEnum.DRAW]:
+        'Cada convidado recebe um desafio por vez, em ordem sorteada, e pode pular para o próximo se não conseguir cumprir.',
+};

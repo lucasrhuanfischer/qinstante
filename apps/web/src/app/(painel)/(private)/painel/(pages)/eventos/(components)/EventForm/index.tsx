@@ -9,10 +9,14 @@ import {
     HookFormUpload,
 } from '@/shared/components/hookForm';
 import { Paragraph } from '@/shared/components/ui';
-import { CHALLENGE_MODE_OPTIONS, EVENT_STATUS_OPTIONS } from '@/shared/consts/event';
+import {
+    CHALLENGE_MODE_DESCRIPTIONS,
+    CHALLENGE_MODE_OPTIONS,
+    EVENT_STATUS_OPTIONS,
+} from '@/shared/consts/event';
 import { useAuth } from '@/shared/store/useAuth';
 import { useClientRouter, useListUsers } from '@/shared/hooks';
-import { UserTypeEnum } from '@/shared/types/dtos';
+import { ChallengeModeEnum, UserTypeEnum } from '@/shared/types/dtos';
 import { ChangeEvent } from 'react';
 
 interface EventFormProps {
@@ -28,6 +32,7 @@ export function EventForm({ action = 'create' }: EventFormProps) {
     const isAdmin = user?.type === UserTypeEnum.ADMIN;
     const slug = watch('slug');
     const challengesEnabled = watch('challengesEnabled');
+    const challengeMode: ChallengeModeEnum = watch('challengeMode') ?? ChallengeModeEnum.LIST;
     const isSlugLocked = action === 'update' && !isAdmin;
 
     const { options: usersOptions, isLoading: isLoadingUsers } = useListUsers(
@@ -102,9 +107,7 @@ export function EventForm({ action = 'create' }: EventFormProps) {
                                     options={CHALLENGE_MODE_OPTIONS}
                                 />
                                 <Paragraph className="block p-0 text-start text-sm text-gray-600 dark:text-white/60">
-                                    Na lista, cada convidado vê 5 desafios sorteados para ele e escolhe qual
-                                    fazer; ao cumprir um, ele fica marcado e outro aparece. No sorteio, o
-                                    convidado recebe um desafio por vez e pode pular.
+                                    {CHALLENGE_MODE_DESCRIPTIONS[challengeMode]}
                                 </Paragraph>
                             </div>
                         )}

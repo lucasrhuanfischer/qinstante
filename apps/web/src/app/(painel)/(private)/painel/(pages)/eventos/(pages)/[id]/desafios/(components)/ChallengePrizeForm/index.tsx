@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { FormProvider } from '@/shared/components/hookForm';
@@ -20,12 +19,12 @@ export function ChallengePrizeForm({ event }: ChallengePrizeFormProps) {
         defaultValues: { prize: event.challengePrize ?? '' },
     });
 
-    useEffect(() => {
-        form.reset({ prize: event.challengePrize ?? '' });
-    }, [event.challengePrize, form]);
-
     const onSubmit = form.handleSubmit(({ prize }) => {
-        updatePrizeMutation.mutate(prize?.trim() || null);
+        const savedPrize = prize?.trim() || null;
+
+        updatePrizeMutation.mutate(savedPrize, {
+            onSuccess: () => form.reset({ prize: savedPrize ?? '' }),
+        });
     });
 
     return (
