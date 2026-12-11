@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { SyntheticEvent, useState } from 'react';
 import Image from 'next/image';
 import { cn } from '@/shared/utils';
 import { PhotoSkeleton } from '../PhotoSkeleton';
@@ -15,7 +15,7 @@ interface ProgressiveImageProps {
     height?: number;
     priority?: boolean;
     sizes?: string;
-    onLoad?: () => void;
+    onLoad?: (event: SyntheticEvent<HTMLImageElement>) => void;
     onError?: () => void;
     showSkeleton?: boolean;
 }
@@ -41,9 +41,9 @@ export const ProgressiveImage = ({
     const isLoading = loadedSrc !== src;
     const hasError = !!src && failedSrc === src;
 
-    const handleLoad = () => {
+    const handleLoad = (event: SyntheticEvent<HTMLImageElement>) => {
         setLoadedSrc(src);
-        onLoad?.();
+        onLoad?.(event);
     };
 
     const handleError = () => {
