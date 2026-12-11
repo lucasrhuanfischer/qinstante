@@ -1,7 +1,10 @@
+import Image from 'next/image';
 import { ProgressiveImage } from '@/shared/components/common/ProgressiveImage';
 import { EventDTO } from '@/shared/types/dtos';
 import { formatDate } from '@/shared/utils';
 import { CalendarIcon } from '../GuestIcons';
+
+const COVER_SIZES = '(max-width: 768px) 100vw, 768px';
 
 interface GuestCoverProps {
     event?: EventDTO;
@@ -22,16 +25,28 @@ function formatEventDate(startAt: Date | string) {
 
 export function GuestCover({ event }: GuestCoverProps) {
     return (
-        <section className="relative h-60 w-full overflow-hidden bg-gradient-to-br from-champagne to-champagne-dark">
+        <section className="relative aspect-[4/3] max-h-[min(22rem,50svh)] w-full overflow-hidden bg-gradient-to-br from-champagne to-champagne-dark">
             {event?.file?.url && (
-                <ProgressiveImage
-                    src={event.file.url}
-                    alt={`Foto do evento ${event.name}`}
-                    priority
-                    sizes="(max-width: 768px) 100vw, 768px"
-                    showSkeleton={false}
-                    containerClassName="absolute inset-0 aspect-auto"
-                />
+                <>
+                    <Image
+                        src={event.file.url}
+                        alt=""
+                        aria-hidden
+                        fill
+                        priority
+                        sizes={COVER_SIZES}
+                        className="scale-110 object-cover blur-2xl brightness-90"
+                    />
+                    <ProgressiveImage
+                        src={event.file.url}
+                        alt={`Foto do evento ${event.name}`}
+                        priority
+                        sizes={COVER_SIZES}
+                        showSkeleton={false}
+                        className="object-contain"
+                        containerClassName="absolute inset-0 aspect-auto"
+                    />
+                </>
             )}
             <div className="absolute inset-0 bg-gradient-to-b from-transparent from-35% to-black/65" />
             <div className="absolute inset-x-4 bottom-3.5 text-white">
