@@ -7,8 +7,11 @@ import DownloadMemoriesErrors from './downloadMemories.error';
 import { DownloadMemoriesService } from './downloadMemories.service';
 import { DownloadMemoriesDTO } from './dto/downloadMemories.dto';
 
+import { IEventRepositorySymbol } from '@/module/event/repositories/event.repository.interface';
 import { IMemoryRepositorySymbol } from '@/module/event/repositories/memory.repository.interface';
+import { fakeEvent } from '@/module/event/repositories/tests/entities/fakeEvent';
 import { fakeMemory } from '@/module/event/repositories/tests/entities/fakeMemory';
+import { FakeEventRepository } from '@/module/event/repositories/tests/repositories/fakeEvent.repository';
 import { FakeMemoryRepository } from '@/module/event/repositories/tests/repositories/fakeMemory.repository';
 import { RegisterLogService } from '@/module/shared/domain/log/service/registerLog/registerLog.service';
 import { fakeFile } from '@/module/shared/repositories/tests/entities/fakeFile';
@@ -19,6 +22,7 @@ import { FakeAlsService, FakeFileStoreService, FakeLoggerService } from '@/share
 const makePayload = (overrides?: Partial<DownloadMemoriesDTO>): DownloadMemoriesDTO => {
   return {
     memoryIds: [faker.string.uuid(), faker.string.uuid()],
+    isAdmin: true,
     ...overrides,
   };
 };
@@ -36,12 +40,14 @@ const createMockReadableStream = (): Readable => {
 describe('DownloadMemoriesService', () => {
   let service: DownloadMemoriesService;
   let memoryRepoMock: FakeMemoryRepository;
+  let eventRepoMock: FakeEventRepository;
   let logRepositoryMock: FakeLogRepository;
   let fileStoreServiceMock: FakeFileStoreService;
   let registerLogServiceMock: RegisterLogService;
 
   beforeEach(async () => {
     memoryRepoMock = new FakeMemoryRepository();
+    eventRepoMock = new FakeEventRepository();
     logRepositoryMock = new FakeLogRepository();
     fileStoreServiceMock = new FakeFileStoreService();
     registerLogServiceMock = new RegisterLogService(
@@ -57,6 +63,10 @@ describe('DownloadMemoriesService', () => {
         {
           provide: IMemoryRepositorySymbol,
           useValue: memoryRepoMock,
+        },
+        {
+          provide: IEventRepositorySymbol,
+          useValue: eventRepoMock,
         },
         {
           provide: IFileStoreServiceSymbol,
@@ -126,5 +136,117 @@ describe('DownloadMemoriesService', () => {
     memoryRepoMock.findAllForDownload.mockResolvedValue(memories);
 
     await expect(service.execute(payload)).rejects.toThrow(DownloadMemoriesErrors.NoFilesToDownload);
+  });
+
+  describe('ownership', () => {
+    const ownerId = faker.string.uuid();
+    const ownedEvent = fakeEvent({ userId: ownerId });
+
+    const memoryOf = (eventId: string, hidden = false) => {
+      const memory = fakeMemory({ eventId, hidden });
+
+      memory.file = fakeFile();
+
+      return memory;
+    };
+
+    beforeEach(() => {
+      fileStoreServiceMock.getFile.mockImplementation(async () => createMockReadableStream());
+    });
+
+    it('should let the owner download memories of their event', async () => {
+      const memories = [memoryOf(ownedEvent.id.toValue()), memoryOf(ownedEvent.id.toValue(), true)];
+
+      memoryRepoMock.findAllForDownload.mockResolvedValue(memories);
+      eventRepoMock.findByIds.mockResolvedValue([ownedEvent]);
+
+      const result = await service.execute({
+        memoryIds: memories.map(({ id }) => id.toValue()),
+        userId: ownerId,
+        isAdmin: false,
+      });
+
+      expect(eventRepoMock.findByIds).toHaveBeenCalledWith([ownedEvent.id.toValue()]);
+      expect(result.contentType).toBe('application/zip');
+    });
+
+    it('should throw MemoryNotFound without reading files when a memory belongs to another user', async () => {
+      const otherEvent = fakeEvent();
+      const memories = [memoryOf(ownedEvent.id.toValue()), memoryOf(otherEvent.id.toValue())];
+
+      memoryRepoMock.findAllForDownload.mockResolvedValue(memories);
+      eventRepoMock.findByIds.mockResolvedValue([ownedEvent, otherEvent]);
+
+      await expect(
+        service.execute({ memoryIds: memories.map(({ id }) => id.toValue()), userId: ownerId, isAdmin: false }),
+      ).rejects.toThrow(DownloadMemoriesErrors.MemoryNotFound);
+
+      expect(fileStoreServiceMock.getFile).not.toHaveBeenCalled();
+    });
+
+    it('should throw MemoryNotFound when the event of a memory no longer exists', async () => {
+      const memories = [memoryOf(ownedEvent.id.toValue())];
+
+      memoryRepoMock.findAllForDownload.mockResolvedValue(memories);
+      eventRepoMock.findByIds.mockResolvedValue([]);
+
+      await expect(
+        service.execute({ memoryIds: [memories[0].id.toValue()], userId: ownerId, isAdmin: false }),
+      ).rejects.toThrow(DownloadMemoriesErrors.MemoryNotFound);
+
+      expect(fileStoreServiceMock.getFile).not.toHaveBeenCalled();
+    });
+
+    it('should let an admin download memories of any event', async () => {
+      const memories = [memoryOf(ownedEvent.id.toValue())];
+
+      memoryRepoMock.findAllForDownload.mockResolvedValue(memories);
+
+      await service.execute({
+        memoryIds: [memories[0].id.toValue()],
+        userId: faker.string.uuid(),
+        isAdmin: true,
+      });
+
+      expect(eventRepoMock.findByIds).not.toHaveBeenCalled();
+      expect(fileStoreServiceMock.getFile).toHaveBeenCalledTimes(1);
+    });
+
+    it('should let the guest download visible memories of the event of the token', async () => {
+      const eventId = ownedEvent.id.toValue();
+      const memories = [memoryOf(eventId)];
+
+      memoryRepoMock.findAllForDownload.mockResolvedValue(memories);
+
+      await service.execute({ memoryIds: [memories[0].id.toValue()], guestEventId: eventId });
+
+      expect(eventRepoMock.findByIds).not.toHaveBeenCalled();
+      expect(fileStoreServiceMock.getFile).toHaveBeenCalledTimes(1);
+    });
+
+    it('should throw MemoryNotFound when the guest asks for a hidden memory', async () => {
+      const eventId = ownedEvent.id.toValue();
+      const memories = [memoryOf(eventId), memoryOf(eventId, true)];
+
+      memoryRepoMock.findAllForDownload.mockResolvedValue(memories);
+
+      await expect(
+        service.execute({ memoryIds: memories.map(({ id }) => id.toValue()), guestEventId: eventId }),
+      ).rejects.toThrow(DownloadMemoriesErrors.MemoryNotFound);
+
+      expect(fileStoreServiceMock.getFile).not.toHaveBeenCalled();
+    });
+
+    it('should throw MemoryNotFound when the guest asks for a memory of another event', async () => {
+      const memories = [memoryOf(faker.string.uuid())];
+
+      memoryRepoMock.findAllForDownload.mockResolvedValue(memories);
+
+      await expect(
+        service.execute({ memoryIds: [memories[0].id.toValue()], guestEventId: ownedEvent.id.toValue() }),
+      ).rejects.toThrow(DownloadMemoriesErrors.MemoryNotFound);
+
+      expect(fileStoreServiceMock.getFile).not.toHaveBeenCalled();
+    });
   });
 });

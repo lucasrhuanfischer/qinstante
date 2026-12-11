@@ -2,16 +2,19 @@ import { faker } from '@faker-js/faker';
 import { File } from '@nest-lab/fastify-multer';
 import { Test, TestingModule } from '@nestjs/testing';
 
+import UpdateMemoryErrors from './updateMemory.error';
 import { UpdateMemoryService } from './updateMemory.service';
 
+import { IEventRepositorySymbol } from '@/module/event/repositories/event.repository.interface';
 import { IMemoryRepositorySymbol } from '@/module/event/repositories/memory.repository.interface';
+import { fakeEvent } from '@/module/event/repositories/tests/entities/fakeEvent';
 import { fakeMemory } from '@/module/event/repositories/tests/entities/fakeMemory';
+import { FakeEventRepository } from '@/module/event/repositories/tests/repositories/fakeEvent.repository';
 import { FakeMemoryRepository } from '@/module/event/repositories/tests/repositories/fakeMemory.repository';
 import { ReplaceFileService } from '@/module/shared/domain/file/services/replaceFile/replaceFile.service';
 import { IFileRepositorySymbol } from '@/module/shared/repositories/file.repository.interface';
 import { fakeFile } from '@/module/shared/repositories/tests/entities/fakeFile';
 import { FakeFileRepository } from '@/module/shared/repositories/tests/repositories/fakeFile.repository';
-import GenericErrors from '@/shared/core/logic/genericErrors';
 import { IFileStoreServiceSymbol } from '@/shared/services/fileStore/fileStore.service.interface';
 import { FakeFileStoreService } from '@/shared/test/services';
 
@@ -31,6 +34,7 @@ describe('UpdateMemoryService', () => {
   let service: UpdateMemoryService;
 
   const memoryRepoMock = new FakeMemoryRepository();
+  const eventRepoMock = new FakeEventRepository();
   const fileRepoMock = new FakeFileRepository();
   const fileStoreServiceMock = new FakeFileStoreService();
 
@@ -43,6 +47,10 @@ describe('UpdateMemoryService', () => {
         {
           provide: IMemoryRepositorySymbol,
           useValue: memoryRepoMock,
+        },
+        {
+          provide: IEventRepositorySymbol,
+          useValue: eventRepoMock,
         },
         {
           provide: IFileRepositorySymbol,
@@ -82,6 +90,7 @@ describe('UpdateMemoryService', () => {
       message: faker.lorem.words(3),
       description: faker.lorem.paragraph(),
       identifier: faker.lorem.words(3),
+      isAdmin: true,
     });
 
     expect(result).toBe(memory.id.toValue());
@@ -107,6 +116,7 @@ describe('UpdateMemoryService', () => {
       description: faker.lorem.paragraph(),
       identifier: faker.lorem.words(3),
       image: makeFile(),
+      isAdmin: true,
     });
 
     expect(result).toBe(memory.id.toValue());
@@ -119,6 +129,61 @@ describe('UpdateMemoryService', () => {
       service.execute({
         id: faker.string.uuid(),
       }),
-    ).rejects.toThrow(GenericErrors.NotFound);
+    ).rejects.toThrow(UpdateMemoryErrors.MemoryNotFound);
+  });
+
+  it('should update a memory of an event owned by the user', async () => {
+    const event = fakeEvent();
+    const memory = fakeMemory({ eventId: event.id.toValue() });
+
+    memoryRepoMock.findCompleteById.mockResolvedValueOnce(memory);
+    eventRepoMock.findById.mockResolvedValueOnce(event);
+    memoryRepoMock.update.mockResolvedValueOnce(memory.id.toValue());
+
+    const result = await service.execute({
+      id: memory.id.toValue(),
+      hidden: true,
+      userId: event.userId.toValue(),
+      isAdmin: false,
+    });
+
+    expect(result).toBe(memory.id.toValue());
+    expect(eventRepoMock.findById).toHaveBeenCalledWith(memory.eventId);
+    expect(memoryRepoMock.update).toHaveBeenCalledWith(expect.objectContaining({ hidden: true }));
+  });
+
+  it('should throw MemoryNotFound without touching the memory when the event belongs to another user', async () => {
+    const event = fakeEvent();
+    const memory = fakeMemory({ eventId: event.id.toValue() });
+    const spyReplaceFileService = jest.spyOn(replaceFileService, 'execute');
+
+    memoryRepoMock.findCompleteById.mockResolvedValueOnce(memory);
+    eventRepoMock.findById.mockResolvedValueOnce(event);
+
+    await expect(
+      service.execute({
+        id: memory.id.toValue(),
+        hidden: true,
+        image: makeFile(),
+        userId: faker.string.uuid(),
+        isAdmin: false,
+      }),
+    ).rejects.toThrow(UpdateMemoryErrors.MemoryNotFound);
+
+    expect(spyReplaceFileService).not.toHaveBeenCalled();
+    expect(memoryRepoMock.update).not.toHaveBeenCalled();
+  });
+
+  it('should throw MemoryNotFound when the event of the memory no longer exists', async () => {
+    const memory = fakeMemory();
+
+    memoryRepoMock.findCompleteById.mockResolvedValueOnce(memory);
+    eventRepoMock.findById.mockResolvedValueOnce(null);
+
+    await expect(
+      service.execute({ id: memory.id.toValue(), userId: faker.string.uuid(), isAdmin: false }),
+    ).rejects.toThrow(UpdateMemoryErrors.MemoryNotFound);
+
+    expect(memoryRepoMock.update).not.toHaveBeenCalled();
   });
 });

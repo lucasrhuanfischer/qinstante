@@ -27,17 +27,17 @@ export default function EditEventPage() {
 
     const onSubmit: SubmitHandler<UpdateEventSchema> = data => {
         if (event) {
+            const { userId, status, ...fields } = data;
+
             updateEventMutation.mutate({
-                ...data,
-                slug: isAdmin ? data.slug : event.slug,
+                ...fields,
+                slug: isAdmin ? fields.slug : event.slug,
                 id: event.id,
-                startAt: data.dates[0]!,
-                endAt: data.dates[1]!,
-                userId: data.userId ?? undefined,
-                status: data.status ? (data.status as EventStatusEnum) : undefined,
-                image: data?.image?.[0]?.originFileObj,
-                ...(isAdmin && data.userId && { userId: data.userId }),
-                ...(data.status && { status: data.status as EventStatusEnum }),
+                startAt: fields.dates[0]!,
+                endAt: fields.dates[1]!,
+                image: fields?.image?.[0]?.originFileObj,
+                ...(isAdmin && userId && { userId }),
+                ...(status && { status: status as EventStatusEnum }),
             });
         }
     };

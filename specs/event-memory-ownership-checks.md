@@ -1,20 +1,24 @@
 ---
 id: event-memory-ownership-checks
 title: Checagem de dono nas rotas de evento e de memória, e edição de evento pelo organizador
-status: proposed
+status: approved
 value: alto
 effort: M
 audience: interno
 area: [apps/api, apps/web]
 source: finding
-depends_on: [trial-event-and-passwordless-auth]
+depends_on: []
 contends_on: [apps/api/src/module/event/useCases/event/updateEvent/updateEvent.service.ts, apps/api/src/module/event/useCases/memory/downloadMemories/downloadMemories.controller.ts, apps/api/src/module/event/useCases/memory/listMemories/listMemories.controller.ts]
 feature: -
 created: 2026-10-29
-updated: 2026-10-29
+updated: 2026-12-10
 ---
 
 # Checagem de dono nas rotas de evento e de memória, e edição de evento pelo organizador
+
+> **Decisão do usuário em 2026-12-10:** spec aprovada e construída sobre a `main`, sem esperar a branch
+> `api/feat/trial-event-and-passwordless-auth`. O conflito com o delete de memória daquela branch fica
+> para quando ela for mergeada.
 
 ## Problema
 

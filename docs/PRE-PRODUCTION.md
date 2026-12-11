@@ -58,15 +58,15 @@ Sem estes, o produto está inseguro ou uma cobrança pode ser burlada.
 
 ### 3. `POST /memory/download` sem autenticação
 
-- [ ] Decisão tomada e aplicada
+- [x] Decisão tomada e aplicada no código. Falta a verificação abaixo depois do deploy da API.
 
-**Estado.** `apps/api/src/module/event/useCases/memory/downloadMemories/downloadMemories.controller.ts` não tem guard (há um `TODO(security)` no arquivo). A rota recebe uma lista de ids de memória e devolve o ZIP das fotos para quem chamar.
+**Estado.** Resolvido no código: a rota passou a usar o `JwtUserOrEventAuthGuard`, que aceita o organizador (`authorization`) ou o convidado (`event-token`) e responde 401 sem nenhum dos dois. O service confere a posse antes de ler o S3: o organizador só baixa memórias de eventos dele (admin baixa de qualquer um); o convidado só baixa memórias visíveis do evento do próprio token. Fora disso, 404 `Memória não encontrada`. O `GET /memory` usa o mesmo guard e as mesmas regras.
 
-**O que decidir.** Quem pode baixar: só o organizador dono do evento (`JwtAuthGuard` + checagem de posse no service), também o convidado (`JwtEventAuthGuard`, limitado ao evento do token), ou as duas frentes com rotas separadas. A Web chama a rota pelo `memoryService.download`; confira de qual frente antes de escolher.
+**Decisão.** A mesma rota atende as duas frentes. A Web já chama `memoryService.download` pelo client certo em cada frente (`useApi()`), então nada mudou lá.
 
 **O que acontece sem.** Quem obtiver ids de memória (eles aparecem nas respostas da galeria) baixa fotos de eventos alheios, inclusive memórias ocultadas pelo organizador. Também abre caminho para gerar ZIPs grandes repetidamente às custas da API e do S3.
 
-**Como verificar.** `curl -s -o /dev/null -w '%{http_code}' -X POST https://<api>/v1/memory/download -H 'Content-Type: application/json' -d '{}'` sem token devolve **401**. Com o token do dono, o download funciona no painel.
+**Como verificar.** `curl -s -o /dev/null -w '%{http_code}' -X POST https://<api>/v1/memory/download -H 'Content-Type: application/json' -d '{}'` sem token devolve **401**. O mesmo vale para `curl -s -o /dev/null -w '%{http_code}' 'https://<api>/v1/memory?eventId=<id>'`. Com o token do dono, o download funciona no painel; na galeria do convidado, o botão de baixar do Polaroid continua funcionando.
 
 ---
 

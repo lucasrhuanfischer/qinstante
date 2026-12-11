@@ -17,7 +17,7 @@ describe('UpdateEventConfigController (e2e)', () => {
 
   describe('PUT /v1/event/:eventId/config/:id', () => {
     it('should update a event config successfully', async () => {
-      const event = await insertFakeEvent();
+      const event = await insertFakeEvent({ userId: authInfos.userId });
       const eventConfig = await insertFakeEventConfig({ eventId: event.id });
       const newWelcomeMessage = faker.lorem.sentence();
 
@@ -35,6 +35,23 @@ describe('UpdateEventConfigController (e2e)', () => {
 
       expect(result.body.data.id).toBe(eventConfig.id);
       expect(updatedEventConfig.welcomeMessage).toBe(newWelcomeMessage);
+    });
+
+    it('should return 404 and keep the config when the event belongs to another user', async () => {
+      const event = await insertFakeEvent();
+      const eventConfig = await insertFakeEventConfig({ eventId: event.id });
+
+      const result = await request()
+        .put(`/v1/event/${event.id}/config/${eventConfig.id}`)
+        .set('authorization', `Bearer ${authInfos.accessToken}`)
+        .send({ welcomeMessage: faker.lorem.sentence() })
+        .expect(HttpStatus.NOT_FOUND);
+
+      expect(result.body.message).toBe('Configuração do evento não encontrada');
+
+      const untouchedEventConfig = await prisma.eventConfigModel.findUnique({ where: { id: eventConfig.id } });
+
+      expect(untouchedEventConfig.welcomeMessage).toBe(eventConfig.welcomeMessage);
     });
   });
 });

@@ -15,7 +15,7 @@ describe('DeleteEventController (e2e)', () => {
 
   describe('DELETE /v1/event/:id', () => {
     it('should delete an event successfully', async () => {
-      const event = await insertFakeEvent();
+      const event = await insertFakeEvent({ userId: authInfos.userId });
 
       await request()
         .delete(`/v1/event/${event.id}`)
@@ -30,6 +30,21 @@ describe('DeleteEventController (e2e)', () => {
       });
 
       expect(deletedEvent).toBeNull();
+    });
+
+    it('should return 404 and keep the event when it belongs to another user', async () => {
+      const event = await insertFakeEvent();
+
+      const response = await request()
+        .delete(`/v1/event/${event.id}`)
+        .set('authorization', `Bearer ${authInfos.accessToken}`)
+        .expect(HttpStatus.NOT_FOUND);
+
+      expect(response.body.message).toBe('Evento não encontrado');
+
+      const untouchedEvent = await prisma.eventModel.findFirst({ where: { id: event.id, deletedAt: null } });
+
+      expect(untouchedEvent).not.toBeNull();
     });
   });
 });

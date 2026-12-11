@@ -1,20 +1,30 @@
-import { Controller, Post, StreamableFile } from '@nestjs/common';
+import { Controller, Post, StreamableFile, UseGuards } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 
 import { DownloadMemoriesService } from './downloadMemories.service';
 import { DownloadMemoriesDTO } from './dto/downloadMemories.dto';
 
-import { ValidatedBody } from '@/shared/decorators';
+import { GetRequester, Requester, ValidatedBody } from '@/shared/decorators';
+import { JwtUserOrEventAuthGuard } from '@/shared/guards/jwtUserOrEventAuth.guard';
+import { UserTypeEnum } from '@/shared/types/user';
 
 @Controller('/memory/download')
 @ApiTags('memory')
-// TODO(security): rota sem guard — reavaliar @UseGuards(JwtAuthGuard) (import removido para o lint passar)
+@UseGuards(JwtUserOrEventAuthGuard)
 export class DownloadMemoriesController {
   constructor(private readonly useCase: DownloadMemoriesService) {}
 
   @Post()
-  async handle(@ValidatedBody() body: DownloadMemoriesDTO): Promise<StreamableFile> {
-    const { stream, contentType, filename } = await this.useCase.execute(body);
+  async handle(
+    @GetRequester() { user, event }: Requester,
+    @ValidatedBody() body: DownloadMemoriesDTO,
+  ): Promise<StreamableFile> {
+    const { stream, contentType, filename } = await this.useCase.execute({
+      ...body,
+      userId: user?.id.toValue(),
+      isAdmin: user?.type.value === UserTypeEnum.ADMIN,
+      guestEventId: event?.id.toValue(),
+    });
 
     return new StreamableFile(stream, {
       type: contentType,

@@ -1,6 +1,7 @@
 import { faker } from '@faker-js/faker';
 import { Test, TestingModule } from '@nestjs/testing';
 
+import DeleteEventErrors from './deleteEvent.error';
 import { DeleteEventService } from './deleteEvent.service';
 
 import { IEventRepositorySymbol } from '@/module/event/repositories/event.repository.interface';
@@ -39,7 +40,7 @@ describe('DeleteEventService', () => {
     eventRepoMock.findById.mockResolvedValueOnce(event);
     eventRepoMock.delete.mockResolvedValueOnce(true);
 
-    const result = await service.execute(event.id.toValue());
+    const result = await service.execute({ id: event.id.toValue(), userId: event.userId.toValue() });
 
     expect(result).toBeUndefined();
     expect(eventRepoMock.delete).toHaveBeenCalled();
@@ -51,7 +52,9 @@ describe('DeleteEventService', () => {
 
     eventRepoMock.findById.mockResolvedValueOnce(event);
 
-    await expect(service.execute(event.id.toValue())).rejects.toThrow(GenericErrors.InvalidParam);
+    await expect(service.execute({ id: event.id.toValue(), userId: event.userId.toValue() })).rejects.toThrow(
+      GenericErrors.InvalidParam,
+    );
 
     expect(eventRepoMock.delete).not.toHaveBeenCalled();
     expect(eventRepoMock.findById).toHaveBeenCalledWith(event.id.toValue());
@@ -60,9 +63,44 @@ describe('DeleteEventService', () => {
   it('should throw a not found error if event does not exist', async () => {
     eventRepoMock.findById.mockResolvedValueOnce(null);
 
-    await expect(service.execute(faker.string.uuid())).rejects.toThrow(GenericErrors.NotFound);
+    await expect(service.execute({ id: faker.string.uuid(), isAdmin: true })).rejects.toThrow(
+      GenericErrors.NotFound,
+    );
 
     expect(eventRepoMock.delete).not.toHaveBeenCalled();
     expect(eventRepoMock.findById).toHaveBeenCalled();
+  });
+
+  it('should throw a not found error if the event belongs to another user', async () => {
+    const event = fakeEvent();
+
+    eventRepoMock.findById.mockResolvedValueOnce(event);
+
+    await expect(
+      service.execute({ id: event.id.toValue(), userId: faker.string.uuid(), isAdmin: false }),
+    ).rejects.toThrow(DeleteEventErrors.NotFoundError);
+
+    expect(eventRepoMock.delete).not.toHaveBeenCalled();
+  });
+
+  it('should check ownership before the in progress status', async () => {
+    const event = fakeEvent({ status: EventStatusEnum.IN_PROGRESS });
+
+    eventRepoMock.findById.mockResolvedValueOnce(event);
+
+    await expect(
+      service.execute({ id: event.id.toValue(), userId: faker.string.uuid(), isAdmin: false }),
+    ).rejects.toThrow(DeleteEventErrors.NotFoundError);
+  });
+
+  it('should let an admin delete an event of another user', async () => {
+    const event = fakeEvent();
+
+    eventRepoMock.findById.mockResolvedValueOnce(event);
+    eventRepoMock.delete.mockResolvedValueOnce(true);
+
+    await service.execute({ id: event.id.toValue(), userId: faker.string.uuid(), isAdmin: true });
+
+    expect(eventRepoMock.delete).toHaveBeenCalledWith(event.id.toValue());
   });
 });

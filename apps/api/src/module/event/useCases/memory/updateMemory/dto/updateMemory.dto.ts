@@ -12,4 +12,10 @@ export class UpdateMemoryDTO extends PartialType(CreateMemoryDTO) {
   @IsOptional()
   @ValidatedBoolean('ocultar')
   hidden?: boolean;
+
+  @ApiHideProperty()
+  userId?: string;
+
+  @ApiHideProperty()
+  isAdmin?: boolean;
 }

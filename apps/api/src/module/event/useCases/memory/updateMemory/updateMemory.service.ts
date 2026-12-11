@@ -1,20 +1,25 @@
 import { Inject, Injectable } from '@nestjs/common';
 
 import { UpdateMemoryDTO } from './dto/updateMemory.dto';
+import UpdateMemoryErrors from './updateMemory.error';
 
 import Memory from '@/module/event/domain/memory/memory';
+import {
+  IEventRepository,
+  IEventRepositorySymbol,
+} from '@/module/event/repositories/event.repository.interface';
 import {
   IMemoryRepository,
   IMemoryRepositorySymbol,
 } from '@/module/event/repositories/memory.repository.interface';
 import { ReplaceFileService } from '@/module/shared/domain/file/services/replaceFile/replaceFile.service';
-import GenericErrors from '@/shared/core/logic/genericErrors';
 import { coalesce, isEmpty } from '@/shared/core/utils/undefinedHelpers';
 
 @Injectable()
 export class UpdateMemoryService {
   constructor(
     @Inject(IMemoryRepositorySymbol) private readonly memoryRepo: IMemoryRepository,
+    @Inject(IEventRepositorySymbol) private readonly eventRepo: IEventRepository,
     private readonly replaceFileService: ReplaceFileService,
   ) {}
 
@@ -22,7 +27,15 @@ export class UpdateMemoryService {
     const currentMemory = await this.memoryRepo.findCompleteById(dto.id);
 
     if (!currentMemory) {
-      throw new GenericErrors.NotFound(`Memória não encontrada`);
+      throw new UpdateMemoryErrors.MemoryNotFound();
+    }
+
+    if (!dto.isAdmin) {
+      const event = await this.eventRepo.findById(currentMemory.eventId);
+
+      if (!event?.isOwnedBy(dto.userId)) {
+        throw new UpdateMemoryErrors.MemoryNotFound();
+      }
     }
 
     const memory = Memory.create(

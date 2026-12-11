@@ -37,18 +37,14 @@ export class UpdateEventController {
     @GetUser() user: User,
   ): Promise<UpdateResponseDTO> {
     const isAdmin = user.type.value === UserTypeEnum.ADMIN;
-    let userId = body.userId || user.id.toValue();
-
-    if (!isAdmin) {
-      userId = user.id.toValue();
-    }
+    const userId = isAdmin ? body.userId : user.id.toValue();
 
     const payload: UpdateEventDTO = {
       ...body,
       id,
       image: file?.image?.[0],
       userId,
-      isAdmin: user.type.value === UserTypeEnum.ADMIN,
+      isAdmin,
     };
 
     const result = await this.transactionManager.run(() => this.useCase.execute(payload));
