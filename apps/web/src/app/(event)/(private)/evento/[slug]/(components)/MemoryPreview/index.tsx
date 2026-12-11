@@ -7,6 +7,10 @@ import { TextArea } from '@/shared/components/form';
 import { Polaroid } from '@/shared/components/common/Pollaroid';
 import { CloseIcon, TrophyIcon } from '../GuestIcons';
 
+// Altura da tela menos cabeçalho, rodapé, campo de mensagem e cartão do desafio, para que tudo caiba sem rolar.
+const PHOTO_MAX_HEIGHT = 'max(10rem, calc(100svh - 21rem - env(safe-area-inset-bottom)))';
+const PHOTO_MAX_HEIGHT_WITH_CHALLENGE = 'max(9rem, calc(100svh - 26rem - env(safe-area-inset-bottom)))';
+
 interface MemoryPreviewProps {
     isLoading?: boolean;
     onSubmit?: (data: { image: File; message: string }) => void;
@@ -66,12 +70,12 @@ export function MemoryPreview({ isLoading = false, onSubmit, onCancel }: MemoryP
             </header>
 
             <div className="flex-1 overflow-y-auto overflow-x-hidden overscroll-contain">
-                <div className="mx-auto flex w-full max-w-md flex-col gap-3 p-4">
-                    <div className="flex justify-center px-2 pb-6 pt-4">
+                <div className="mx-auto flex w-full max-w-md flex-col gap-3 px-4 py-3">
+                    <div className="flex justify-center py-1">
                         <Polaroid
                             fitImage
+                            maxImageHeight={challenge ? PHOTO_MAX_HEIGHT_WITH_CHALLENGE : PHOTO_MAX_HEIGHT}
                             memory={{
-                                message,
                                 description: '',
                                 file: {
                                     id: 'temp-file',
@@ -111,13 +115,21 @@ export function MemoryPreview({ isLoading = false, onSubmit, onCancel }: MemoryP
                 </div>
             </div>
 
-            <div className="shrink-0 border-t border-champagne bg-snow-white px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 dark:border-white/10 dark:bg-matte-black">
-                <div className="mx-auto flex w-full max-w-md flex-col gap-1">
+            <div className="shrink-0 border-t border-champagne bg-snow-white px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 dark:border-white/10 dark:bg-matte-black">
+                <div className="mx-auto flex w-full max-w-md gap-2">
+                    <button
+                        type="button"
+                        onClick={handleCancel}
+                        disabled={isLoading}
+                        className="h-12 shrink-0 rounded-2xl border border-champagne-dark px-4 text-sm font-semibold text-gray-600 touch-manipulation disabled:opacity-40 dark:border-white/20 dark:text-gray-300"
+                    >
+                        Cancelar
+                    </button>
                     <button
                         type="button"
                         onClick={handleSubmit}
                         disabled={isLoading}
-                        className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-soft-gold text-[15px] font-bold text-matte-black touch-manipulation transition active:scale-[0.98] disabled:opacity-60"
+                        className="flex h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-2xl bg-soft-gold px-3 text-[15px] font-bold text-matte-black touch-manipulation transition active:scale-[0.98] disabled:opacity-60"
                     >
                         {isLoading && (
                             <span
@@ -125,15 +137,9 @@ export function MemoryPreview({ isLoading = false, onSubmit, onCancel }: MemoryP
                                 className="size-4 animate-spin rounded-full border-2 border-matte-black/30 border-t-matte-black"
                             />
                         )}
-                        {isLoading ? 'Enviando…' : challenge ? 'Enviar e cumprir desafio' : 'Enviar foto'}
-                    </button>
-                    <button
-                        type="button"
-                        onClick={handleCancel}
-                        disabled={isLoading}
-                        className="h-11 w-full text-sm font-semibold text-gray-500 touch-manipulation disabled:opacity-40 dark:text-gray-400"
-                    >
-                        Cancelar
+                        <span className="truncate">
+                            {isLoading ? 'Enviando…' : challenge ? 'Enviar e cumprir desafio' : 'Enviar foto'}
+                        </span>
                     </button>
                 </div>
             </div>
