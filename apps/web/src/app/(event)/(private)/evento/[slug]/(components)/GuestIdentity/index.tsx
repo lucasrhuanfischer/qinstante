@@ -2,24 +2,19 @@
 
 import dynamic from 'next/dynamic';
 import { useState } from 'react';
-import { CheckCircleFilled } from '@ant-design/icons';
-import { Button } from '@/shared/components/ui';
 import useEvent from '@/shared/context/EventContext';
 import { cn } from '@/shared/utils/helpers/cn';
 
 const GuestIdentityForm = dynamic(() => import('../GuestIdentityForm'), { ssr: false });
 
 interface GuestIdentityProps {
-    hidden?: boolean;
     className?: string;
 }
 
-export function GuestIdentity({ hidden = false, className }: GuestIdentityProps) {
-    const { guestId } = useEvent();
+export function GuestIdentity({ className }: GuestIdentityProps) {
+    const { event } = useEvent();
     const [isOpen, setIsOpen] = useState(false);
     const [hasOpened, setHasOpened] = useState(false);
-
-    if (hidden) return null;
 
     const openForm = () => {
         setHasOpened(true);
@@ -27,22 +22,25 @@ export function GuestIdentity({ hidden = false, className }: GuestIdentityProps)
     };
 
     return (
-        <div className={cn('w-full', className)}>
-            {guestId ? (
-                <p className="flex items-center justify-center gap-2 text-sm text-gray-700 dark:text-white/80">
-                    <CheckCircleFilled className="text-soft-gold dark:text-soft-gold-dark" />
-                    Você está participando com seu nome e telefone.
-                </p>
-            ) : (
-                <div className="flex flex-col gap-3 rounded-lg border border-champagne bg-snow-white p-4 dark:border-white/10 dark:bg-matte-black">
-                    <p className="text-sm text-gray-700 dark:text-white/80">
-                        Quer participar dos desafios e do ranking? Informe seu nome e telefone.
-                    </p>
-                    <Button type="secondary" className="w-full touch-manipulation" onClick={openForm}>
-                        Participar
-                    </Button>
-                </div>
+        <div
+            className={cn(
+                'flex w-full items-center gap-3 rounded-[14px] bg-matte-black p-3.5 text-snow-white dark:bg-matte-black-contrast',
+                className,
             )}
+        >
+            <div className="min-w-0 flex-1">
+                <p className="text-sm font-bold">
+                    {event?.challengePrize ? 'Desafios valendo prêmio' : 'Desafios da festa'}
+                </p>
+                <p className="text-xs text-snow-white/70">Cumpra desafios e suba no ranking da festa</p>
+            </div>
+            <button
+                type="button"
+                onClick={openForm}
+                className="shrink-0 rounded-[10px] bg-soft-gold px-3.5 py-[9px] text-[13px] font-bold text-matte-black touch-manipulation transition active:scale-95"
+            >
+                Participar
+            </button>
 
             {hasOpened && <GuestIdentityForm open={isOpen} onClose={() => setIsOpen(false)} />}
         </div>

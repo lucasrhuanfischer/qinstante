@@ -86,4 +86,45 @@ describe('ListMemoriesService', () => {
 
     expect(memoryRepoMock.listWithFiles).not.toHaveBeenCalled();
   });
+
+  it('should keep only challenge photos for the guest who asks for them', async () => {
+    await service.execute({
+      eventId,
+      fromChallenge: true,
+      guestEventId: eventId,
+      guestId: faker.string.uuid(),
+    });
+
+    expect(memoryRepoMock.listWithFiles).toHaveBeenCalledWith(eventId, { fromChallenge: true, hidden: false });
+  });
+
+  it('should narrow the list to the identified guest who asks for their own photos', async () => {
+    const guestId = faker.string.uuid();
+
+    await service.execute({ eventId, mine: true, guestEventId: eventId, guestId });
+
+    expect(memoryRepoMock.listWithFiles).toHaveBeenCalledWith(eventId, { hidden: false, guestId });
+  });
+
+  it('should ignore the guest id when the guest does not ask for their own photos', async () => {
+    await service.execute({ eventId, guestEventId: eventId, guestId: faker.string.uuid() });
+
+    expect(memoryRepoMock.listWithFiles).toHaveBeenCalledWith(eventId, { hidden: false });
+  });
+
+  it('should throw GuestNotIdentified when an anonymous guest asks for their own photos', async () => {
+    await expect(service.execute({ eventId, mine: true, guestEventId: eventId })).rejects.toThrow(
+      ListMemoriesErrors.GuestNotIdentified,
+    );
+
+    expect(memoryRepoMock.listWithFiles).not.toHaveBeenCalled();
+  });
+
+  it('should drop the own photos filter for the organizer and keep the challenge filter', async () => {
+    eventRepoMock.findById.mockResolvedValueOnce(event);
+
+    await service.execute({ eventId, mine: true, fromChallenge: true, userId: ownerId, isAdmin: false });
+
+    expect(memoryRepoMock.listWithFiles).toHaveBeenCalledWith(eventId, { fromChallenge: true });
+  });
 });

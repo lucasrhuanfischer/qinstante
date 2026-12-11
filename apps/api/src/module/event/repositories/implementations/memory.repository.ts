@@ -52,12 +52,14 @@ export class MemoryRepository
     eventId: GenericId,
     query?: ListMemoriesWithFilesByQuery,
   ): Promise<PaginatedResult<Memory>> {
-    const { orderBy, order, hidden } = query;
+    const { orderBy, order, hidden, guestId, fromChallenge } = query;
     const { page, take, skip } = this.getPaginationParams(query);
 
     const where: Prisma.MemoryModelWhereInput = {
       eventId: UniqueEntityID.raw(eventId),
       ...(!isEmpty(hidden) && { hidden }),
+      ...(guestId && { guestId }),
+      ...(fromChallenge && { challengeId: { not: null } }),
     };
 
     let ordination: Prisma.MemoryModelOrderByWithRelationInput;

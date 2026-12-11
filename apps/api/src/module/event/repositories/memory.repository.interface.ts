@@ -13,6 +13,8 @@ import { GenericId } from '@/shared/types/common';
 
 export interface ListMemoriesWithFilesByQuery extends PaginationOrderQuery<MemoryModel> {
   hidden?: boolean;
+  guestId?: string;
+  fromChallenge?: boolean;
 }
 
 export interface ListChallengeCompletionsOptions {

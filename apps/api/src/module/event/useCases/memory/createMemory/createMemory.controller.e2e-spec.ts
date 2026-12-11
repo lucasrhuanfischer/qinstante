@@ -120,7 +120,8 @@ describe('CreateMemoryController (e2e)', () => {
 
       const stored = await prisma.memoryModel.findUnique({ where: { id: result.body.data.id } });
       expect(stored.challengeId).toBe(challenge.id);
-      expect(result.body.data).not.toHaveProperty('challengeId');
+      expect(result.body.data.challengeId).toBe(challenge.id);
+      expect(result.body.data).not.toHaveProperty('guestId');
     });
 
     it('should save the photo without the link when the challenge belongs to another event', async () => {

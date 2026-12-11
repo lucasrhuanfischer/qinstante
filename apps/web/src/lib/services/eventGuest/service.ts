@@ -1,7 +1,7 @@
 import { AxiosInstance } from 'axios';
 import { BaseService } from '@/lib/baseService';
 import { UpdateResponse } from '@/shared/types/utils';
-import { IdentifyEventGuestRequest, IdentifyEventGuestResponse } from './types';
+import { FindEventGuestCountResponse, IdentifyEventGuestRequest, IdentifyEventGuestResponse } from './types';
 
 export default class EventGuestService extends BaseService {
     private readonly baseUrl = '/event-guest';
@@ -12,6 +12,11 @@ export default class EventGuestService extends BaseService {
 
     async identify(dto: IdentifyEventGuestRequest): Promise<IdentifyEventGuestResponse> {
         const { data } = await this.client.post<IdentifyEventGuestResponse>(`${this.baseUrl}/identify`, dto);
+        return data;
+    }
+
+    async countByEvent(eventId: string): Promise<FindEventGuestCountResponse> {
+        const { data } = await this.client.get<FindEventGuestCountResponse>(`/event/${eventId}/guest-count`);
         return data;
     }
 

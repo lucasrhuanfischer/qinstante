@@ -54,6 +54,15 @@ export class GuestRankingSelfDTO {
 
   @ApiProperty()
   points: number;
+
+  @ApiProperty({ example: 'Lucas M.' })
+  name: string;
+
+  @ApiProperty({
+    nullable: true,
+    description: 'Pontos que faltam para entrar no pódio; nulo no pódio ou sem pódio completo',
+  })
+  pointsToPodium: number | null;
 }
 
 export class GuestChallengeRankingDTO {

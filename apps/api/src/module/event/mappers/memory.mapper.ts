@@ -57,6 +57,7 @@ class BaseMemoryMapper extends Mapper<Memory, MemoryModelWithRelations, MemoryDT
       id: memory.id.toValue(),
       eventId: memory.eventId.toValue(),
       fileId: memory.fileId?.toValue(),
+      challengeId: memory.challengeId?.toValue() ?? null,
       identifier: memory.identifier,
       description: memory.description,
       message: memory.message,

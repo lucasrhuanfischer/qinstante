@@ -1,43 +1,42 @@
 'use client';
 
-import { Box } from '@/shared/components/ui/box';
-import { Title } from '@/shared/components/ui';
-import ThemeToggleButton from '@/shared/components/ui/themeToggleButton';
 import React from 'react';
+import Link from 'next/link';
+import ThemeToggleButton from '@/shared/components/ui/themeToggleButton';
 import useEvent, { EventProvider } from '@/shared/context/EventContext';
-import MobileNavbar from './[slug]/(components)/mobileNavbar';
-import { useRouter } from 'next/navigation';
 import { cn } from '@/shared/utils';
+import { GuestDock } from './[slug]/(components)/GuestDock';
 
 function Page({ children }: { children: React.ReactNode }) {
-    const router = useRouter();
     const { isFinished } = useEvent();
 
     return (
-        <Box type="secondary" className="flex flex-col ">
-            <header className="sticky top-0 z-40 bg-snow-white dark:bg-matte-black border-b border-gray-200 dark:border-gray-700">
-                <div className="flex items-center justify-between px-4 py-3">
-                    <Title
-                        className="text-2xl font-bold text-matte-black dark:text-snow-white font-nanum-brush"
-                        onClick={() => router.push('/')}
+        <div className="flex min-h-dvh flex-col bg-snow-white text-matte-black dark:bg-matte-black dark:text-snow-white">
+            <header className="sticky top-0 z-40 h-12 border-b border-champagne bg-snow-white dark:border-white/10 dark:bg-matte-black">
+                <div className="relative mx-auto flex h-full max-w-3xl items-center justify-center">
+                    <Link
+                        href="/"
+                        className="font-nanum-brush text-2xl text-matte-black hover:text-matte-black dark:text-snow-white dark:hover:text-snow-white"
                     >
                         Qinstante
-                    </Title>
-                    <ThemeToggleButton type="secondary" />
+                    </Link>
+                    <div className="absolute right-1 top-1/2 -translate-y-1/2">
+                        <ThemeToggleButton type="icon" />
+                    </div>
                 </div>
             </header>
 
-            <main>
-                <Box
-                    type="secondary"
-                    className={cn('min-h-[calc(100vh-150px)] flex flex-col touch-manipulation')}
-                >
-                    {children}
-                </Box>
+            <main
+                className={cn(
+                    'mx-auto flex w-full max-w-3xl flex-1 flex-col touch-manipulation',
+                    isFinished ? 'pb-8' : 'pb-[calc(7rem+env(safe-area-inset-bottom))]',
+                )}
+            >
+                {children}
             </main>
 
-            {!isFinished && <MobileNavbar />}
-        </Box>
+            {!isFinished && <GuestDock />}
+        </div>
     );
 }
 

@@ -6,6 +6,8 @@ export const GUEST_RANKING_TOP_SIZE = 10;
 
 export const ORGANIZER_RANKING_PODIUM_SIZE = 3;
 
+export const GUEST_RANKING_PODIUM_SIZE = 3;
+
 export const DEFAULT_WEDDING_CHALLENGES = [
   'Tire uma foto comendo um brigadeiro',
   'Tire uma foto com alguém que você não conhece',

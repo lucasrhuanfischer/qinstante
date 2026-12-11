@@ -6,6 +6,8 @@ export interface MemoryDTO extends BaseDTO {
 
     fileId: string | null;
 
+    challengeId?: string | null;
+
     identifier?: string;
 
     description?: string;

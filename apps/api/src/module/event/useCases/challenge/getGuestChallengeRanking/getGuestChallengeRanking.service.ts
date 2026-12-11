@@ -3,6 +3,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { GetGuestChallengeRankingDTO } from './dto/getGuestChallengeRanking.dto';
 
 import { GUEST_RANKING_TOP_SIZE } from '@/module/event/domain/challenge/challenge.consts';
+import { pointsToPodium } from '@/module/event/domain/challenge/services/pointsToPodium';
 import { rankChallengeGuests } from '@/module/event/domain/challenge/services/rankChallengeGuests';
 import { GuestChallengeRankingDTO, GuestRankingSelfDTO } from '@/module/event/dto/challengeRanking.dto';
 import {
@@ -66,6 +67,11 @@ export class GetGuestChallengeRankingService {
 
     const entry = ranked.find((rankedGuest) => rankedGuest.guestId === guestId);
 
-    return entry ? { position: entry.position, points: entry.points } : { position: null, points: 0 };
+    return {
+      position: entry?.position ?? null,
+      points: entry?.points ?? 0,
+      name: guest.name.publicName,
+      pointsToPodium: pointsToPodium(ranked, guestId),
+    };
   }
 }
