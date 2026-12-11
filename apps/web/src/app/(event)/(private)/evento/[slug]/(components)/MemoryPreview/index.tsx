@@ -1,11 +1,10 @@
 'use client';
 
 import React, { useCallback } from 'react';
-import { Polaroid } from '@/shared/components/common/Pollaroid';
-import { Button } from '@/shared/components/ui';
 import { useMemoryStore } from '@/shared/store/useMemory';
 import useMemory from '@/shared/store/useMemory';
 import { TextArea } from '@/shared/components/form';
+import { CloseIcon, TrophyIcon } from '../GuestIcons';
 
 interface MemoryPreviewProps {
     isLoading?: boolean;
@@ -22,16 +21,6 @@ export function MemoryPreview({ isLoading = false, onSubmit, onCancel }: MemoryP
         showPreview: state.showPreview,
         cancelProcess: state.cancelProcess,
     }));
-
-    const handleBackdropClick = useCallback(
-        (e: React.MouseEvent) => {
-            if (e.target === e.currentTarget) {
-                onCancel?.();
-                cancelProcess();
-            }
-        },
-        [onCancel, cancelProcess],
-    );
 
     const handleSubmit = useCallback(() => {
         if (image) {
@@ -54,64 +43,87 @@ export function MemoryPreview({ isLoading = false, onSubmit, onCancel }: MemoryP
 
     return (
         <div
-            className="fixed inset-0 z-[9999] flex items-center justify-center backdrop-blur-xl overflow-hidden touch-none overscroll-none"
-            onClick={handleBackdropClick}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="memory-preview-title"
+            className="fixed inset-0 z-[9999] flex flex-col bg-snow-white text-matte-black dark:bg-matte-black dark:text-snow-white"
         >
-            <div className="w-full max-w-md flex flex-col h-full py-4 px-4">
-                <div className="flex-1 flex items-center justify-center min-h-0 py-4">
-                    <Polaroid
-                        memory={{
-                            message,
-                            description: '',
-                            file: imageUrl
-                                ? {
-                                      id: 'temp-file',
-                                      name: 'uploaded-image',
-                                      path: '',
-                                      size: 0,
-                                      url: imageUrl,
-                                      createdAt: new Date().toISOString(),
-                                      updatedAt: new Date().toISOString(),
-                                  }
-                                : undefined,
-                        }}
-                    />
-                </div>
+            <header className="flex h-12 shrink-0 items-center justify-between border-b border-champagne px-2 dark:border-white/10">
+                <span className="size-10" />
+                <h2 id="memory-preview-title" className="text-[15px] font-bold">
+                    {challenge ? 'Foto do desafio' : 'Nova foto'}
+                </h2>
+                <button
+                    type="button"
+                    onClick={handleCancel}
+                    disabled={isLoading}
+                    aria-label="Fechar sem enviar"
+                    className="grid size-10 place-items-center rounded-full text-gray-500 touch-manipulation disabled:opacity-40 dark:text-gray-400"
+                >
+                    <CloseIcon className="size-5" />
+                </button>
+            </header>
 
-                <div className="w-full flex flex-col gap-4 flex-shrink-0 pb-safe-offset-4">
+            <div className="flex-1 overflow-y-auto overscroll-contain">
+                <div className="mx-auto flex w-full max-w-md flex-col gap-3 p-4">
+                    <div className="overflow-hidden rounded-[18px] bg-matte-black shadow-lg dark:bg-matte-black-contrast">
+                        {/* eslint-disable-next-line @next/next/no-img-element -- prévia local (blob:), sem passar pelo otimizador */}
+                        <img
+                            src={imageUrl}
+                            alt="Prévia da foto que será enviada"
+                            className="mx-auto max-h-[52svh] w-full object-contain"
+                        />
+                    </div>
+
                     {challenge && (
-                        <p className="rounded-lg border border-soft-gold/40 bg-snow-white px-3 py-2 text-sm text-matte-black dark:border-soft-gold-dark/50 dark:bg-matte-black dark:text-snow-white">
-                            <span className="font-semibold">Foto do desafio:</span> {challenge.title}
-                        </p>
+                        <div className="flex items-start gap-2.5 rounded-[14px] border border-champagne bg-white p-3 dark:border-white/10 dark:bg-matte-black-contrast">
+                            <span className="grid size-8 shrink-0 place-items-center rounded-[10px] bg-matte-black text-soft-gold dark:bg-soft-gold dark:text-matte-black">
+                                <TrophyIcon className="size-4" />
+                            </span>
+                            <p className="min-w-0 flex-1 break-words text-sm font-semibold leading-snug">
+                                <span className="block text-[11px] font-bold uppercase tracking-[0.05em] text-soft-gold-dark dark:text-soft-gold">
+                                    Desafio
+                                </span>
+                                {challenge.title}
+                            </p>
+                        </div>
                     )}
+
                     <TextArea
                         value={message}
                         onChange={handleMessageChange}
                         placeholder="Deixe uma mensagem (opcional)"
-                        className="w-full h-18 px-3 py-3 border rounded-lg resize-none focus:ring-2 focus:border-transparent text-lg touch-manipulation"
+                        className="w-full resize-none rounded-[14px] px-3 py-2.5 text-base touch-manipulation"
                         rows={2}
                         maxLength={200}
                     />
+                </div>
+            </div>
 
-                    <div className="flex flex-col gap-2">
-                        <Button
-                            disabled={isLoading}
-                            loading={isLoading}
-                            onClick={handleSubmit}
-                            type="primary"
-                            className="w-full p-6 text-lg font-medium rounded-lg flex items-center justify-center gap-3 touch-manipulation active:scale-95 transition-transform relative z-10"
-                        >
-                            Salvar
-                        </Button>
-
-                        <Button
-                            type="secondary"
-                            onClick={handleCancel}
-                            className="w-full p-6 text-lg font-medium rounded-lg flex items-center bg-white gap-3 touch-manipulation active:scale-95 transition-transform relative z-10"
-                        >
-                            Cancelar
-                        </Button>
-                    </div>
+            <div className="shrink-0 border-t border-champagne bg-snow-white px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 dark:border-white/10 dark:bg-matte-black">
+                <div className="mx-auto flex w-full max-w-md flex-col gap-1">
+                    <button
+                        type="button"
+                        onClick={handleSubmit}
+                        disabled={isLoading}
+                        className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-soft-gold text-[15px] font-bold text-matte-black touch-manipulation transition active:scale-[0.98] disabled:opacity-60"
+                    >
+                        {isLoading && (
+                            <span
+                                aria-hidden="true"
+                                className="size-4 animate-spin rounded-full border-2 border-matte-black/30 border-t-matte-black"
+                            />
+                        )}
+                        {isLoading ? 'Enviando…' : challenge ? 'Enviar e cumprir desafio' : 'Enviar foto'}
+                    </button>
+                    <button
+                        type="button"
+                        onClick={handleCancel}
+                        disabled={isLoading}
+                        className="h-11 w-full text-sm font-semibold text-gray-500 touch-manipulation disabled:opacity-40 dark:text-gray-400"
+                    >
+                        Cancelar
+                    </button>
                 </div>
             </div>
         </div>
