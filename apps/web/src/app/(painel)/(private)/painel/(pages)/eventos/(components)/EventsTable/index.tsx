@@ -32,7 +32,7 @@ export function EventsTable({ events, meta, isLoading = false, showOwner = true 
         createColumn<EventDTO, 'file'>({
             title: 'Foto',
             key: 'file',
-            fixed: 'left',
+            width: 72,
             render: file => (
                 <Fallback condition={Boolean(file && file?.url)}>
                     <ResponsiveImage src={file?.url} alt="Event image" width={10} height={10} />
@@ -57,14 +57,14 @@ export function EventsTable({ events, meta, isLoading = false, showOwner = true 
             sort: true,
         }),
         createColumn<EventDTO, 'startAt'>({
-            title: 'Data de início',
+            title: 'Início',
             key: 'startAt',
             render: startAt => formatDate(startAt),
             sort: true,
             align: 'center',
         }),
         createColumn<EventDTO, 'endAt'>({
-            title: 'Data de término',
+            title: 'Término',
             key: 'endAt',
             render: endAt => formatDate(endAt),
             sort: true,
@@ -78,8 +78,9 @@ export function EventsTable({ events, meta, isLoading = false, showOwner = true 
             align: 'center',
         }),
         createColumn<EventDTO, 'createdAt'>({
-            title: 'Data de criação',
+            title: 'Criado em',
             key: 'createdAt',
+            responsive: ['xxl'],
             render: createdAt => formatDateTime(createdAt),
             sort: true,
             align: 'center',
@@ -87,7 +88,8 @@ export function EventsTable({ events, meta, isLoading = false, showOwner = true 
         {
             title: 'Ações',
             key: 'actions',
-            width: 100,
+            width: 80,
+            fixed: 'right',
             align: 'center',
             render: (_: unknown, event: EventDTO) => {
                 const isPendingPayment =
@@ -169,5 +171,14 @@ export function EventsTable({ events, meta, isLoading = false, showOwner = true 
         },
     ];
 
-    return <PaginationTable bordered data={events} meta={meta} columns={columns} isLoading={isLoading} />;
+    return (
+        <PaginationTable
+            bordered
+            size="middle"
+            data={events}
+            meta={meta}
+            columns={columns}
+            isLoading={isLoading}
+        />
+    );
 }
