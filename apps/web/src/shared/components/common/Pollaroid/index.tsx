@@ -13,6 +13,7 @@ interface PolaroidProps {
     priority?: boolean;
     showDownloadButton?: boolean;
     fitImage?: boolean;
+    maxImageHeight?: string;
 }
 
 const MIN_FIT_RATIO = 9 / 16;
@@ -27,6 +28,7 @@ export function Polaroid({
     priority = false,
     showDownloadButton = false,
     fitImage = false,
+    maxImageHeight = '42svh',
 }: PolaroidProps) {
     const [isRevealed, setIsRevealed] = useState(false);
     const [isImageLoading, setIsImageLoading] = useState(true);
@@ -45,16 +47,18 @@ export function Polaroid({
         <div className="relative">
             <div
                 className={cn(
-                    'relative max-w-[calc(100vw-2rem)] bg-white p-4 pb-8 shadow-2xl transform rotate-2 hover:rotate-0 transition-all duration-1500 ease-out animate-float',
-                    !fitImage && 'w-[23rem]',
+                    'relative max-w-[calc(100vw-2rem)] bg-white shadow-2xl transform rotate-2 hover:rotate-0 transition-all duration-1500 ease-out animate-float',
+                    fitImage ? 'p-3 pb-3' : 'w-[23rem] p-4 pb-8',
                 )}
                 style={
                     fitImage
-                        ? { width: `min(23rem, calc(100vw - 2rem), calc(42svh * ${imageRatio} + 3rem))` }
+                        ? {
+                              width: `min(23rem, calc(100vw - 2rem), calc(${maxImageHeight} * ${imageRatio} + 2.25rem))`,
+                          }
                         : undefined
                 }
             >
-                <div className="relative bg-gray-100 p-2 shadow-inner">
+                <div className={cn('relative bg-gray-100 shadow-inner', fitImage ? 'p-1.5' : 'p-2')}>
                     <div
                         className={cn(
                             'relative w-full overflow-hidden bg-matte-black',
@@ -168,8 +172,8 @@ export function Polaroid({
                     </div>
                 </div>
 
-                <div className={cn('mt-4 px-2 w-full')}>
-                    <div className="text-center mb-2">
+                <div className={cn('px-2 w-full', fitImage ? 'mt-2' : 'mt-4')}>
+                    <div className={cn('text-center', !fitImage && 'mb-2')}>
                         <p className="text-sm text-gray-600 font-mono">
                             {formatDate(memory.createdAt || new Date())}
                         </p>
