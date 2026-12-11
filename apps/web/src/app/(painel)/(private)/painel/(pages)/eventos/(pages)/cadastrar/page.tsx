@@ -12,7 +12,7 @@ import { yupResolver } from '@hookform/resolvers/yup';
 import { createEventRequestSchema, CreateEventSchema } from '@/lib/services/event';
 import { useAuth } from '@/shared/store/useAuth';
 import { useEffect } from 'react';
-import { UserTypeEnum } from '@/shared/types/dtos';
+import { ChallengeModeEnum, UserTypeEnum } from '@/shared/types/dtos';
 
 export default function CreateEventPage() {
     const { createEventMutation } = useEventCrud();
@@ -22,7 +22,7 @@ export default function CreateEventPage() {
 
     const form = useForm({
         resolver: yupResolver(createEventRequestSchema),
-        defaultValues: { challengesEnabled: true },
+        defaultValues: { challengesEnabled: true, challengeMode: ChallengeModeEnum.LIST },
     });
 
     const onSubmit: SubmitHandler<CreateEventSchema> = data => {

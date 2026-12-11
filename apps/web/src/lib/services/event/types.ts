@@ -1,4 +1,4 @@
-import { EventDTO, EventStatusEnum } from '@/shared/types/dtos';
+import { ChallengeModeEnum, EventDTO, EventStatusEnum } from '@/shared/types/dtos';
 import { EventTokenDTO } from '@/shared/types/dtos/user/auth';
 import { PaginationRequestWithOrderAndDate, UpdateRequest } from '@/shared/types/utils';
 
@@ -13,6 +13,7 @@ export interface CreateEventRequest {
     isForTesting?: boolean;
     fromOnboarding?: boolean;
     challengesEnabled?: boolean;
+    challengeMode?: ChallengeModeEnum;
     userId?: string;
 }
 

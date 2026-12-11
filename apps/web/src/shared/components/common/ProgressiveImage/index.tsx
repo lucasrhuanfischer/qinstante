@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import Image from 'next/image';
 import { cn } from '@/shared/utils';
 import { PhotoSkeleton } from '../PhotoSkeleton';
@@ -34,29 +34,25 @@ export const ProgressiveImage = ({
     onError,
     showSkeleton = true,
 }: ProgressiveImageProps) => {
-    const [isLoading, setIsLoading] = useState(true);
-    const [hasError, setHasError] = useState(false);
-    const [imageSrc, setImageSrc] = useState<string | undefined>(src);
-
-    useEffect(() => {
-        setImageSrc(src);
-        setIsLoading(true);
-        setHasError(false);
-    }, [src]);
+    // Estado derivado do src em vez de resetado num useEffect: com a imagem já no cache, o next/image
+    // dispara o onLoad antes de o efeito rodar, e o reset deixava a foto presa em opacity-0.
+    const [loadedSrc, setLoadedSrc] = useState<string>();
+    const [failedSrc, setFailedSrc] = useState<string>();
+    const isLoading = loadedSrc !== src;
+    const hasError = !!src && failedSrc === src;
 
     const handleLoad = () => {
-        setIsLoading(false);
+        setLoadedSrc(src);
         onLoad?.();
     };
 
     const handleError = () => {
-        setIsLoading(false);
-        setHasError(true);
+        setFailedSrc(src);
         onError?.();
     };
 
     // se não tem src, mostra skeleton ou erro
-    if (!imageSrc) {
+    if (!src) {
         return (
             <div className={cn('relative aspect-square', containerClassName)}>
                 {showSkeleton ? (
@@ -72,7 +68,7 @@ export const ProgressiveImage = ({
 
     return (
         <div className={cn('relative aspect-square', containerClassName)}>
-            {isLoading && showSkeleton && (
+            {isLoading && !hasError && showSkeleton && (
                 <div className="absolute inset-0 z-10">
                     <PhotoSkeleton />
                 </div>
@@ -101,7 +97,7 @@ export const ProgressiveImage = ({
 
             {!hasError && (
                 <Image
-                    src={imageSrc}
+                    src={src}
                     alt={alt}
                     fill={fill}
                     width={fill ? undefined : width}

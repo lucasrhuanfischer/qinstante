@@ -18,6 +18,7 @@ import { FakeUserRepository } from '@/module/user/repositories/tests/repositorie
 import { IUserRepositorySymbol } from '@/module/user/repositories/user.repository.interface';
 import { FakeFileStoreService } from '@/shared/test/services';
 import { EventStatusEnum } from '@/shared/types';
+import { ChallengeModeEnum } from '@/shared/types/event/event';
 
 const makeFile = (overrides?: File) => {
   return {
@@ -287,6 +288,30 @@ describe('UpdateEventService', () => {
       const updated = eventRepoMock.update.mock.calls[0][0];
       expect(updated.challengesEnabled).toBe(false);
       expect(updated.challengePrize).toBe('Espumante');
+    });
+
+    it('should switch the challenge mode', async () => {
+      const event = fakeEvent({
+        userId: ownerId,
+        challengesEnabled: true,
+        challengeMode: ChallengeModeEnum.DRAW,
+      });
+
+      await execute(event, { challengeMode: ChallengeModeEnum.LIST });
+
+      expect(eventRepoMock.update.mock.calls[0][0].challengeMode).toBe(ChallengeModeEnum.LIST);
+    });
+
+    it('should keep the challenge mode when the form does not send it', async () => {
+      const event = fakeEvent({
+        userId: ownerId,
+        challengesEnabled: true,
+        challengeMode: ChallengeModeEnum.DRAW,
+      });
+
+      await execute(event, { name: 'Novo nome' });
+
+      expect(eventRepoMock.update.mock.calls[0][0].challengeMode).toBe(ChallengeModeEnum.DRAW);
     });
   });
 });

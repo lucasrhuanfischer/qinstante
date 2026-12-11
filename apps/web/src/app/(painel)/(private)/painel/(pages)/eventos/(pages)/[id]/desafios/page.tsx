@@ -32,8 +32,8 @@ export default function EventChallengesPage() {
                     </div>
                 )}
 
-                <ChallengePrizeForm event={event} />
-                <ChallengeList eventId={event.id} />
+                <ChallengePrizeForm key={event.id} event={event} />
+                <ChallengeList eventId={event.id} mode={event.challengeMode} />
                 <ChallengeRanking eventId={event.id} />
             </div>
         </>

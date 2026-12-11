@@ -7,6 +7,11 @@ export enum EventStatusEnum {
   CANCELLED = 'cancelled',
 }
 
+export enum ChallengeModeEnum {
+  DRAW = 'draw',
+  LIST = 'list',
+}
+
 export enum EventAccessTypeEnum {
   GUEST = 'guest',
   OWNER = 'owner',

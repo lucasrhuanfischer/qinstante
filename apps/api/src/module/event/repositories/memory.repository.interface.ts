@@ -26,6 +26,7 @@ export interface IMemoryRepository extends IBaseRepository<Memory> {
   findCompleteById(id: GenericId): SingleEntityResponse<Memory>;
   listWithFiles(eventId: GenericId, query?: ListMemoriesWithFilesByQuery): Promise<PaginatedResult<Memory>>;
   findAllForDownload(ids: GenericId[]): Promise<Memory[]>;
+  /** Ordered from the most recently completed challenge to the oldest. */
   findCompletedChallengeIds(guestId: GenericId): Promise<string[]>;
   listChallengeCompletions(
     eventId: GenericId,

@@ -1,4 +1,5 @@
 import { BaseDTO } from '../../utils';
+import { ChallengeModeEnum } from './event';
 
 export interface ChallengeDTO extends BaseDTO {
     eventId: string;
@@ -7,12 +8,20 @@ export interface ChallengeDTO extends BaseDTO {
 
 export type ChallengeWindowState = 'not_started' | 'active' | 'finished';
 
+export interface ChallengeListItemDTO {
+    id: string;
+    title: string;
+    completed: boolean;
+}
+
 export interface CurrentChallengeDTO {
     enabled: boolean;
+    mode: ChallengeModeEnum;
     state: ChallengeWindowState;
     startAt: string;
     identified: boolean;
     challenge: { id: string; title: string } | null;
+    list: ChallengeListItemDTO[];
     completed: number;
     total: number;
 }

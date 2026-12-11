@@ -3,50 +3,15 @@
 import { useEffect, useRef } from 'react';
 import { useMemoryStore } from '@/shared/store/useMemory';
 import { useCurrentChallenge } from '@/shared/hooks';
-import { cn, formatDate } from '@/shared/utils';
+import { ChallengeModeEnum } from '@/shared/types/dtos';
+import { formatDate } from '@/shared/utils';
 import { CameraButton } from '../CameraButton';
 import { CameraIcon, TrophyIcon } from '../GuestIcons';
+import { ChallengeList } from '../ChallengeList';
+import { ChallengeProgress, challengeCardClassName as cardClassName } from '../ChallengeProgress';
 
 // Um segundo toque logo depois da troca pularia um desafio que o convidado nem chegou a ler.
 const MIN_MS_BEFORE_SKIP = 500;
-
-const MAX_PROGRESS_SEGMENTS = 12;
-
-const cardClassName =
-    'w-full rounded-[14px] border border-champagne bg-white p-3 dark:border-white/10 dark:bg-matte-black-contrast';
-
-function ChallengeProgress({ completed, total }: { completed: number; total: number }) {
-    const label = `${completed} de ${total} desafios cumpridos`;
-
-    if (total <= MAX_PROGRESS_SEGMENTS) {
-        return (
-            <div role="img" aria-label={label} className="flex w-[110px] gap-[3px]">
-                {Array.from({ length: total }).map((_, index) => (
-                    <span
-                        key={index}
-                        className={cn(
-                            'h-1 flex-1 rounded-full',
-                            index < completed ? 'bg-soft-gold' : 'bg-champagne dark:bg-white/10',
-                        )}
-                    />
-                ))}
-            </div>
-        );
-    }
-
-    return (
-        <div
-            role="img"
-            aria-label={label}
-            className="h-1 w-[110px] overflow-hidden rounded-full bg-champagne dark:bg-white/10"
-        >
-            <div
-                className="h-full rounded-full bg-soft-gold"
-                style={{ width: `${(completed / total) * 100}%` }}
-            />
-        </div>
-    );
-}
 
 export function ChallengeCard() {
     const { currentQuery, skipMutation } = useCurrentChallenge();
@@ -92,6 +57,10 @@ export function ChallengeCard() {
                 </p>
             </div>
         );
+    }
+
+    if (current.mode === ChallengeModeEnum.LIST) {
+        return <ChallengeList list={current.list} completed={completed} total={total} />;
     }
 
     const handleSkip = () => {

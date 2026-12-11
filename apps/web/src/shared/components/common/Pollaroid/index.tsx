@@ -12,15 +12,26 @@ interface PolaroidProps {
     memory: Partial<MemoryDTO>;
     priority?: boolean;
     showDownloadButton?: boolean;
+    fitImage?: boolean;
 }
+
+const MIN_FIT_RATIO = 9 / 16;
+const MAX_FIT_RATIO = 16 / 9;
+const DEFAULT_FIT_RATIO = 3 / 4;
 
 /**
  * @TODO: change this priority to true in the future, after the blur image is implemented
  */
-export function Polaroid({ memory, priority = false, showDownloadButton = false }: PolaroidProps) {
+export function Polaroid({
+    memory,
+    priority = false,
+    showDownloadButton = false,
+    fitImage = false,
+}: PolaroidProps) {
     const [isRevealed, setIsRevealed] = useState(false);
     const [isImageLoading, setIsImageLoading] = useState(true);
     const [hasImageError, setHasImageError] = useState(false);
+    const [imageRatio, setImageRatio] = useState(DEFAULT_FIT_RATIO);
 
     const { downloadMemoryMutation } = useMemoryCrud();
 
@@ -32,9 +43,25 @@ export function Polaroid({ memory, priority = false, showDownloadButton = false 
 
     return (
         <div className="relative">
-            <div className="relative w-[23rem] max-w-[calc(100vw-2rem)] bg-white p-4 pb-8 shadow-2xl transform rotate-2 hover:rotate-0 transition-all duration-1500 ease-out animate-float">
+            <div
+                className={cn(
+                    'relative max-w-[calc(100vw-2rem)] bg-white p-4 pb-8 shadow-2xl transform rotate-2 hover:rotate-0 transition-all duration-1500 ease-out animate-float',
+                    !fitImage && 'w-[23rem]',
+                )}
+                style={
+                    fitImage
+                        ? { width: `min(23rem, calc(100vw - 2rem), calc(42svh * ${imageRatio} + 3rem))` }
+                        : undefined
+                }
+            >
                 <div className="relative bg-gray-100 p-2 shadow-inner">
-                    <div className="relative w-full aspect-[10/11] overflow-hidden bg-matte-black">
+                    <div
+                        className={cn(
+                            'relative w-full overflow-hidden bg-matte-black',
+                            !fitImage && 'aspect-[10/11]',
+                        )}
+                        style={fitImage ? { aspectRatio: imageRatio } : undefined}
+                    >
                         {/* Polaroid reveal effect (black layer) */}
                         <div
                             className={`absolute inset-0 transition-opacity duration-500 ease-out ${
@@ -90,13 +117,25 @@ export function Polaroid({ memory, priority = false, showDownloadButton = false 
                                             alt={memory.description || 'Memória especial'}
                                             fill
                                             className={cn(
-                                                'object-cover transition-opacity duration-500',
+                                                'transition-opacity duration-500',
+                                                fitImage ? 'object-contain' : 'object-cover',
                                                 isImageLoading ? 'opacity-0' : 'opacity-100',
                                             )}
                                             priority={priority}
                                             loading={priority ? 'eager' : 'lazy'}
                                             quality={100}
-                                            onLoad={() => setIsImageLoading(false)}
+                                            onLoad={event => {
+                                                const { naturalWidth, naturalHeight } = event.currentTarget;
+
+                                                if (fitImage && naturalWidth && naturalHeight) {
+                                                    const ratio = naturalWidth / naturalHeight;
+                                                    setImageRatio(
+                                                        Math.min(MAX_FIT_RATIO, Math.max(MIN_FIT_RATIO, ratio)),
+                                                    );
+                                                }
+
+                                                setIsImageLoading(false);
+                                            }}
                                             onError={() => {
                                                 setIsImageLoading(false);
                                                 setHasImageError(true);

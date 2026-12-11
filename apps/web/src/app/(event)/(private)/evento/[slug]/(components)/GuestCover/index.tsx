@@ -1,3 +1,5 @@
+'use client';
+
 import { ProgressiveImage } from '@/shared/components/common/ProgressiveImage';
 import { EventDTO } from '@/shared/types/dtos';
 import { formatDate } from '@/shared/utils';
@@ -8,28 +10,24 @@ interface GuestCoverProps {
 }
 
 function formatEventDate(startAt: Date | string) {
-    const date = formatDate(startAt, {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-        year: undefined,
-        hour: '2-digit',
-        minute: '2-digit',
-    });
+    const date = formatDate(startAt, { weekday: 'long', day: 'numeric', month: 'long', year: undefined });
 
     return date.charAt(0).toUpperCase() + date.slice(1);
 }
 
 export function GuestCover({ event }: GuestCoverProps) {
+    const coverUrl = event?.file?.url;
+
     return (
-        <section className="relative h-60 w-full overflow-hidden bg-gradient-to-br from-champagne to-champagne-dark">
-            {event?.file?.url && (
+        <section className="relative aspect-[4/3] max-h-80 w-full overflow-hidden bg-gradient-to-br from-champagne to-champagne-dark">
+            {coverUrl && (
                 <ProgressiveImage
-                    src={event.file.url}
-                    alt={`Foto do evento ${event.name}`}
+                    src={coverUrl}
+                    alt={`Foto do evento ${event?.name}`}
                     priority
                     sizes="(max-width: 768px) 100vw, 768px"
                     showSkeleton={false}
+                    className="object-cover object-center"
                     containerClassName="absolute inset-0 aspect-auto"
                 />
             )}

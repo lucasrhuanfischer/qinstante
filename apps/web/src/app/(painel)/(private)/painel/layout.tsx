@@ -21,7 +21,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <div className="min-h-screen xl:flex bg-snow-white dark:bg-matte-black-contrast">
             <AppSidebar />
             <Backdrop />
-            <div className={`flex-1 transition-all duration-300 ease-in-out ${mainContentMargin} `}>
+            <div className={`min-w-0 flex-1 transition-all duration-300 ease-in-out ${mainContentMargin} `}>
                 <AppHeader />
                 <Box className="p-4 mx-auto max-w-(--breakpoint-2xl) md:p-6 bg-snow-white dark:bg-matte-black-contrast">
                     {children}

@@ -1,17 +1,19 @@
 import { useState } from 'react';
 import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons';
 import { Button, Container, PopConfirm } from '@/shared/components/ui';
+import { CHALLENGE_MODE_DESCRIPTIONS } from '@/shared/consts/event';
 import { useChallengeCrud } from '@/shared/hooks';
-import { ChallengeDTO } from '@/shared/types/dtos';
+import { ChallengeDTO, ChallengeModeEnum } from '@/shared/types/dtos';
 import { ChallengeFormModal } from '../ChallengeFormModal';
 
 const MAX_CHALLENGES = 50;
 
 interface ChallengeListProps {
     eventId: string;
+    mode: ChallengeModeEnum;
 }
 
-export function ChallengeList({ eventId }: ChallengeListProps) {
+export function ChallengeList({ eventId, mode }: ChallengeListProps) {
     const { listQuery, createMutation, updateMutation, deleteMutation } = useChallengeCrud(eventId);
     const [isFormOpen, setIsFormOpen] = useState(false);
     const [editing, setEditing] = useState<ChallengeDTO | null>(null);
@@ -44,7 +46,7 @@ export function ChallengeList({ eventId }: ChallengeListProps) {
     return (
         <Container
             title="Desafios"
-            desc="Cada convidado recebe os desafios um por vez, em ordem sorteada."
+            desc={CHALLENGE_MODE_DESCRIPTIONS[mode] ?? CHALLENGE_MODE_DESCRIPTIONS[ChallengeModeEnum.LIST]}
             subTitle={<span className="whitespace-nowrap">{`${challenges.length} de ${MAX_CHALLENGES}`}</span>}
         >
             {listQuery.isPending ? (

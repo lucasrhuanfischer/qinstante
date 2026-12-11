@@ -17,7 +17,7 @@ import { UserModelWithRelations } from '@/module/user/mappers/user.mapper';
 import UserMapper from '@/module/user/mappers/user.mapper';
 import Mapper from '@/shared/core/domain/Mapper';
 import UniqueEntityID from '@/shared/core/domain/UniqueEntityID';
-import { EventStatusEnum } from '@/shared/types/event/event';
+import { ChallengeModeEnum, EventStatusEnum } from '@/shared/types/event/event';
 
 export interface EventModelWithRelations extends EventModel {
   config?: EventConfigModelWithRelations;
@@ -45,6 +45,7 @@ class BaseEventMapper extends Mapper<Event, EventModelWithRelations, EventDTO> {
         completedAt: event.completedAt,
         challengesEnabled: event.challengesEnabled,
         challengePrize: event.challengePrize,
+        challengeMode: event.challengeMode as ChallengeModeEnum,
         createdAt: event.createdAt,
         updatedAt: event.updatedAt,
         deletedAt: event.deletedAt,
@@ -75,6 +76,7 @@ class BaseEventMapper extends Mapper<Event, EventModelWithRelations, EventDTO> {
       completedAt: event.completedAt,
       challengesEnabled: event.challengesEnabled,
       challengePrize: event.challengePrize,
+      challengeMode: event.challengeMode,
       createdAt: event.createdAt,
       updatedAt: event.updatedAt,
       deletedAt: event.deletedAt,
@@ -97,6 +99,7 @@ class BaseEventMapper extends Mapper<Event, EventModelWithRelations, EventDTO> {
       completedAt: event.completedAt,
       challengesEnabled: event.challengesEnabled,
       challengePrize: event.challengePrize ?? null,
+      challengeMode: event.challengeMode,
       totalMemories: event.totalMemories,
       createdAt: event.createdAt,
       updatedAt: event.updatedAt,

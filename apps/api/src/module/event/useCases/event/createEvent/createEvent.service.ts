@@ -24,7 +24,7 @@ import { IUserRepository, IUserRepositorySymbol } from '@/module/user/repositori
 import UniqueEntityID from '@/shared/core/domain/UniqueEntityID';
 import { isEmpty } from '@/shared/core/utils/undefinedHelpers';
 import { PlanTypeEnum } from '@/shared/types/billing/plan';
-import { EventStatusEnum } from '@/shared/types/event/event';
+import { ChallengeModeEnum, EventStatusEnum } from '@/shared/types/event/event';
 import { MAX_EVENT_DAYS_RANGE } from '@/shared/utils';
 
 const ONBOARDING_SUCCESS_PATH = '/criar-evento?evento={eventId}';
@@ -51,6 +51,7 @@ export class CreateEventService {
     const event = Event.create({
       ...dto,
       challengesEnabled: dto.challengesEnabled ?? true,
+      challengeMode: dto.challengeMode ?? ChallengeModeEnum.LIST,
       startAt: startOfDay(dto.startAt),
       endAt: endOfDay(dto.endAt),
       userId: UniqueEntityID.create(userId),

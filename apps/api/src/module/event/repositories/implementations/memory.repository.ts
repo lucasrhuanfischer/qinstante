@@ -97,10 +97,10 @@ export class MemoryRepository
         challenge: { deletedAt: null },
       },
       select: { challengeId: true },
-      distinct: ['challengeId'],
+      orderBy: { createdAt: 'desc' },
     });
 
-    return rows.map((row) => row.challengeId);
+    return [...new Set(rows.map((row) => row.challengeId))];
   }
 
   async listChallengeCompletions(
