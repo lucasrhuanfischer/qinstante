@@ -80,13 +80,13 @@ describe('GetGuestChallengeRankingService', () => {
   it('should give the guest position inside the top', async () => {
     const result = await service.execute({ event, guestId: guests[2].id.toValue(), now: during });
 
-    expect(result.me).toEqual({ position: 3, points: 10 });
+    expect(result.me).toEqual({ position: 3, points: 10, name: 'Convidado2 S.', pointsToPodium: null });
   });
 
   it('should give the guest position outside the top', async () => {
     const result = await service.execute({ event, guestId: guests[11].id.toValue(), now: during });
 
-    expect(result.me).toEqual({ position: 12, points: 1 });
+    expect(result.me).toEqual({ position: 12, points: 1, name: 'Convidado11 S.', pointsToPodium: 10 });
   });
 
   it('should report zero points for a guest who did not score yet', async () => {
@@ -95,7 +95,12 @@ describe('GetGuestChallengeRankingService', () => {
 
     const result = await service.execute({ event, guestId: newcomer.id.toValue(), now: during });
 
-    expect(result.me).toEqual({ position: null, points: 0 });
+    expect(result.me).toEqual({
+      position: null,
+      points: 0,
+      name: newcomer.name.publicName,
+      pointsToPodium: 11,
+    });
   });
 
   it('should return no self entry for a disqualified guest', async () => {

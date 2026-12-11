@@ -88,7 +88,7 @@ describe('GetGuestChallengeRankingController (e2e)', () => {
           { position: 1, name: 'Ana S.', points: 2 },
           { position: 2, name: 'Bruno', points: 1 },
         ],
-        me: { position: 2, points: 1 },
+        me: { position: 2, points: 1, name: 'Bruno', pointsToPodium: null },
       });
       expect(JSON.stringify(result.body)).not.toMatch(/phone|guestId|11900000/);
     });
@@ -112,7 +112,7 @@ describe('GetGuestChallengeRankingController (e2e)', () => {
         { position: 1, name: 'Ana S.', points: 1 },
         { position: 2, name: 'Bruno', points: 1 },
       ]);
-      expect(hidden.body.data.me).toEqual({ position: 1, points: 1 });
+      expect(hidden.body.data.me).toEqual({ position: 1, points: 1, name: 'Ana S.', pointsToPodium: null });
 
       await request()
         .put(`/v1/memory/${anaC2.id}`)
@@ -122,6 +122,40 @@ describe('GetGuestChallengeRankingController (e2e)', () => {
 
       const shown = await request().get('/v1/challenge/ranking').set('event-token', guestToken);
       expect(shown.body.data.top[0]).toEqual({ position: 1, name: 'Ana S.', points: 2 });
+    });
+
+    it('should tell a guest outside a full podium how many points are missing', async () => {
+      const { eventId, ana, bruno, tokenFor } = await setupRanking();
+      const [c4, c5] = await Promise.all([insertFakeChallenge({ eventId }), insertFakeChallenge({ eventId })]);
+      const diego = await insertFakeEventGuest({ eventId, name: 'Diego Lima', phone: '11900000004' });
+      const elisa = await insertFakeEventGuest({ eventId, name: 'Elisa Rocha', phone: '11900000005' });
+
+      await insertFakeMemory({ eventId, guestId: diego.id, challengeId: c4.id });
+      await insertFakeMemory({ eventId, guestId: diego.id, challengeId: c5.id });
+      await insertFakeMemory({ eventId, guestId: elisa.id, challengeId: c4.id });
+
+      const outside = await request()
+        .get('/v1/challenge/ranking')
+        .set('event-token', await tokenFor(elisa.id))
+        .expect(HttpStatus.OK);
+
+      expect(outside.body.data.top.map((entry: { name: string }) => entry.name)).toEqual([
+        'Ana S.',
+        'Diego L.',
+        'Bruno',
+        'Elisa R.',
+      ]);
+      expect(outside.body.data.me).toEqual({ position: 4, points: 1, name: 'Elisa R.', pointsToPodium: 1 });
+
+      const onPodium = await request()
+        .get('/v1/challenge/ranking')
+        .set('event-token', await tokenFor(ana.id));
+      expect(onPodium.body.data.me).toEqual({ position: 1, points: 2, name: 'Ana S.', pointsToPodium: null });
+
+      const third = await request()
+        .get('/v1/challenge/ranking')
+        .set('event-token', await tokenFor(bruno.id));
+      expect(third.body.data.me.pointsToPodium).toBeNull();
     });
 
     it('should return no self entry for an anonymous or disqualified guest', async () => {
