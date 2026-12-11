@@ -1,4 +1,4 @@
-import { EventStatusEnum } from '../types/dtos';
+import { ChallengeModeEnum, EventStatusEnum } from '../types/dtos';
 
 export const EVENT_REDIRECT_SECONDS = 20;
 
@@ -18,3 +18,8 @@ export const EVENT_STATUS_OPTIONS = Object.entries(EVENT_TYPES).map(([value, lab
     value,
     label,
 }));
+
+export const CHALLENGE_MODE_OPTIONS = [
+    { value: ChallengeModeEnum.LIST, label: 'Lista de desafios' },
+    { value: ChallengeModeEnum.DRAW, label: 'Sorteio, um desafio por vez' },
+];

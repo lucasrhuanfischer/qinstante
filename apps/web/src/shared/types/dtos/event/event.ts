@@ -6,6 +6,11 @@ import { UserDTO } from '../user';
 import { EventAccessDTO } from './eventAccessDTO';
 import { EventConfigDTO } from './eventConfig';
 
+export enum ChallengeModeEnum {
+    DRAW = 'draw',
+    LIST = 'list',
+}
+
 export enum EventStatusEnum {
     DRAFT = 'draft',
     PENDING_PAYMENT = 'pending_payment',
@@ -64,6 +69,7 @@ export interface EventDTO extends BaseDTO {
     completedAt?: Date | null;
     challengesEnabled: boolean;
     challengePrize?: string | null;
+    challengeMode: ChallengeModeEnum;
     totalMemories: number;
 
     config?: EventConfigDTO;

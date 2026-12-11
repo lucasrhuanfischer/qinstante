@@ -1,4 +1,5 @@
 import * as yup from 'yup';
+import { ChallengeModeEnum } from '@/shared/types/dtos';
 
 export const createEventRequestSchema = yup.object({
     name: yup.string().required('Nome é obrigatório'),
@@ -10,6 +11,7 @@ export const createEventRequestSchema = yup.object({
     image: yup.array().optional(),
     isForTesting: yup.boolean().optional(),
     challengesEnabled: yup.boolean().optional(),
+    challengeMode: yup.mixed<ChallengeModeEnum>().oneOf(Object.values(ChallengeModeEnum)).optional(),
     userId: yup.string().optional().nullable(),
     availableUntil: yup.date().optional(),
 });
@@ -23,6 +25,7 @@ export const updateEventRequestSchema = yup.object({
     isForTesting: yup.boolean().optional(),
     status: yup.string().optional(),
     challengesEnabled: yup.boolean().optional(),
+    challengeMode: yup.mixed<ChallengeModeEnum>().oneOf(Object.values(ChallengeModeEnum)).optional(),
     userId: yup.string().optional().nullable(),
     availableUntil: yup.date().optional(),
 });
