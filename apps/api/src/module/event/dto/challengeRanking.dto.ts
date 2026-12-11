@@ -3,6 +3,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import { ChallengeWindowState } from '../domain/event/event';
 
 import { ApiUUIDProperty } from '@/shared/infra/docs/swagger/decorators/apiUUIDProperty.decorator';
+import { ChallengeModeEnum } from '@/shared/types/event/event';
 
 const CHALLENGE_WINDOW_STATES: ChallengeWindowState[] = ['not_started', 'active', 'finished'];
 
@@ -14,9 +15,17 @@ export class CurrentChallengeItemDTO {
   title: string;
 }
 
+export class ChallengeListItemDTO extends CurrentChallengeItemDTO {
+  @ApiProperty()
+  completed: boolean;
+}
+
 export class CurrentChallengeDTO {
   @ApiProperty()
   enabled: boolean;
+
+  @ApiProperty({ enum: ChallengeModeEnum })
+  mode: ChallengeModeEnum;
 
   @ApiProperty({ enum: CHALLENGE_WINDOW_STATES })
   state: ChallengeWindowState;
@@ -29,6 +38,13 @@ export class CurrentChallengeDTO {
 
   @ApiProperty({ type: CurrentChallengeItemDTO, nullable: true })
   challenge: CurrentChallengeItemDTO | null;
+
+  @ApiProperty({
+    type: [ChallengeListItemDTO],
+    description:
+      'No formato lista: a fila do convidado, com os concluídos marcados, até os próximos pendentes.',
+  })
+  list: ChallengeListItemDTO[];
 
   @ApiProperty()
   completed: number;

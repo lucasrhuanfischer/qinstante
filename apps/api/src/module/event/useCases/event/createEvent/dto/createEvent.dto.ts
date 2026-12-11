@@ -2,7 +2,14 @@ import { File } from '@nest-lab/fastify-multer';
 import { ApiHideProperty } from '@nestjs/swagger';
 import { IsOptional, ValidateIf, Validate } from 'class-validator';
 
-import { ValidatedBoolean, ValidatedDateString, ValidatedString, ValidatedUUID } from '@/shared/decorators';
+import {
+  ValidatedBoolean,
+  ValidatedDateString,
+  ValidatedEnum,
+  ValidatedString,
+  ValidatedUUID,
+} from '@/shared/decorators';
+import { ChallengeModeEnum } from '@/shared/types/event/event';
 
 export class CreateEventDTO {
   @ValidatedString('nome')
@@ -45,6 +52,10 @@ export class CreateEventDTO {
   @IsOptional()
   @ValidatedBoolean('desafios e ranking')
   challengesEnabled?: boolean;
+
+  @IsOptional()
+  @ValidatedEnum('formato dos desafios', ChallengeModeEnum)
+  challengeMode?: ChallengeModeEnum;
 
   @IsOptional()
   @ValidatedUUID('usuário')

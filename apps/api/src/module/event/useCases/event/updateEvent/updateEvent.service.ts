@@ -118,6 +118,7 @@ export class UpdateEventService {
         availableUntil: endOfDay(availableUntil),
         challengesEnabled: coalesce(dto.challengesEnabled, currentEvent.challengesEnabled),
         challengePrize: currentEvent.challengePrize,
+        challengeMode: coalesce(dto.challengeMode, currentEvent.challengeMode),
         config: currentEvent.config,
         accesses: currentEvent.accesses,
       },

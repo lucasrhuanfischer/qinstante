@@ -3,9 +3,10 @@ import { Inject, Injectable } from '@nestjs/common';
 import { FindCurrentChallengeDTO } from './dto/findCurrentChallenge.dto';
 
 import Challenge from '@/module/event/domain/challenge/challenge';
+import { GUEST_CHALLENGE_LIST_PENDING_SIZE } from '@/module/event/domain/challenge/challenge.consts';
 import GuestChallengeQueueItem from '@/module/event/domain/challenge/guestChallengeQueueItem';
 import { shuffle } from '@/module/event/domain/challenge/services/shuffle';
-import { CurrentChallengeDTO } from '@/module/event/dto/challengeRanking.dto';
+import { ChallengeListItemDTO, CurrentChallengeDTO } from '@/module/event/dto/challengeRanking.dto';
 import {
   IChallengeRepository,
   IChallengeRepositorySymbol,
@@ -19,6 +20,7 @@ import {
   IMemoryRepositorySymbol,
 } from '@/module/event/repositories/memory.repository.interface';
 import UniqueEntityID from '@/shared/core/domain/UniqueEntityID';
+import { ChallengeModeEnum } from '@/shared/types/event/event';
 
 @Injectable()
 export class FindCurrentChallengeService {
@@ -30,7 +32,14 @@ export class FindCurrentChallengeService {
 
   async execute({ event, guestId, now = new Date() }: FindCurrentChallengeDTO): Promise<CurrentChallengeDTO> {
     const state = event.challengeWindow(now);
-    const base = { enabled: event.challengesEnabled, state, startAt: event.startAt, identified: !!guestId };
+    const base = {
+      enabled: event.challengesEnabled,
+      mode: event.challengeMode,
+      state,
+      startAt: event.startAt,
+      identified: !!guestId,
+      list: [] as ChallengeListItemDTO[],
+    };
 
     if (!event.challengesEnabled) {
       return { ...base, challenge: null, completed: 0, total: 0 };
@@ -53,16 +62,32 @@ export class FindCurrentChallengeService {
     const queue = await this.enqueueMissingChallenges(guestId, challenges);
     const byId = new Map(challenges.map((challenge) => [challenge.id.toValue(), challenge]));
 
-    const next = queue
-      .map((item) => byId.get(item.challengeId.toValue()))
-      .find((challenge) => challenge && !done.has(challenge.id.toValue()));
+    const ordered = queue.map((item) => byId.get(item.challengeId.toValue())).filter(Boolean);
+    const next = ordered.find((challenge) => !done.has(challenge.id.toValue()));
 
     return {
       ...base,
       challenge: next ? { id: next.id.toValue(), title: next.title } : null,
+      list: event.challengeMode === ChallengeModeEnum.LIST ? this.buildList(ordered, done) : [],
       completed,
       total: challenges.length,
     };
+  }
+
+  private buildList(ordered: Challenge[], done: Set<string>): ChallengeListItemDTO[] {
+    const list: ChallengeListItemDTO[] = [];
+    let pending = 0;
+
+    for (const challenge of ordered) {
+      if (pending === GUEST_CHALLENGE_LIST_PENDING_SIZE) break;
+
+      const completed = done.has(challenge.id.toValue());
+      if (!completed) pending += 1;
+
+      list.push({ id: challenge.id.toValue(), title: challenge.title, completed });
+    }
+
+    return list;
   }
 
   private async enqueueMissingChallenges(

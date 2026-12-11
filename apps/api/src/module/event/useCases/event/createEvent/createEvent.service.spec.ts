@@ -26,6 +26,7 @@ import { FakeUserRepository } from '@/module/user/repositories/tests/repositorie
 import { IUserRepositorySymbol } from '@/module/user/repositories/user.repository.interface';
 import GenericErrors from '@/shared/core/logic/genericErrors';
 import { FakeFileStoreService } from '@/shared/test/services';
+import { ChallengeModeEnum } from '@/shared/types/event/event';
 
 const makePayload = (overrides?: Partial<CreateEventDTO>): CreateEventDTO => {
   return {
@@ -212,5 +213,21 @@ describe('CreateEventService', () => {
 
     expect(eventRepoMock.save.mock.calls[0][0].challengesEnabled).toBe(false);
     expect(seedDefaultChallengesMock.execute).not.toHaveBeenCalled();
+  });
+
+  it('should default new events to the challenge list', async () => {
+    eventRepoMock.save.mockImplementationOnce(async (event) => event);
+
+    await service.execute(makePayload());
+
+    expect(eventRepoMock.save.mock.calls[0][0].challengeMode).toBe(ChallengeModeEnum.LIST);
+  });
+
+  it('should keep the draw mode when the organizer picks it', async () => {
+    eventRepoMock.save.mockImplementationOnce(async (event) => event);
+
+    await service.execute(makePayload({ challengeMode: ChallengeModeEnum.DRAW }));
+
+    expect(eventRepoMock.save.mock.calls[0][0].challengeMode).toBe(ChallengeModeEnum.DRAW);
   });
 });
