@@ -32,7 +32,11 @@ export const EventHeader: React.FC<EventHeaderProps> = ({ event, photoCount }) =
                             <Title primary className="text-lg inline">
                                 {guestCount?.identified ?? '–'}
                             </Title>
-                            <Title className="text-md inline">Convidados identificados</Title>
+                            <Title className="text-md inline">
+                                {guestCount?.identified === 1
+                                    ? 'Convidado identificado'
+                                    : 'Convidados identificados'}
+                            </Title>
                         </Box>
                     </Box>
                 </Box>

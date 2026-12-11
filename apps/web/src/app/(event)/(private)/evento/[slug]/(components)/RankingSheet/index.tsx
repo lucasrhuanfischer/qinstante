@@ -79,7 +79,7 @@ function Podium({ entries }: { entries: GuestRankingEntryDTO[] }) {
     );
 }
 
-function SelfRow({ me }: { me: GuestRankingSelfDTO }) {
+function SelfRow({ me, isFinished }: { me: GuestRankingSelfDTO; isFinished: boolean }) {
     return (
         <>
             <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-matte-black font-bold text-soft-gold dark:bg-soft-gold dark:text-matte-black">
@@ -89,7 +89,7 @@ function SelfRow({ me }: { me: GuestRankingSelfDTO }) {
                 <p className="truncate text-sm font-bold text-matte-black dark:text-snow-white">
                     Você · {me.name}
                 </p>
-                <p className="text-xs text-gray-500 dark:text-gray-400">{selfDetail(me)}</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400">{selfDetail(me, isFinished)}</p>
             </div>
         </>
     );
@@ -140,8 +140,8 @@ export default function RankingSheet({ open, onClose }: RankingSheetProps) {
     return (
         <div
             className={cn(
-                'fixed inset-0 z-[60] transition-[visibility] duration-300',
-                isVisible ? 'visible' : 'invisible',
+                'fixed inset-0 z-[60]',
+                isVisible ? 'visible' : 'invisible transition-[visibility] duration-300',
             )}
         >
             <div
@@ -273,7 +273,7 @@ export default function RankingSheet({ open, onClose }: RankingSheetProps) {
                         style={{ paddingBottom: 'calc(22px + env(safe-area-inset-bottom))' }}
                     >
                         {me ? (
-                            <SelfRow me={me} />
+                            <SelfRow me={me} isFinished={ranking?.state === 'finished'} />
                         ) : (
                             <p className="text-sm text-gray-500 dark:text-gray-400">
                                 Toque em Participar na tela inicial para entrar no ranking.

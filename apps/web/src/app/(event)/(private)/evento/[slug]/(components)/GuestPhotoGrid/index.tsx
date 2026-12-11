@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import InfiniteScroll from 'react-infinite-scroll-component';
 import useEvent from '@/shared/context/EventContext';
 import { MemoryDTO } from '@/shared/types/dtos';
@@ -49,6 +50,13 @@ export function GuestPhotoGrid({
 }: GuestPhotoGridProps) {
     const { event } = useEvent();
     const showChallengeBadge = !!event?.challengesEnabled;
+
+    // A rolagem infinita só pede a próxima página num evento de scroll; se a primeira página já cabe na
+    // tela, não há scroll e a galeria ficaria presa nela.
+    useEffect(() => {
+        if (isLoading || isFetchingMore || !hasMore) return;
+        if (document.documentElement.scrollHeight <= window.innerHeight + 1) onLoadMore();
+    }, [photos.length, isLoading, isFetchingMore, hasMore, onLoadMore]);
 
     if (isLoading) return <SkeletonRows count={skeletonCount} />;
 

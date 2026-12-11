@@ -14,6 +14,7 @@ interface CameraButtonProps {
 
 export function CameraButton({ onImageCapture, disabled = false, className, children }: CameraButtonProps) {
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const captureInFlightRef = useRef(false);
 
     const { setImage, compressImage, validateImage, setError } = useMemoryStore(state => ({
         setImage: state.setImage,
@@ -23,7 +24,9 @@ export function CameraButton({ onImageCapture, disabled = false, className, chil
     }));
 
     const handleCapture = useCallback(async () => {
-        if (disabled) return;
+        if (disabled || captureInFlightRef.current) return;
+
+        captureInFlightRef.current = true;
 
         try {
             useMemory.setState({ isCapturing: true });
@@ -128,6 +131,7 @@ export function CameraButton({ onImageCapture, disabled = false, className, chil
             }
             fileInputRef.current?.click();
         } finally {
+            captureInFlightRef.current = false;
             useMemory.setState({ isCapturing: false });
         }
     }, [disabled, setImage, compressImage, setError, onImageCapture]);

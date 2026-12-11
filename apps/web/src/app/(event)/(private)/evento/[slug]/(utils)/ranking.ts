@@ -22,8 +22,9 @@ export function selfTitle(me: GuestRankingSelfDTO) {
     return me.position ? `Você está em ${me.position}º lugar` : 'Você ainda não pontuou';
 }
 
-export function selfDetail(me: GuestRankingSelfDTO) {
+export function selfDetail(me: GuestRankingSelfDTO, isFinished = false) {
     if (!me.position) {
+        if (isFinished) return 'Sem pontos nos desafios';
         if (me.pointsToPodium === null) return 'Cumpra um desafio para entrar no ranking';
 
         const missing = formatMissing(me.pointsToPodium);
@@ -31,7 +32,8 @@ export function selfDetail(me: GuestRankingSelfDTO) {
     }
 
     if (me.position <= PODIUM_SIZE) return `${formatPoints(me.points)} · no pódio`;
-    if (me.pointsToPodium !== null) return `${formatPoints(me.points)} · ${formatMissing(me.pointsToPodium)}`;
+    if (me.pointsToPodium !== null && !isFinished)
+        return `${formatPoints(me.points)} · ${formatMissing(me.pointsToPodium)}`;
 
     return formatPoints(me.points);
 }
@@ -45,7 +47,10 @@ export function rankingCardText(ranking: GuestChallengeRankingDTO) {
 
     const title = selfTitle(ranking.me);
 
-    return { title: isFinished ? `Ranking final · ${title}` : title, detail: selfDetail(ranking.me) };
+    return {
+        title: isFinished ? `Ranking final · ${title}` : title,
+        detail: selfDetail(ranking.me, isFinished),
+    };
 }
 
 export function initials(name: string) {
