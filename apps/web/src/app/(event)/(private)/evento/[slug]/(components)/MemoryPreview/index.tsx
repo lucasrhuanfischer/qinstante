@@ -4,6 +4,7 @@ import React, { useCallback } from 'react';
 import { useMemoryStore } from '@/shared/store/useMemory';
 import useMemory from '@/shared/store/useMemory';
 import { TextArea } from '@/shared/components/form';
+import { Polaroid } from '@/shared/components/common/Pollaroid';
 import { CloseIcon, TrophyIcon } from '../GuestIcons';
 
 interface MemoryPreviewProps {
@@ -64,14 +65,24 @@ export function MemoryPreview({ isLoading = false, onSubmit, onCancel }: MemoryP
                 </button>
             </header>
 
-            <div className="flex-1 overflow-y-auto overscroll-contain">
+            <div className="flex-1 overflow-y-auto overflow-x-hidden overscroll-contain">
                 <div className="mx-auto flex w-full max-w-md flex-col gap-3 p-4">
-                    <div className="overflow-hidden rounded-[18px] bg-matte-black shadow-lg dark:bg-matte-black-contrast">
-                        {/* eslint-disable-next-line @next/next/no-img-element -- prévia local (blob:), sem passar pelo otimizador */}
-                        <img
-                            src={imageUrl}
-                            alt="Prévia da foto que será enviada"
-                            className="mx-auto max-h-[52svh] w-full object-contain"
+                    <div className="flex justify-center px-2 pb-6 pt-4">
+                        <Polaroid
+                            fitImage
+                            memory={{
+                                message,
+                                description: '',
+                                file: {
+                                    id: 'temp-file',
+                                    name: 'uploaded-image',
+                                    path: '',
+                                    size: 0,
+                                    url: imageUrl,
+                                    createdAt: new Date().toISOString(),
+                                    updatedAt: new Date().toISOString(),
+                                },
+                            }}
                         />
                     </div>
 
