@@ -63,7 +63,7 @@ Sobre as **10 specs em `specs/`**, contadas do frontmatter em 2026-12-10. Nenhum
 |--------|-----|
 | `proposed` | 3 |
 | `approved` | 3 |
-| `in-progress` | 2 |
+| `in-progress` | 3 |
 | `done` (arquivadas) | 0 |
 | `deferred` | 1 |
 | `rejected` | 0 |
@@ -105,7 +105,7 @@ dinâmico), revisados na seção "Carona da branch" do
 ## Ordem recomendada
 
 Respeita `depends_on` e prioriza valor × esforço × custo de adiar. As #4 e #5 entraram logo depois da #3 por decisão do usuário em 2026-12-10, apesar de valerem menos que a
-#6 e a #7: o usuário quer a frente do convidado antes da operação de e-mail. As #1 e #2 estão `in-progress`, com o
+#7 e a #8: o usuário quer a frente do convidado antes da operação de e-mail. As #1 e #2 estão `in-progress`, com o
 pipeline completo em `docs/features/<id>/`; falta o merge.
 
 > **Critério de execução, sem exceção:** o que uma rodada autônoma consegue provar. O `/cycle` não
@@ -119,10 +119,11 @@ pipeline completo em `docs/features/<id>/`; falta o merge.
 | 3 | [`event-memory-ownership-checks`](event-memory-ownership-checks.md) | alto · M | `approved` em 2026-12-10, construída sobre a `main` sem esperar a #1 (decisão do usuário). Vulnerabilidade que já está em produção: qualquer conta lê ou edita evento alheio pelo id, e `GET /memory` sem login devolve fotos ocultas. Inclui o 400 ao editar evento pelo painel, a reproduzir na `main`. Vem antes de ligar a flag do trial, que barateia a criação de conta. Se o merge atrasar, `GET /memory` e o download podem começar antes |
 | 4 | [`guest-identity`](guest-identity.md) | alto · M | `approved` (`/write` de 2026-12-10), depende da #3 (em construção). Nome + telefone sem verificação, reentrada com limite de tentativas por telefone, desclassificação, telefone anonimizado quando o acesso expira. Fundação da #5 e de recursos futuros do convidado. Posição decidida pelo usuário |
 | 5 | [`guest-challenges-ranking`](guest-challenges-ranking.md) | médio · G | `approved` (`/write` de 2026-12-10), **bloqueada** pela #4. Desafios em ordem aleatória por convidado, 1 ponto por desafio, ranking top 10, prêmio em texto livre. Valor médio: 1 de 5 concorrentes verificados tem o recurso, e nenhum publica efeito em número de fotos |
-| 6 | [`transactional-email-resend`](transactional-email-resend.md) | alto · P | `proposed`, **bloqueada** pelo merge da #1. Operação (conta, DNS, variáveis, entrega) mais a troca do remetente padrão para `nao-responda@qinstante.com.br`. É o que permite ligar o trial em produção |
-| 7 | [`magic-link-rate-limit`](magic-link-rate-limit.md) | alto · P | `proposed`, **bloqueada** pelo merge da #1. Logo depois da #6, em série: as duas alteram `configuration.ts`, e com SMTP configurado `POST /auth/magic-link` gasta cota mesmo com o trial desligado |
-| 8 | [`design-tokens-contrast`](design-tokens-contrast.md) | médio · M | `proposed`, **bloqueada** pelo merge da #1 (as telas do trial fazem parte da medição). Abordagem decidida: escurecer o dourado do fundo, texto branco mantido |
-| 9 | [`shared-contracts-package`](shared-contracts-package.md) | médio · M | `proposed`, elegível, mas a recomendação estacionada é esperar a #1 entrar na `main` (D2) |
+| 6 | [`guest-event-redesign`](guest-event-redesign.md) | médio · M | `in-progress` (feature [`guest-event-redesign`](../docs/features/guest-event-redesign/STATE.md)), aprovada em 2026-12-11 pelo usuário, depende da #5. Novo layout do convidado (início com capa, barra inferior fixa, galeria com filtros, ranking em folha) e contagem de convidados identificados só no painel |
+| 7 | [`transactional-email-resend`](transactional-email-resend.md) | alto · P | `proposed`, **bloqueada** pelo merge da #1. Operação (conta, DNS, variáveis, entrega) mais a troca do remetente padrão para `nao-responda@qinstante.com.br`. É o que permite ligar o trial em produção |
+| 8 | [`magic-link-rate-limit`](magic-link-rate-limit.md) | alto · P | `proposed`, **bloqueada** pelo merge da #1. Logo depois da #7, em série: as duas alteram `configuration.ts`, e com SMTP configurado `POST /auth/magic-link` gasta cota mesmo com o trial desligado |
+| 9 | [`design-tokens-contrast`](design-tokens-contrast.md) | médio · M | `proposed`, **bloqueada** pelo merge da #1 (as telas do trial fazem parte da medição). Abordagem decidida: escurecer o dourado do fundo, texto branco mantido |
+| 10 | [`shared-contracts-package`](shared-contracts-package.md) | médio · M | `proposed`, elegível, mas a recomendação estacionada é esperar a #1 entrar na `main` (D2) |
 
 ### Fora da fila
 
