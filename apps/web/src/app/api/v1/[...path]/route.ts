@@ -179,12 +179,22 @@ async function handleRequest(request: NextRequest, { path }: { path: string[] },
     } catch (error) {
         console.error('Proxy error:', error);
 
+        if (error instanceof Error && error.name === 'TimeoutError') {
+            return NextResponse.json(
+                {
+                    message: 'O servidor demorou demais para responder. Confira sua internet e tente de novo.',
+                    statusCode: 504,
+                },
+                { status: 504 },
+            );
+        }
+
         return NextResponse.json(
             {
-                error: 'Erro no proxy da API',
-                message: error instanceof Error ? error.message : 'Erro desconhecido',
+                message: 'Não conseguimos falar com o servidor. Tente de novo em instantes.',
+                statusCode: 502,
             },
-            { status: 500 },
+            { status: 502 },
         );
     }
 }
