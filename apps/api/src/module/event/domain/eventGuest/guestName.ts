@@ -17,13 +17,6 @@ export default class GuestName extends ValueObject<GuestNameProps> {
     return this.props.value;
   }
 
-  get normalized(): string {
-    return this.props.value
-      .normalize('NFD')
-      .replace(/\p{Diacritic}/gu, '')
-      .toLowerCase();
-  }
-
   get publicName(): string {
     const words = this.props.value.split(' ');
 
@@ -32,10 +25,6 @@ export default class GuestName extends ValueObject<GuestNameProps> {
     const initial = words[words.length - 1].charAt(0).toLocaleUpperCase('pt-BR');
 
     return `${words[0]} ${initial}.`;
-  }
-
-  public matches(other: GuestName): boolean {
-    return this.normalized === other.normalized;
   }
 
   public static create(raw: string | null | undefined): GuestName {

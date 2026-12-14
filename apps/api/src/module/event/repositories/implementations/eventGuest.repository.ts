@@ -58,33 +58,6 @@ export class EventGuestRepository
     }
   }
 
-  async reserveReentryAttempt(id: GenericId, now: Date, windowStart: Date): Promise<number> {
-    const rawId = UniqueEntityID.raw(id);
-
-    await this.manager().updateMany({
-      where: {
-        id: rawId,
-        OR: [{ lastReentryAttemptAt: null }, { lastReentryAttemptAt: { lt: windowStart } }],
-      },
-      data: { reentryAttempts: 0 },
-    });
-
-    const { reentryAttempts } = await this.manager().update({
-      where: { id: rawId },
-      data: { reentryAttempts: { increment: 1 }, lastReentryAttemptAt: now },
-      select: { reentryAttempts: true },
-    });
-
-    return reentryAttempts;
-  }
-
-  async resetReentryAttempts(id: GenericId): Promise<void> {
-    await this.manager().update({
-      where: { id: UniqueEntityID.raw(id) },
-      data: { reentryAttempts: 0 },
-    });
-  }
-
   async anonymizeExpired(referenceDate: Date): Promise<number> {
     const { count } = await this.manager().updateMany({
       where: {

@@ -25,8 +25,6 @@ export class IdentifyEventGuestController {
     @GetEvent() event: Event,
     @GetEventSession() session: EventSession,
   ): Promise<IdentifyEventGuestResponseDTO> {
-    // Sem transactionManager.run de propósito: a tentativa de reentrada precisa ficar gravada mesmo quando o
-    // nome não confere (409), senão o limite de tentativas por telefone nunca chega a bloquear.
     const { guest, token, returning } = await this.useCase.execute({
       ...body,
       eventId: event.id.toValue(),

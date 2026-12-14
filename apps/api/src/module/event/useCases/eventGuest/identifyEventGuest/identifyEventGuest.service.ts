@@ -1,14 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { subMinutes } from 'date-fns';
 
 import { IdentifyEventGuestDTO } from './dto/identifyEventGuest.dto';
 import IdentifyEventGuestErrors from './identifyEventGuest.error';
 
 import EventGuest from '@/module/event/domain/eventGuest/eventGuest';
-import {
-  MAX_REENTRY_ATTEMPTS,
-  REENTRY_WINDOW_MINUTES,
-} from '@/module/event/domain/eventGuest/eventGuest.consts';
 import GuestName from '@/module/event/domain/eventGuest/guestName';
 import GuestPhone from '@/module/event/domain/eventGuest/guestPhone';
 import {
@@ -26,32 +21,34 @@ export class IdentifyEventGuestService {
   ) {}
 
   async execute(dto: IdentifyEventGuestDTO) {
+    const phone = GuestPhone.create(dto.phone);
+
+    const existing = await this.eventGuestRepo.findByEventAndPhone(dto.eventId, phone.value);
+
+    if (existing) {
+      return this.signIn(dto, existing, true);
+    }
+
     if (dto.acceptedTerms !== true) {
       throw new IdentifyEventGuestErrors.ConsentRequired();
     }
 
     const name = GuestName.create(dto.name);
-    const phone = GuestPhone.create(dto.phone);
-    const now = new Date();
 
-    let guest = await this.eventGuestRepo.findByEventAndPhone(dto.eventId, phone.value);
-    let returning = !!guest;
+    const created = await this.eventGuestRepo.createIfAbsent(
+      EventGuest.create({ eventId: UniqueEntityID.create(dto.eventId), name, phone, consentedAt: new Date() }),
+    );
 
-    if (!guest) {
-      guest = await this.eventGuestRepo.createIfAbsent(
-        EventGuest.create({ eventId: UniqueEntityID.create(dto.eventId), name, phone, consentedAt: now }),
-      );
+    if (created) {
+      return this.signIn(dto, created, false);
     }
 
-    if (!guest) {
-      guest = await this.eventGuestRepo.findByEventAndPhone(dto.eventId, phone.value);
-      returning = true;
-    }
+    const concurrent = await this.eventGuestRepo.findByEventAndPhone(dto.eventId, phone.value);
 
-    if (returning) {
-      await this.validateReentry(guest, name, now);
-    }
+    return this.signIn(dto, concurrent, true);
+  }
 
+  private async signIn(dto: IdentifyEventGuestDTO, guest: EventGuest, returning: boolean) {
     const token = await this.jwtService.generateEventToken({
       id: dto.eventId,
       tokenId: dto.session.accessId,
@@ -62,23 +59,5 @@ export class IdentifyEventGuestService {
     });
 
     return { guest, token, returning };
-  }
-
-  private async validateReentry(guest: EventGuest, name: GuestName, now: Date) {
-    const attempt = await this.eventGuestRepo.reserveReentryAttempt(
-      guest.id,
-      now,
-      subMinutes(now, REENTRY_WINDOW_MINUTES),
-    );
-
-    if (attempt > MAX_REENTRY_ATTEMPTS) {
-      throw new IdentifyEventGuestErrors.TooManyAttempts();
-    }
-
-    if (!guest.name.matches(name)) {
-      throw new IdentifyEventGuestErrors.NameMismatch();
-    }
-
-    await this.eventGuestRepo.resetReentryAttempts(guest.id);
   }
 }

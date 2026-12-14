@@ -46,29 +46,4 @@ describe('EventGuestRepository (e2e)', () => {
       expect(await repository.anonymizeExpired(today)).toBe(0);
     });
   });
-
-  describe('reserveReentryAttempt', () => {
-    it('should count attempts inside the window and restart it once expired', async () => {
-      const guest = await insertFakeEventGuest();
-      const now = new Date();
-      const windowStart = subDays(now, 1);
-
-      expect(await repository.reserveReentryAttempt(guest.id, now, windowStart)).toBe(1);
-      expect(await repository.reserveReentryAttempt(guest.id, now, windowStart)).toBe(2);
-
-      const later = addDays(now, 1);
-      expect(await repository.reserveReentryAttempt(guest.id, later, addDays(now, 1))).toBe(1);
-    });
-
-    it('should not let parallel attempts read the same count', async () => {
-      const guest = await insertFakeEventGuest();
-      const now = new Date();
-
-      const attempts = await Promise.all(
-        Array.from({ length: 10 }, () => repository.reserveReentryAttempt(guest.id, now, subDays(now, 1))),
-      );
-
-      expect(attempts.sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-    });
-  });
 });

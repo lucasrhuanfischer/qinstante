@@ -17,7 +17,7 @@ class IdentifyEventGuestMeta {
   @ApiProperty()
   token: IdentifyEventGuestToken;
 
-  @ApiProperty({ description: 'verdadeiro quando o telefone já participava do evento com o mesmo nome' })
+  @ApiProperty({ description: 'verdadeiro quando o telefone já participava do evento' })
   returning: boolean;
 }
 

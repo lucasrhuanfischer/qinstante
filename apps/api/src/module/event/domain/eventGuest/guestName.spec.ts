@@ -16,15 +16,6 @@ describe('GuestName', () => {
     expect(() => GuestName.create(raw)).toThrow(GenericErrors.InvalidParam);
   });
 
-  it('should match ignoring accents, case and extra spaces', () => {
-    expect(GuestName.create('  JOSÉ  da silva').matches(GuestName.create('jose da silva'))).toBe(true);
-    expect(GuestName.create('Conceição').matches(GuestName.create('conceicao'))).toBe(true);
-  });
-
-  it('should not match a different name', () => {
-    expect(GuestName.create('Ana Souza').matches(GuestName.create('Ana Sousa'))).toBe(false);
-  });
-
   it.each([
     ['Ana Souza', 'Ana S.'],
     ['Bruno', 'Bruno'],
