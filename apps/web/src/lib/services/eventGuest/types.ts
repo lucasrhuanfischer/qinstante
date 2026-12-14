@@ -1,10 +1,14 @@
-import { EventGuestCountDTO, EventGuestDTO } from '@/shared/types/dtos';
+import { EventGuestCountDTO, EventGuestDTO, EventGuestLookupDTO } from '@/shared/types/dtos';
 import { EventTokenDTO } from '@/shared/types/dtos/user/auth';
 
 export interface IdentifyEventGuestRequest {
-    name: string;
     phone: string;
-    acceptedTerms: boolean;
+    name?: string;
+    acceptedTerms?: boolean;
+}
+
+export interface LookupEventGuestResponse {
+    data: EventGuestLookupDTO;
 }
 
 export interface IdentifyEventGuestResponse {
