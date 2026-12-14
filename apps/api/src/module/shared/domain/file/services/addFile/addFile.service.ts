@@ -23,6 +23,12 @@ export class AddFileService {
   ) {}
 
   async execute(dto: AddFileDTO) {
+    const file = await this.upload(dto);
+
+    return this.save(file);
+  }
+
+  async upload(dto: AddFileDTO): Promise<File> {
     const file = File.create({
       name: dto.file.originalname,
       path: '', // will be set by makePath() method or buildPathService
@@ -36,7 +42,7 @@ export class AddFileService {
     }
 
     try {
-      const url = await this.fileStoreService.upload({
+      file.url = await this.fileStoreService.upload({
         fieldname: 'file',
         originalname: dto.file.originalname,
         encoding: file.file.encoding,
@@ -45,9 +51,15 @@ export class AddFileService {
         path: file.path,
       });
 
-      file.url = url;
+      return file;
+    } catch (error) {
+      throw new GenericErrors.Unexpected('Erro ao salvar foto, tente novamente mais tarde');
+    }
+  }
 
-      return this.fileRepository.create(file);
+  async save(file: File): Promise<File> {
+    try {
+      return await this.fileRepository.create(file);
     } catch (error) {
       throw new GenericErrors.Unexpected('Erro ao salvar foto, tente novamente mais tarde');
     }

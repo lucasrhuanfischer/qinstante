@@ -94,76 +94,37 @@ describe('IdentifyEventGuestController (e2e)', () => {
         'Informe um telefone com DDD, como (11) 98888-7777.',
       ],
       [{ name: '   ', phone: '11900000003', acceptedTerms: true }, 'Informe seu nome com 2 a 60 letras.'],
+      [{ phone: '11900000003', acceptedTerms: true }, 'Informe seu nome com 2 a 60 letras.'],
     ])('should return 400 for %p', async (body, message) => {
       const result = await identify(guestInfos.accessToken, body).expect(HttpStatus.BAD_REQUEST);
 
       expect(JSON.stringify(result.body.message)).toContain(message);
     });
 
-    it('should keep counting attempts after a name mismatch and block the sixth one', async () => {
-      await identify(guestInfos.accessToken, {
+    it('should sign a known phone back in with only the phone, whatever name is sent', async () => {
+      const first = await identify(guestInfos.accessToken, {
         name: 'Ana Souza',
         phone: '11900000004',
         acceptedTerms: true,
       }).expect(HttpStatus.CREATED);
 
-      for (let attempt = 1; attempt <= 5; attempt++) {
-        const result = await identify(guestInfos.accessToken, {
-          name: 'Maria Lima',
-          phone: '11900000004',
-          acceptedTerms: true,
-        }).expect(HttpStatus.CONFLICT);
-
-        expect(result.body.message).toBe(
-          'Este telefone já está participando com outro nome. Confira como você escreveu seu nome.',
-        );
-        expect(result.body.message).not.toContain('Ana');
-
-        const guest = await prisma.eventGuestModel.findFirst({
-          where: { eventId: guestInfos.eventId, phone: '11900000004' },
-        });
-        expect(guest.reentryAttempts).toBe(attempt);
-      }
-
-      const blocked = await identify(guestInfos.accessToken, {
-        name: 'Ana Souza',
-        phone: '11900000004',
-        acceptedTerms: true,
-      }).expect(HttpStatus.TOO_MANY_REQUESTS);
-
-      expect(blocked.body.message).toBe(
-        'Muitas tentativas com este telefone. Aguarde 15 minutos e tente de novo.',
+      const phoneOnly = await identify(guestInfos.accessToken, { phone: '(11) 90000-0004' }).expect(
+        HttpStatus.CREATED,
       );
 
-      await identify(guestInfos.accessToken, {
-        name: 'Outra Pessoa',
-        phone: '11900000005',
-        acceptedTerms: true,
-      }).expect(HttpStatus.CREATED);
-    });
+      expect(phoneOnly.body.meta.returning).toBe(true);
+      expect(phoneOnly.body.data).toEqual(
+        expect.objectContaining({ id: first.body.data.id, name: 'Ana Souza' }),
+      );
 
-    it('should let the guest back in once the 15 minute window is over', async () => {
-      await identify(guestInfos.accessToken, {
-        name: 'Bia Lopes',
-        phone: '11900000006',
+      const otherName = await identify(guestInfos.accessToken, {
+        name: 'Maria Lima',
+        phone: '11900000004',
         acceptedTerms: true,
       }).expect(HttpStatus.CREATED);
 
-      await prisma.eventGuestModel.updateMany({
-        where: { eventId: guestInfos.eventId, phone: '11900000006' },
-        data: { reentryAttempts: 9, lastReentryAttemptAt: subDays(new Date(), 1) },
-      });
-
-      const result = await identify(guestInfos.accessToken, {
-        name: 'Bia Lopes',
-        phone: '11900000006',
-        acceptedTerms: true,
-      }).expect(HttpStatus.CREATED);
-
-      expect(result.body.meta.returning).toBe(true);
-
-      const guest = await prisma.eventGuestModel.findUnique({ where: { id: result.body.data.id } });
-      expect(guest.reentryAttempts).toBe(0);
+      expect(otherName.body.data.id).toBe(first.body.data.id);
+      expect(otherName.body.data.name).toBe('Ana Souza');
     });
 
     it('should create a single guest when the same phone arrives twice at the same time', async () => {

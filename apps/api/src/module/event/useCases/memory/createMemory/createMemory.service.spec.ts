@@ -16,6 +16,7 @@ import { AddFileService } from '@/module/shared/domain/file/services/addFile/add
 import { BuildPathService } from '@/module/shared/domain/file/services/buildPath/buildPath';
 import { fakeFile } from '@/module/shared/repositories/tests/entities/fakeFile';
 import { FakeFileRepository } from '@/module/shared/repositories/tests/repositories/fakeFile.repository';
+import { ITransactionManagerSymbol } from '@/shared/core/infra/transactionManager.interface';
 import GenericErrors from '@/shared/core/logic/genericErrors';
 import { FakeFileStoreService } from '@/shared/test/services';
 
@@ -55,6 +56,8 @@ describe('CreateMemoryService', () => {
 
   const addFileService = new AddFileService(fileRepoMock, fileStoreServiceMock, buildPathServiceMock);
 
+  const transactionManagerMock = { run: jest.fn((callback: () => unknown) => callback()) };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -70,6 +73,10 @@ describe('CreateMemoryService', () => {
         {
           provide: AddFileService,
           useValue: addFileService,
+        },
+        {
+          provide: ITransactionManagerSymbol,
+          useValue: transactionManagerMock,
         },
       ],
     }).compile();
@@ -103,6 +110,35 @@ describe('CreateMemoryService', () => {
     expect(result.eventId.toValue()).toEqual(memory.eventId.toValue());
     expect(result.ipAddress.value).toEqual(memory.ipAddress.value);
     expect(result.message).toEqual(memory.message);
+  });
+
+  it('should upload the photo before opening the transaction and save the rows inside it', async () => {
+    const calls: string[] = [];
+
+    fileStoreServiceMock.upload.mockReset().mockImplementationOnce(async () => {
+      calls.push('upload');
+      return faker.internet.url();
+    });
+    transactionManagerMock.run.mockImplementationOnce((callback: () => unknown) => {
+      calls.push('transaction');
+      return callback();
+    });
+    memoryRepoMock.create.mockImplementationOnce(async (memory) => memory);
+
+    await service.execute(makePayload());
+
+    expect(calls).toEqual(['upload', 'transaction']);
+    expect(fileRepoMock.create).toHaveBeenCalled();
+  });
+
+  it('should not open the transaction when the upload fails', async () => {
+    fileStoreServiceMock.upload.mockReset().mockRejectedValueOnce(new Error('S3 down'));
+
+    await expect(service.execute(makePayload())).rejects.toThrow(GenericErrors.Unexpected);
+
+    expect(transactionManagerMock.run).not.toHaveBeenCalled();
+    expect(fileRepoMock.create).not.toHaveBeenCalled();
+    expect(memoryRepoMock.create).not.toHaveBeenCalled();
   });
 
   it('should link the memory to the identified guest', async () => {

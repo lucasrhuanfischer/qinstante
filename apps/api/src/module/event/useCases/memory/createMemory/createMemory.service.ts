@@ -14,6 +14,9 @@ import {
 } from '@/module/event/repositories/memory.repository.interface';
 import { AddFileService } from '@/module/shared/domain/file/services/addFile/addFile.service';
 import UniqueEntityID from '@/shared/core/domain/UniqueEntityID';
+import ITransactionManager, {
+  ITransactionManagerSymbol,
+} from '@/shared/core/infra/transactionManager.interface';
 import GenericErrors from '@/shared/core/logic/genericErrors';
 import { isEmpty } from '@/shared/core/utils/undefinedHelpers';
 
@@ -22,6 +25,7 @@ export class CreateMemoryService {
   constructor(
     @Inject(IMemoryRepositorySymbol) private readonly memoryRepo: IMemoryRepository,
     @Inject(IChallengeRepositorySymbol) private readonly challengeRepo: IChallengeRepository,
+    @Inject(ITransactionManagerSymbol) private readonly transactionManager: ITransactionManager,
     private readonly addFileService: AddFileService,
   ) {}
 
@@ -40,11 +44,17 @@ export class CreateMemoryService {
       challengeId: await this.resolveChallengeId(dto, new Date()),
     });
 
-    const file = await this.addFileService.execute({ file: dto.image, event: dto.event });
+    // The upload runs outside the transaction: on a slow network it can take a while, and an open transaction
+    // would hold a database connection the whole time, starving the pool when many guests send at once.
+    const uploaded = await this.addFileService.upload({ file: dto.image, event: dto.event });
 
-    memory.fileId = file.id;
+    return this.transactionManager.run(async () => {
+      const file = await this.addFileService.save(uploaded);
 
-    return this.memoryRepo.create(memory);
+      memory.fileId = file.id;
+
+      return this.memoryRepo.create(memory);
+    });
   }
 
   // The photo is the guest's main action and has already crossed a slow network, so a challenge that no

@@ -8,3 +8,8 @@ export interface EventGuestDTO extends BaseDTO {
 export interface EventGuestCountDTO {
     identified: number;
 }
+
+export interface EventGuestLookupDTO {
+    exists: boolean;
+    name: string | null;
+}

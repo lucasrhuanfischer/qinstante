@@ -7,7 +7,5 @@ export class FakeEventGuestRepository extends FakeBaseRepository<EventGuest> imp
   countByEvent = jest.fn();
   findByEventAndPhone = jest.fn();
   createIfAbsent = jest.fn();
-  reserveReentryAttempt = jest.fn();
-  resetReentryAttempts = jest.fn();
   anonymizeExpired = jest.fn();
 }
