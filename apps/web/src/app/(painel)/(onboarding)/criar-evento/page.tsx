@@ -188,9 +188,9 @@ function CreateEventOnboarding() {
         defaultValues: { hasAccount: false, name: '', email: '', password: '' },
     });
 
-    const [name, image, date, isForTesting, challengesEnabled] = useWatch({
+    const [name, image, date, description, isForTesting, challengesEnabled] = useWatch({
         control: eventForm.control,
-        name: ['name', 'image', 'date', 'isForTesting', 'challengesEnabled'],
+        name: ['name', 'image', 'date', 'description', 'isForTesting', 'challengesEnabled'],
     });
     const hasAccount = useWatch({ control: accountForm.control, name: 'hasAccount' });
 
@@ -390,6 +390,8 @@ function CreateEventOnboarding() {
                                     <GuestPreview
                                         name={name}
                                         image={image}
+                                        date={date}
+                                        description={description}
                                         challengesEnabled={challengesEnabled}
                                     />
                                 </div>
@@ -582,6 +584,8 @@ function CreateEventOnboarding() {
                         <GuestPreview
                             name={summaryName}
                             image={image}
+                            date={summaryDate}
+                            description={description || createdEvent?.description}
                             challengesEnabled={
                                 createdEvent ? createdEvent.challengesEnabled : challengesEnabled
                             }
