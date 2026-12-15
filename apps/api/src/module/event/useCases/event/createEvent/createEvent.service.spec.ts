@@ -230,4 +230,30 @@ describe('CreateEventService', () => {
 
     expect(eventRepoMock.save.mock.calls[0][0].challengeMode).toBe(ChallengeModeEnum.DRAW);
   });
+  it('should save the trimmed prize described by the organizer', async () => {
+    eventRepoMock.save.mockImplementationOnce(async (event) => event);
+
+    await service.execute(makePayload({ challengePrize: '  Jantar para dois  ' }));
+
+    expect(eventRepoMock.save.mock.calls[0][0].challengePrize).toBe('Jantar para dois');
+  });
+
+  it.each([undefined, '', '   '])(
+    'should leave the challenges just for fun when the prize is %p',
+    async (prize) => {
+      eventRepoMock.save.mockImplementationOnce(async (event) => event);
+
+      await service.execute(makePayload({ challengePrize: prize }));
+
+      expect(eventRepoMock.save.mock.calls[0][0].challengePrize).toBeNull();
+    },
+  );
+
+  it('should drop the prize when the challenges are turned off', async () => {
+    eventRepoMock.save.mockImplementationOnce(async (event) => event);
+
+    await service.execute(makePayload({ challengesEnabled: false, challengePrize: 'Jantar para dois' }));
+
+    expect(eventRepoMock.save.mock.calls[0][0].challengePrize).toBeNull();
+  });
 });
