@@ -14,6 +14,7 @@ export interface CreateEventRequest {
     fromOnboarding?: boolean;
     challengesEnabled?: boolean;
     challengeMode?: ChallengeModeEnum;
+    challengePrize?: string;
     userId?: string;
 }
 

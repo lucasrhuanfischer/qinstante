@@ -3,6 +3,7 @@
 import { onboardingAccountSchema, onboardingEventSchema } from '@/lib/services/event';
 import {
     FormProvider,
+    HookFormCheckbox,
     HookFormDatePicker,
     HookFormInput,
     HookFormInputPassword,
@@ -42,6 +43,7 @@ const STEP_LABELS: Record<StepKey, string> = {
 };
 
 const CREATED_EVENT_PARAM = 'evento';
+const SUGGESTED_PRIZE = 'Os três primeiros do ranking ganham uma garrafa de espumante!';
 const SLUG_ATTEMPTS = 4;
 
 function formatLongDate(value?: string | Date) {
@@ -180,7 +182,14 @@ function CreateEventOnboarding() {
 
     const eventForm = useForm({
         resolver: yupResolver(onboardingEventSchema),
-        defaultValues: { name: '', description: '', isForTesting: false, challengesEnabled: true },
+        defaultValues: {
+            name: '',
+            description: '',
+            isForTesting: false,
+            challengesEnabled: true,
+            challengePrize: SUGGESTED_PRIZE,
+            prizeJustForFun: false,
+        },
     });
 
     const accountForm = useForm({
@@ -188,10 +197,21 @@ function CreateEventOnboarding() {
         defaultValues: { hasAccount: false, name: '', email: '', password: '' },
     });
 
-    const [name, image, date, description, isForTesting, challengesEnabled] = useWatch({
-        control: eventForm.control,
-        name: ['name', 'image', 'date', 'description', 'isForTesting', 'challengesEnabled'],
-    });
+    const [name, image, date, description, isForTesting, challengesEnabled, challengePrize, prizeJustForFun] =
+        useWatch({
+            control: eventForm.control,
+            name: [
+                'name',
+                'image',
+                'date',
+                'description',
+                'isForTesting',
+                'challengesEnabled',
+                'challengePrize',
+                'prizeJustForFun',
+            ],
+        });
+    const chosenPrize = challengesEnabled && !prizeJustForFun ? challengePrize?.trim() || undefined : undefined;
     const hasAccount = useWatch({ control: accountForm.control, name: 'hasAccount' });
 
     const summaryName = name || createdEvent?.name;
@@ -211,7 +231,7 @@ function CreateEventOnboarding() {
     };
 
     const handleCustomizeNext = async () => {
-        const isValid = await eventForm.trigger(['description', 'image']);
+        const isValid = await eventForm.trigger(['description', 'image', 'challengePrize']);
         if (isValid) goNext();
     };
 
@@ -278,6 +298,7 @@ function CreateEventOnboarding() {
                 endAt: endOfDay(eventDate),
                 image: values.image?.[0]?.originFileObj,
                 challengesEnabled: Boolean(values.challengesEnabled),
+                challengePrize: chosenPrize,
                 ...(isAdmin && { isForTesting: Boolean(values.isForTesting) }),
             });
 
@@ -393,6 +414,7 @@ function CreateEventOnboarding() {
                                         date={date}
                                         description={description}
                                         challengesEnabled={challengesEnabled}
+                                        hasPrize={!!chosenPrize}
                                     />
                                 </div>
                                 <div className="flex flex-col gap-4">
@@ -414,6 +436,28 @@ function CreateEventOnboarding() {
                                             Os convidados recebem desafios de foto e disputam um ranking durante
                                             a festa. Você pode mudar os desafios depois.
                                         </p>
+                                        {challengesEnabled && (
+                                            <div className="mt-3 flex flex-col gap-2 border-t border-gray-200 pt-3 dark:border-white/15">
+                                                {!prizeJustForFun && (
+                                                    <HookFormTextArea
+                                                        name="challengePrize"
+                                                        label="Prêmio para quem vencer"
+                                                        placeholder={`Ex.: ${SUGGESTED_PRIZE}`}
+                                                        rows={2}
+                                                        maxLength={280}
+                                                        className="h-auto min-h-20 resize-none"
+                                                    />
+                                                )}
+                                                <HookFormCheckbox
+                                                    name="prizeJustForFun"
+                                                    label="Deixar só pela diversão, sem prêmio"
+                                                />
+                                                <p className="text-xs text-gray-500 dark:text-white/50">
+                                                    O prêmio aparece no ranking que os convidados veem. Dá para
+                                                    mudar depois, no painel do evento.
+                                                </p>
+                                            </div>
+                                        )}
                                     </div>
                                 </div>
                                 <StepActions onBack={goBack}>
@@ -514,6 +558,14 @@ function CreateEventOnboarding() {
                                             <dd className="font-medium text-matte-black dark:text-snow-white">
                                                 {challengesEnabled ? 'Ligados' : 'Desligados'}
                                             </dd>
+                                            {challengesEnabled && (
+                                                <>
+                                                    <dt className="text-gray-500 dark:text-white/50">Prêmio</dt>
+                                                    <dd className="font-medium text-matte-black break-words dark:text-snow-white">
+                                                        {chosenPrize ?? 'Só pela diversão'}
+                                                    </dd>
+                                                </>
+                                            )}
                                         </>
                                     )}
                                 </dl>
@@ -589,6 +641,7 @@ function CreateEventOnboarding() {
                             challengesEnabled={
                                 createdEvent ? createdEvent.challengesEnabled : challengesEnabled
                             }
+                            hasPrize={createdEvent ? !!createdEvent.challengePrize : !!chosenPrize}
                         />
                     </div>
                 </aside>

@@ -40,6 +40,8 @@ export const onboardingEventSchema = yup.object({
     image: yup.array().optional(),
     isForTesting: yup.boolean().optional(),
     challengesEnabled: yup.boolean().optional(),
+    challengePrize: yup.string().trim().max(280, 'O prêmio pode ter no máximo 280 caracteres.').optional(),
+    prizeJustForFun: yup.boolean().optional(),
 });
 
 export const onboardingAccountSchema = yup.object({

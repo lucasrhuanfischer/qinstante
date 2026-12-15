@@ -14,6 +14,7 @@ interface GuestPreviewProps {
     date?: string | Date;
     description?: string;
     challengesEnabled?: boolean;
+    hasPrize?: boolean;
 }
 
 function useObjectUrl(file?: Blob) {
@@ -45,7 +46,14 @@ function formatEventDate(value?: string | Date) {
     return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
-export function GuestPreview({ name, image, date, description, challengesEnabled }: GuestPreviewProps) {
+export function GuestPreview({
+    name,
+    image,
+    date,
+    description,
+    challengesEnabled,
+    hasPrize,
+}: GuestPreviewProps) {
     const coverUrl = useObjectUrl(image?.[0]?.originFileObj);
     const dateLabel = formatEventDate(date);
     const welcomeMessage = description?.trim();
@@ -93,7 +101,9 @@ export function GuestPreview({ name, image, date, description, challengesEnabled
                             <div className="px-3 pt-2.5">
                                 <div className="flex items-center gap-2 rounded-[10px] bg-matte-black p-2.5 text-snow-white dark:bg-matte-black-contrast">
                                     <div className="min-w-0 flex-1">
-                                        <p className="text-[11px] font-bold leading-tight">Desafios da festa</p>
+                                        <p className="text-[11px] font-bold leading-tight">
+                                            {hasPrize ? 'Desafios valendo prêmio' : 'Desafios da festa'}
+                                        </p>
                                         <p className="mt-0.5 text-[9px] leading-tight text-snow-white/70">
                                             Cumpra desafios e suba no ranking da festa
                                         </p>
