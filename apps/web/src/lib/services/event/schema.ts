@@ -40,6 +40,16 @@ export const onboardingEventSchema = yup.object({
     image: yup.array().optional(),
     isForTesting: yup.boolean().optional(),
     challengesEnabled: yup.boolean().optional(),
+    challengePrize: yup
+        .string()
+        .trim()
+        .max(280, 'O prêmio pode ter no máximo 280 caracteres.')
+        .when(['challengesEnabled', 'prizeEnabled'], ([challengesEnabled, prizeEnabled], schema) =>
+            challengesEnabled && prizeEnabled
+                ? schema.required('Escreva o prêmio ou desligue a opção de prêmio.')
+                : schema.optional(),
+        ),
+    prizeEnabled: yup.boolean().optional(),
 });
 
 export const onboardingAccountSchema = yup.object({

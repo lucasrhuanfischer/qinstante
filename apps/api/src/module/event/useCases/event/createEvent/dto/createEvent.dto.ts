@@ -2,10 +2,12 @@ import { File } from '@nest-lab/fastify-multer';
 import { ApiHideProperty } from '@nestjs/swagger';
 import { IsOptional, ValidateIf, Validate } from 'class-validator';
 
+import { MAX_CHALLENGE_PRIZE_LENGTH } from '@/module/event/domain/challenge/challenge.consts';
 import {
   ValidatedBoolean,
   ValidatedDateString,
   ValidatedEnum,
+  ValidatedMaxLength,
   ValidatedString,
   ValidatedUUID,
 } from '@/shared/decorators';
@@ -56,6 +58,13 @@ export class CreateEventDTO {
   @IsOptional()
   @ValidatedEnum('formato dos desafios', ChallengeModeEnum)
   challengeMode?: ChallengeModeEnum;
+
+  @IsOptional()
+  @ValidatedString('prêmio')
+  @ValidatedMaxLength('prêmio', MAX_CHALLENGE_PRIZE_LENGTH, {
+    message: `O prêmio pode ter no máximo ${MAX_CHALLENGE_PRIZE_LENGTH} caracteres.`,
+  })
+  challengePrize?: string;
 
   @IsOptional()
   @ValidatedUUID('usuário')

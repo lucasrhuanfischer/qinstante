@@ -154,6 +154,41 @@ describe('CreateEventController (e2e)', () => {
       expect(await prisma.challengeModel.count({ where: { eventId: stored.id } })).toBe(0);
     });
 
+    it('should save the prize sent in the multipart form', async () => {
+      const payload = makePayload();
+
+      const result = await request()
+        .post(`/v1/event`)
+        .set('authorization', `Bearer ${authInfos.accessToken}`)
+        .field('name', payload.name)
+        .field('startAt', payload.startAt.toISOString())
+        .field('endAt', payload.endAt.toISOString())
+        .field('slug', payload.slug)
+        .field('challengePrize', ' Jantar para dois ')
+        .expect(HttpStatus.CREATED);
+
+      expect(result.body.data.challengePrize).toBe('Jantar para dois');
+
+      const stored = await prisma.eventModel.findUnique({ where: { id: result.body.data.id } });
+      expect(stored.challengePrize).toBe('Jantar para dois');
+    });
+
+    it('should return 400 when the prize is longer than 280 characters', async () => {
+      const payload = makePayload();
+
+      const response = await request()
+        .post(`/v1/event`)
+        .set('authorization', `Bearer ${authInfos.accessToken}`)
+        .field('name', payload.name)
+        .field('startAt', payload.startAt.toISOString())
+        .field('endAt', payload.endAt.toISOString())
+        .field('slug', payload.slug)
+        .field('challengePrize', 'a'.repeat(281))
+        .expect(HttpStatus.BAD_REQUEST);
+
+      expect(JSON.stringify(response.body.message)).toContain('O prêmio pode ter no máximo 280 caracteres.');
+    });
+
     it('should return 400 when invalid data is provided', async () => {
       const response = await request()
         .post(`/v1/event`)

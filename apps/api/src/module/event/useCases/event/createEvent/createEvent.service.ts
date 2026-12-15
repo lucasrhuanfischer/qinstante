@@ -48,9 +48,12 @@ export class CreateEventService {
       dto?.isForTesting ? EventStatusEnum.PUBLISHED : EventStatusEnum.PENDING_PAYMENT,
     );
 
+    const challengesEnabled = dto.challengesEnabled ?? true;
+
     const event = Event.create({
       ...dto,
-      challengesEnabled: dto.challengesEnabled ?? true,
+      challengesEnabled,
+      challengePrize: (challengesEnabled && dto.challengePrize?.trim()) || null,
       challengeMode: dto.challengeMode ?? ChallengeModeEnum.LIST,
       startAt: startOfDay(dto.startAt),
       endAt: endOfDay(dto.endAt),
