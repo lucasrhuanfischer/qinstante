@@ -3,10 +3,10 @@
 import { onboardingAccountSchema, onboardingEventSchema } from '@/lib/services/event';
 import {
     FormProvider,
-    HookFormCheckbox,
     HookFormDatePicker,
     HookFormInput,
     HookFormInputPassword,
+    HookFormRadio,
     HookFormSwitch,
     HookFormTextArea,
     HookFormUpload,
@@ -187,7 +187,7 @@ function CreateEventOnboarding() {
             description: '',
             isForTesting: false,
             challengesEnabled: true,
-            challengePrize: SUGGESTED_PRIZE,
+            challengePrize: '',
             prizeJustForFun: false,
         },
     });
@@ -438,18 +438,28 @@ function CreateEventOnboarding() {
                                         </p>
                                         {challengesEnabled && (
                                             <div className="mt-3 flex flex-col gap-2 border-t border-gray-200 pt-3 dark:border-white/15">
-                                                {!prizeJustForFun && (
-                                                    <HookFormTextArea
-                                                        name="challengePrize"
-                                                        label="Prêmio para quem vencer"
-                                                        placeholder={`Ex.: ${SUGGESTED_PRIZE}`}
-                                                        rows={2}
-                                                        maxLength={280}
-                                                        className="h-auto min-h-20 resize-none"
-                                                    />
-                                                )}
-                                                <HookFormCheckbox
+                                                <span className="text-sm font-medium text-matte-black dark:text-snow-white">
+                                                    Prêmio para quem vencer
+                                                </span>
+                                                <HookFormRadio
                                                     name="prizeJustForFun"
+                                                    value={false}
+                                                    label="Valendo prêmio"
+                                                />
+                                                {!prizeJustForFun && (
+                                                    <div className="pl-6">
+                                                        <HookFormTextArea
+                                                            name="challengePrize"
+                                                            placeholder={SUGGESTED_PRIZE}
+                                                            rows={2}
+                                                            maxLength={280}
+                                                            className="h-auto min-h-20 resize-none"
+                                                        />
+                                                    </div>
+                                                )}
+                                                <HookFormRadio
+                                                    name="prizeJustForFun"
+                                                    value={true}
                                                     label="Deixar só pela diversão, sem prêmio"
                                                 />
                                                 <p className="text-xs text-gray-500 dark:text-white/50">
