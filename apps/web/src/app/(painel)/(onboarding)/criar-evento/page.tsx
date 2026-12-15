@@ -6,7 +6,6 @@ import {
     HookFormDatePicker,
     HookFormInput,
     HookFormInputPassword,
-    HookFormRadio,
     HookFormSwitch,
     HookFormTextArea,
     HookFormUpload,
@@ -43,7 +42,7 @@ const STEP_LABELS: Record<StepKey, string> = {
 };
 
 const CREATED_EVENT_PARAM = 'evento';
-const SUGGESTED_PRIZE = 'Os três primeiros do ranking ganham uma garrafa de espumante!';
+const SUGGESTED_PRIZE = 'O vencedor leva uma garrafa de espumante!';
 const SLUG_ATTEMPTS = 4;
 
 function formatLongDate(value?: string | Date) {
@@ -188,7 +187,7 @@ function CreateEventOnboarding() {
             isForTesting: false,
             challengesEnabled: true,
             challengePrize: '',
-            prizeJustForFun: false,
+            prizeEnabled: false,
         },
     });
 
@@ -197,7 +196,7 @@ function CreateEventOnboarding() {
         defaultValues: { hasAccount: false, name: '', email: '', password: '' },
     });
 
-    const [name, image, date, description, isForTesting, challengesEnabled, challengePrize, prizeJustForFun] =
+    const [name, image, date, description, isForTesting, challengesEnabled, challengePrize, prizeEnabled] =
         useWatch({
             control: eventForm.control,
             name: [
@@ -208,10 +207,10 @@ function CreateEventOnboarding() {
                 'isForTesting',
                 'challengesEnabled',
                 'challengePrize',
-                'prizeJustForFun',
+                'prizeEnabled',
             ],
         });
-    const chosenPrize = challengesEnabled && !prizeJustForFun ? challengePrize?.trim() || undefined : undefined;
+    const chosenPrize = challengesEnabled && prizeEnabled ? challengePrize?.trim() || undefined : undefined;
     const hasAccount = useWatch({ control: accountForm.control, name: 'hasAccount' });
 
     const summaryName = name || createdEvent?.name;
@@ -438,30 +437,19 @@ function CreateEventOnboarding() {
                                         </p>
                                         {challengesEnabled && (
                                             <div className="mt-3 flex flex-col gap-2 border-t border-gray-200 pt-3 dark:border-white/15">
-                                                <span className="text-sm font-medium text-matte-black dark:text-snow-white">
-                                                    Prêmio para quem vencer
-                                                </span>
-                                                <HookFormRadio
-                                                    name="prizeJustForFun"
-                                                    value={false}
-                                                    label="Valendo prêmio"
+                                                <HookFormSwitch
+                                                    name="prizeEnabled"
+                                                    label="Valendo prêmio para quem vencer"
                                                 />
-                                                {!prizeJustForFun && (
-                                                    <div className="pl-6">
-                                                        <HookFormTextArea
-                                                            name="challengePrize"
-                                                            placeholder={SUGGESTED_PRIZE}
-                                                            rows={2}
-                                                            maxLength={280}
-                                                            className="h-auto min-h-20 resize-none"
-                                                        />
-                                                    </div>
+                                                {prizeEnabled && (
+                                                    <HookFormTextArea
+                                                        name="challengePrize"
+                                                        placeholder={SUGGESTED_PRIZE}
+                                                        rows={2}
+                                                        maxLength={280}
+                                                        className="h-auto min-h-20 resize-none"
+                                                    />
                                                 )}
-                                                <HookFormRadio
-                                                    name="prizeJustForFun"
-                                                    value={true}
-                                                    label="Deixar só pela diversão, sem prêmio"
-                                                />
                                                 <p className="text-xs text-gray-500 dark:text-white/50">
                                                     O prêmio aparece no ranking que os convidados veem. Dá para
                                                     mudar depois, no painel do evento.

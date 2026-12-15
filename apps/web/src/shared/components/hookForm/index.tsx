@@ -7,7 +7,6 @@ export * from './HookFormDatePicker';
 export * from './HookFormComboBox';
 export * from './HookFormSwitch';
 export * from './HookFormCheckbox';
-export * from './HookFormRadio';
 export * from './HookFormSelect';
 export * from './HookFormUpload';
 export * from './HookFormTextArea';
