@@ -55,6 +55,9 @@ export class EventDTO extends BaseEntityDTO {
   challengeMode: ChallengeModeEnum;
 
   @ApiProperty()
+  likesEnabled: boolean;
+
+  @ApiProperty()
   totalMemories: number;
 
   @ApiHideProperty()

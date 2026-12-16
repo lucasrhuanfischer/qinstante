@@ -4,6 +4,7 @@ import { faker } from '@faker-js/faker';
 import { File } from '@nest-lab/fastify-multer';
 import { HttpStatus } from '@nestjs/common';
 
+import { MemoryRepository } from '@/module/event/repositories/implementations/memory.repository';
 import { insertFakeEvent } from '@/module/event/repositories/tests/entities/fakeEvent';
 import { insertFakeMemory } from '@/module/event/repositories/tests/entities/fakeMemory';
 import { S3StorageService } from '@/shared/services/fileStore/implementations/aws-s3/s3-storage.service';
@@ -98,6 +99,58 @@ describe('UpdateMemoryController (e2e)', () => {
       const untouchedMemory = await prisma.memoryModel.findUnique({ where: { id: memory.id } });
 
       expect(untouchedMemory.hidden).toBe(false);
+    });
+  });
+  describe('like counter', () => {
+    const likeWhileUpdating = () => {
+      const original = MemoryRepository.prototype.findCompleteById;
+
+      return jest.spyOn(MemoryRepository.prototype, 'findCompleteById').mockImplementationOnce(async function (
+        this: MemoryRepository,
+        id,
+      ) {
+        const memory = await original.call(this, id);
+        await prisma.memoryModel.update({ where: { id: String(id) }, data: { likeCount: { increment: 1 } } });
+
+        return memory;
+      });
+    };
+
+    afterEach(() => jest.restoreAllMocks());
+
+    it('should keep a like recorded while the organizer hides the photo', async () => {
+      const memory = await insertFakeMemory({ eventId: ownEventId, likeCount: 7 });
+      likeWhileUpdating();
+
+      await request()
+        .put(`/v1/memory/${memory.id}`)
+        .set('authorization', `Bearer ${authInfos.accessToken}`)
+        .field('hidden', 'true')
+        .expect(HttpStatus.OK);
+
+      const stored = await prisma.memoryModel.findUnique({ where: { id: memory.id } });
+
+      expect(stored.hidden).toBe(true);
+      expect(stored.likeCount).toBe(8);
+    });
+
+    it('should keep the like counter when the photo is hidden and shown again in bulk', async () => {
+      const memory = await insertFakeMemory({ eventId: ownEventId, likeCount: 4 });
+
+      for (const hidden of [true, false]) {
+        likeWhileUpdating();
+
+        await request()
+          .put('/v1/memory/bulk')
+          .set('authorization', `Bearer ${authInfos.accessToken}`)
+          .send({ memories: [{ id: memory.id, hidden }] })
+          .expect(HttpStatus.OK);
+      }
+
+      const stored = await prisma.memoryModel.findUnique({ where: { id: memory.id } });
+
+      expect(stored.hidden).toBe(false);
+      expect(stored.likeCount).toBe(6);
     });
   });
 });

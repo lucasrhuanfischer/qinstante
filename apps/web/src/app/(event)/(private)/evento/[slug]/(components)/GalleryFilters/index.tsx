@@ -3,7 +3,7 @@
 import useEvent from '@/shared/context/EventContext';
 import { cn } from '@/shared/utils/helpers/cn';
 
-export type GalleryFilter = 'all' | 'challenges' | 'mine';
+export type GalleryFilter = 'all' | 'mostLiked' | 'challenges' | 'mine';
 
 interface GalleryFiltersProps {
     value: GalleryFilter;
@@ -15,6 +15,7 @@ export function GalleryFilters({ value, onChange }: GalleryFiltersProps) {
 
     const options: { value: GalleryFilter; label: string }[] = [
         { value: 'all', label: 'Todas' },
+        ...(event?.likesEnabled ? [{ value: 'mostLiked' as const, label: 'Mais curtidas' }] : []),
         ...(event?.challengesEnabled ? [{ value: 'challenges' as const, label: 'Desafios' }] : []),
         ...(guestId ? [{ value: 'mine' as const, label: 'Minhas' }] : []),
     ];

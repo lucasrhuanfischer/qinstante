@@ -8,12 +8,11 @@ import { LookupEventGuestService } from './lookupEventGuest.service';
 import Event from '@/module/event/domain/event/event';
 import { ValidatedBody } from '@/shared/decorators';
 import { GetEvent } from '@/shared/decorators/getEvent.decorator';
-import { EventEndAtGuard } from '@/shared/guards/eventEndAt.guard';
 import { JwtEventAuthGuard } from '@/shared/guards/jwtEventAuth.guard';
 
 @Controller('/event-guest')
 @ApiTags('event-guest')
-@UseGuards(JwtEventAuthGuard, EventEndAtGuard)
+@UseGuards(JwtEventAuthGuard)
 export class LookupEventGuestController {
   constructor(private readonly useCase: LookupEventGuestService) {}
 

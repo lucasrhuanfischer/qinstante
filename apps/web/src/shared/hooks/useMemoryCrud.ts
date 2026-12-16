@@ -1,5 +1,10 @@
 import { LIST_MEMORY_PAGINATED_QUERY_KEY } from '@/app/(painel)/(private)/painel/(pages)/eventos/(pages)/[id]/detalhes/(hooks)/useListMemories';
-import { DownloadMemoriesRequest, UpdateMemoryBulkRequest, UpdateMemoryRequest } from '@/lib/services';
+import {
+    DownloadMemoriesRequest,
+    DownloadMostLikedMemoriesRequest,
+    UpdateMemoryBulkRequest,
+    UpdateMemoryRequest,
+} from '@/lib/services';
 import { CreateEventRequest } from '@/lib/services/event';
 import useAlert from '@/shared/hooks/useAlert';
 import useApi from '@/shared/hooks/useApi';
@@ -66,6 +71,21 @@ export const useMemoryCrud = () => {
         onError: error => errorAlert(handleClientError(error)),
     });
 
+    const downloadMostLikedMutation = useMutation({
+        mutationFn: (dto: DownloadMostLikedMemoriesRequest) => client.memoryService.downloadMostLiked(dto),
+        onSuccess: ({ data }) => {
+            const url = window.URL.createObjectURL(data);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'mais-curtidas.zip';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            window.URL.revokeObjectURL(url);
+        },
+        onError: error => errorAlert(handleClientError(error)),
+    });
+
     const changeMemoryVisibilityMutation = useMutation({
         mutationFn: (dto: UpdateMemoryRequest) => client.memoryService.update(dto),
         onSuccess: () => successAlert('Visibilidade da memória alterada com sucesso'),
@@ -83,6 +103,7 @@ export const useMemoryCrud = () => {
         deleteMemoryMutation,
         deleteBulkMemoryMutation,
         downloadMemoryMutation,
+        downloadMostLikedMutation,
         changeMemoryVisibilityMutation,
         changeBulkMemoryVisibilityMutation,
     };

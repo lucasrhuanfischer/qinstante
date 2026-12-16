@@ -56,6 +56,10 @@ export class CreateEventDTO {
   challengesEnabled?: boolean;
 
   @IsOptional()
+  @ValidatedBoolean('curtidas')
+  likesEnabled?: boolean;
+
+  @IsOptional()
   @ValidatedEnum('formato dos desafios', ChallengeModeEnum)
   challengeMode?: ChallengeModeEnum;
 

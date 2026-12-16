@@ -6,6 +6,8 @@ import {
     ListPaginatedMemoryRequest,
     DownloadMemoriesRequest,
     DownloadMemoriesResponse,
+    DownloadMostLikedMemoriesRequest,
+    ToggleMemoryLikeResponse,
     UpdateMemoryRequest,
     UpdateMemoryBulkRequest,
 } from './types';
@@ -73,5 +75,22 @@ export default class MemoryService {
             responseType: 'blob',
         });
         return { data };
+    }
+
+    async downloadMostLiked({ eventId }: DownloadMostLikedMemoriesRequest): Promise<DownloadMemoriesResponse> {
+        const { data } = await this.client.post(`/event/${eventId}/memory/most-liked/download`, undefined, {
+            responseType: 'blob',
+        });
+        return { data };
+    }
+
+    async like(id: string): Promise<ToggleMemoryLikeResponse> {
+        const { data } = await this.client.put<ToggleMemoryLikeResponse>(`${this.baseUrl}/${id}/like`);
+        return data;
+    }
+
+    async unlike(id: string): Promise<ToggleMemoryLikeResponse> {
+        const { data } = await this.client.delete<ToggleMemoryLikeResponse>(`${this.baseUrl}/${id}/like`);
+        return data;
     }
 }

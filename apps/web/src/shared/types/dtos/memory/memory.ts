@@ -16,5 +16,11 @@ export interface MemoryDTO extends BaseDTO {
 
     hidden?: boolean;
 
+    likeCount: number;
+
+    likedByMe: boolean;
+
+    isMine: boolean;
+
     file?: FileDTO;
 }

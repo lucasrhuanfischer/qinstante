@@ -33,8 +33,10 @@ export class ListMemoriesController {
       guestId: session?.guestId ?? undefined,
     });
 
+    const viewer = { guestId: session?.guestId, likedMemoryIds: new Set(result.likedMemoryIds) };
+
     return {
-      data: result.data.map(MemoryMapper.toDTO),
+      data: result.data.map((memory) => MemoryMapper.toViewerDTO(memory, viewer)),
       meta: result.meta,
     };
   }

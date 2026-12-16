@@ -11,12 +11,18 @@ import {
   IMemoryRepository,
   IMemoryRepositorySymbol,
 } from '@/module/event/repositories/memory.repository.interface';
+import {
+  IMemoryLikeRepository,
+  IMemoryLikeRepositorySymbol,
+} from '@/module/event/repositories/memoryLike.repository.interface';
+import { filledArray } from '@/shared/core/utils/undefinedHelpers';
 
 @Injectable()
 export class ListMemoriesService {
   constructor(
     @Inject(IMemoryRepositorySymbol) private readonly memoryRepo: IMemoryRepository,
     @Inject(IEventRepositorySymbol) private readonly eventRepo: IEventRepository,
+    @Inject(IMemoryLikeRepositorySymbol) private readonly memoryLikeRepo: IMemoryLikeRepository,
   ) {}
 
   async execute({ eventId, userId, isAdmin, guestEventId, guestId, mine, ...params }: ListMemoriesDTO) {
@@ -29,7 +35,21 @@ export class ListMemoriesService {
         throw new ListMemoriesErrors.GuestNotIdentified();
       }
 
-      return this.memoryRepo.listWithFiles(eventId, { ...params, hidden: false, ...(mine && { guestId }) });
+      const page = await this.memoryRepo.listWithFiles(eventId, {
+        ...params,
+        hidden: false,
+        ...(mine && { guestId }),
+      });
+
+      const likedMemoryIds =
+        guestId && filledArray(page.data)
+          ? await this.memoryLikeRepo.findLikedMemoryIds(
+              guestId,
+              page.data.map((memory) => memory.id),
+            )
+          : [];
+
+      return { ...page, likedMemoryIds };
     }
 
     if (!isAdmin) {
@@ -40,6 +60,8 @@ export class ListMemoriesService {
       }
     }
 
-    return this.memoryRepo.listWithFiles(eventId, params);
+    const page = await this.memoryRepo.listWithFiles(eventId, params);
+
+    return { ...page, likedMemoryIds: [] as string[] };
   }
 }

@@ -1,9 +1,12 @@
+import { prisma } from '@database/index';
 import { HttpStatus } from '@nestjs/common';
+import { addMinutes } from 'date-fns';
 import { v4 as uuid } from 'uuid';
 
 import { insertFakeChallenge } from '@/module/event/repositories/tests/entities/fakeChallenge';
 import { insertFakeEventGuest } from '@/module/event/repositories/tests/entities/fakeEventGuest';
 import { insertFakeMemory } from '@/module/event/repositories/tests/entities/fakeMemory';
+import { insertFakeMemoryLike } from '@/module/event/repositories/tests/entities/fakeMemoryLike';
 import getAuthenticatedEvent, { IAuthenticatedEventData } from '@/shared/test/helpers/getAuthenticatedEvent';
 import getAuthenticatedUser, { IAuthenticatedUserData } from '@/shared/test/helpers/getAuthenticatedUser';
 import { request } from '@/shared/test/utils';
@@ -207,6 +210,105 @@ describe('ListMemoriesController (e2e)', () => {
         .expect(HttpStatus.OK);
 
       expect(challenges.body.meta.total).toBe(3);
+    });
+  });
+  describe('GET /v1/memory with likes', () => {
+    let eventId: string;
+    let ownerToken: string;
+    let anonymousToken: string;
+    let anaToken: string;
+    let anaPhotoId: string;
+    let mostLikedId: string;
+    let tieNewerId: string;
+    let tieOlderId: string;
+    let noLikesId: string;
+
+    type LikedMemory = { id: string; likeCount: number; likedByMe: boolean; isMine: boolean };
+
+    beforeAll(async () => {
+      const owner = await getAuthenticatedUser(uuid());
+      ownerToken = owner.accessToken;
+
+      const anonymous = await getAuthenticatedEvent(uuid(), owner.userId);
+      eventId = anonymous.eventId;
+      anonymousToken = anonymous.accessToken;
+      await prisma.eventModel.update({ where: { id: eventId }, data: { likesEnabled: true } });
+
+      const ana = await insertFakeEventGuest({ eventId });
+      const bruno = await insertFakeEventGuest({ eventId });
+      anaToken = (await getAuthenticatedEvent(eventId, owner.userId, ana.id)).accessToken;
+
+      const base = new Date();
+      noLikesId = (await insertFakeMemory({ eventId, likeCount: 0, createdAt: addMinutes(base, 30) })).id;
+      tieOlderId = (await insertFakeMemory({ eventId, likeCount: 2, createdAt: base, guestId: bruno.id })).id;
+      tieNewerId = (await insertFakeMemory({ eventId, likeCount: 2, createdAt: addMinutes(base, 10) })).id;
+      anaPhotoId = (await insertFakeMemory({ eventId, likeCount: 1, guestId: ana.id, createdAt: base })).id;
+      mostLikedId = (await insertFakeMemory({ eventId, likeCount: 5, createdAt: base })).id;
+      await insertFakeMemory({ eventId, likeCount: 99, hidden: true });
+
+      await insertFakeMemoryLike({ memoryId: tieOlderId, guestId: ana.id });
+    });
+
+    const listMostLiked = (headers: Record<string, string>) =>
+      request()
+        .get('/v1/memory')
+        .query({ eventId, orderBy: 'likeCount', order: 'desc', hidden: false, page: 1, limit: 10 })
+        .set(headers)
+        .expect(HttpStatus.OK);
+
+    it('should order by likes and break ties by the most recent photo, without hidden ones', async () => {
+      const result = await listMostLiked({ 'event-token': anonymousToken });
+
+      expect(result.body.data.map(({ id }: LikedMemory) => id)).toEqual([
+        mostLikedId,
+        tieNewerId,
+        tieOlderId,
+        anaPhotoId,
+        noLikesId,
+      ]);
+      expect(result.body.data.map(({ likeCount }: LikedMemory) => likeCount)).toEqual([5, 2, 2, 1, 0]);
+    });
+
+    it('should keep the same order across pages', async () => {
+      const pages = await Promise.all(
+        [1, 2, 3].map((page) =>
+          request()
+            .get('/v1/memory')
+            .query({ eventId, orderBy: 'likeCount', page, limit: 2 })
+            .set('event-token', anonymousToken)
+            .expect(HttpStatus.OK),
+        ),
+      );
+
+      expect(pages.flatMap((page) => page.body.data.map(({ id }: LikedMemory) => id))).toEqual([
+        mostLikedId,
+        tieNewerId,
+        tieOlderId,
+        anaPhotoId,
+        noLikesId,
+      ]);
+    });
+
+    it('should flag the photos liked and sent by the identified guest', async () => {
+      const result = await listMostLiked({ 'event-token': anaToken });
+      const byId = new Map<string, LikedMemory>(
+        result.body.data.map((memory: LikedMemory) => [memory.id, memory]),
+      );
+
+      expect(byId.get(tieOlderId)).toMatchObject({ likedByMe: true, isMine: false });
+      expect(byId.get(anaPhotoId)).toMatchObject({ likedByMe: false, isMine: true });
+      expect(byId.get(mostLikedId)).toMatchObject({ likedByMe: false, isMine: false });
+      expect(JSON.stringify(result.body)).not.toContain('guestId');
+    });
+
+    it('should return the viewer flags as false to an anonymous guest and to the organizer', async () => {
+      const anonymous = await listMostLiked({ 'event-token': anonymousToken });
+      const organizer = await listMostLiked({ authorization: `Bearer ${ownerToken}` });
+
+      [...anonymous.body.data, ...organizer.body.data].forEach((memory: LikedMemory) => {
+        expect(memory.likedByMe).toBe(false);
+        expect(memory.isMine).toBe(false);
+      });
     });
   });
 });

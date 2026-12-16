@@ -136,14 +136,16 @@ Sem estes, o produto está inseguro ou uma cobrança pode ser burlada.
 
 ### 8. Política de privacidade do site
 
-- [ ] Página de política de privacidade publicada, com link no formulário "Participar" e no rodapé
+- [ ] Página de política de privacidade publicada, com link no formulário de identificação (aberto por "Participar" e, com as curtidas, por "Entre para curtir") e no rodapé
 - [ ] Controlador do dado do convidado definido com advogado (o Qinstante, o organizador do evento ou os dois)
 
 **O que fazer.** A identificação do convidado coleta nome e telefone com aceite explícito, guarda a data do aceite e apaga o telefone quando o acesso ao evento acaba. A LGPD (art. 9º) pede que o titular tenha acesso fácil a como o dado é tratado: finalidade, por quanto tempo fica guardado, quem vê e como pedir exclusão. Escreva a política com essas respostas e leve ao advogado a pergunta sobre quem é o controlador. Hoje o organizador vê o telefone de quem fica entre os três primeiros do ranking, o que pesa nessa resposta.
 
 **O que acontece sem.** O formulário funciona e o aceite é válido para o MVP, mas a base legal fica mais frágil: o convidado não tem onde ler as regras completas nem um canal para pedir a exclusão do telefone antes do fim do evento.
 
-**Como verificar.** A página abre a partir do formulário "Participar" na tela de envio de fotos e responde: que dado é coletado, para quê, por quanto tempo, quem vê e como pedir exclusão.
+O mesmo formulário abre também quando um convidado não identificado toca no coração de uma foto, com o título "Entre para curtir". A política precisa citar a curtida como uma das finalidades da identificação, e o link tem de aparecer nos dois casos. O texto do aceite passou a ser "Concordo que meu nome e telefone sejam usados para me identificar nesta festa e para contato pela plataforma.", que vale para os dois usos.
+
+**Como verificar.** A página abre a partir do formulário de identificação, tanto pelo "Participar" da tela de envio de fotos quanto pelo coração da galeria, e responde: que dado é coletado, para quê, por quanto tempo, quem vê e como pedir exclusão.
 
 ### 9. Chaves estrangeiras em `memory` no deploy das migrations `event_guest_table` e `challenges`
 

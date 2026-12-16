@@ -41,3 +41,17 @@ export interface DownloadMemoriesRequest {
 export interface DownloadMemoriesResponse {
     data: Blob;
 }
+
+export interface DownloadMostLikedMemoriesRequest {
+    eventId: string;
+}
+
+export interface MemoryLikeDTO {
+    id: string;
+    likeCount: number;
+    likedByMe: boolean;
+}
+
+export interface ToggleMemoryLikeResponse {
+    data: MemoryLikeDTO;
+}

@@ -18,6 +18,11 @@ import { PrismaService } from '@/shared/infra/database/prisma/prisma.service';
 import { Als } from '@/shared/services/als/als.interface';
 import { GenericId } from '@/shared/types/common';
 
+const MOST_LIKED_TIEBREAKER: Prisma.MemoryModelOrderByWithRelationInput[] = [
+  { createdAt: 'desc' },
+  { id: 'desc' },
+];
+
 @Injectable()
 export class MemoryRepository
   extends BaseRepository<'memoryModel', Memory, MemoryModel>
@@ -62,9 +67,11 @@ export class MemoryRepository
       ...(fromChallenge && { challengeId: { not: null } }),
     };
 
-    let ordination: Prisma.MemoryModelOrderByWithRelationInput;
+    let ordination: Prisma.MemoryModelOrderByWithRelationInput | Prisma.MemoryModelOrderByWithRelationInput[];
 
-    if (orderBy && Object.keys(Prisma.MemoryModelScalarFieldEnum).includes(orderBy)) {
+    if (orderBy === 'likeCount') {
+      ordination = [{ likeCount: order ?? 'desc' }, ...MOST_LIKED_TIEBREAKER];
+    } else if (orderBy && Object.keys(Prisma.MemoryModelScalarFieldEnum).includes(orderBy)) {
       ordination = { ...(orderBy && order && { [orderBy]: order }) };
     }
 
@@ -125,5 +132,26 @@ export class MemoryRepository
       challengeId: row.challengeId,
       doneAt: row._min.createdAt,
     }));
+  }
+
+  async incrementLikeCount(id: GenericId, delta: 1 | -1): Promise<number> {
+    const { likeCount } = await this.manager().update({
+      where: { id: UniqueEntityID.raw(id) },
+      data: { likeCount: { increment: delta } },
+      select: { likeCount: true },
+    });
+
+    return likeCount;
+  }
+
+  async listMostLiked(eventId: GenericId, limit: number): Promise<Memory[]> {
+    const memories = await this.manager().findMany({
+      where: { eventId: UniqueEntityID.raw(eventId), hidden: false, likeCount: { gt: 0 } },
+      orderBy: [{ likeCount: 'desc' }, ...MOST_LIKED_TIEBREAKER],
+      take: limit,
+      include: { file: true },
+    });
+
+    return memories.map(this.mapper.toDomain);
   }
 }

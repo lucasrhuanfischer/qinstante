@@ -32,6 +32,10 @@ export interface IMemoryRepository extends IBaseRepository<Memory> {
     eventId: GenericId,
     options?: ListChallengeCompletionsOptions,
   ): Promise<ChallengeCompletion[]>;
+  /** Resolves the like count stored after the increment. */
+  incrementLikeCount(id: GenericId, delta: 1 | -1): Promise<number>;
+  /** Visible memories with at least one like, most liked first, with their files. */
+  listMostLiked(eventId: GenericId, limit: number): Promise<Memory[]>;
 }
 
 export const IMemoryRepositorySymbol = Symbol('IMemoryRepository');

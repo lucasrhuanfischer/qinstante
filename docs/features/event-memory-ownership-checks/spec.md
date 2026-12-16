@@ -1,7 +1,7 @@
 ---
 id: event-memory-ownership-checks
 title: Checagem de dono nas rotas de evento e de memória, e edição de evento pelo organizador
-status: approved
+status: done
 value: alto
 effort: M
 audience: interno
@@ -9,9 +9,9 @@ area: [apps/api, apps/web]
 source: finding
 depends_on: []
 contends_on: [apps/api/src/module/event/useCases/event/updateEvent/updateEvent.service.ts, apps/api/src/module/event/useCases/memory/downloadMemories/downloadMemories.controller.ts, apps/api/src/module/event/useCases/memory/listMemories/listMemories.controller.ts]
-feature: -
+feature: event-memory-ownership-checks
 created: 2026-10-29
-updated: 2026-12-10
+updated: 2026-12-15
 ---
 
 # Checagem de dono nas rotas de evento e de memória, e edição de evento pelo organizador
@@ -91,36 +91,49 @@ Só na branch `api/feat/trial-event-and-passwordless-auth`, fora da `main`:
   `GET`/`PUT /event/:id` (achado 2 da §6 do plano) e recomendou spec própria; a revisão da rodada de
   correção listou as rotas de memória (follow-ups 3 e 4); esta auditoria encontrou `GET /memory` sem guard.
 - **Medição**: o `/test` da feature de trial mediu o delete de memória alheia respondendo 204 antes da
-  correção, com `curl` e e2e ([`report.md`](../docs/features/trial-event-and-passwordless-auth/test/report.md),
-  "Fora do escopo", item 3).
+  correção, com `curl` e e2e ([`report.md`](../trial-event-and-passwordless-auth/test/report.md),
+  "Fora do escopo", item 3; o relatório só existe na branch do trial).
 - **Medição do bug de edição**: no `/test` da feature de trial, salvar a edição pelo painel respondeu 400
   "usuário informado não é válido" para organizador comum, em trial e em evento pago. O mesmo `PUT` por
   `curl` funcionou. O relatório registra que a tela de edição, o `update` do service e o `userId` do DTO não
   mudaram em relação à `main`, e pede para reproduzir na `main` antes de corrigir
-  ([`report.md`](../docs/features/trial-event-and-passwordless-auth/test/report.md), "Fora do escopo",
-  item 1, e critério "Editar o trial não tira o trial").
+  ([`report.md`](../trial-event-and-passwordless-auth/test/report.md), "Fora do escopo",
+  item 1, e critério "Editar o trial não tira o trial"; só na branch do trial).
 - **Norma**: o OWASP API Security Top 10 2023 põe "Broken Object Level Authorization" em primeiro lugar e
   recomenda checar, em toda função que usa um id vindo do cliente, se o usuário logado pode fazer aquela
-  ação naquele registro. Nota [`research/api-authorization-and-webhooks.md`](research/api-authorization-and-webhooks.md).
+  ação naquele registro. Nota [`research/api-authorization-and-webhooks.md`](../../../specs/research/api-authorization-and-webhooks.md).
 - **A pesquisar**: o que a LGPD e a ANPD dizem sobre incidente com dado pessoal exposto por falha de
   controle de acesso. Não é parecer jurídico; precisa de advogado se virar incidente.
 
 ## Proposta — corte de MVP
 
-- [ ] `GET /event/:id` e `PUT /event/:id` respondem 404 para evento de outra conta; admin continua
+> **Entregue em 2026-12-11** pela PR #16 (merge `5306226`, `CI ok` verde). Conferido na `main` `fa0d3ed`
+> em 2026-12-15: `findEventById.service.ts:18`, `updateEvent.service.ts:39-42`,
+> `findMemoryById.service.ts:29-33`, `updateMemory.service.ts:33-37`, `updateBulkMemory.service.ts:42`,
+> `JwtUserOrEventAuthGuard` em `listMemories.controller.ts:17` e `downloadMemories.controller.ts:13`, posse no
+> download em `downloadMemories.service.ts:78-100`. Há e2e por rota em `useCases/**/*.controller.e2e-spec.ts`; o
+> de `updateEvent` manda `multipart` (linhas 61-63). O deploy da API desse merge falhou no smoke de
+> `/health-check`. O deploy seguinte (`ba8fc13`, PR #20) passou e leva o mesmo código.
+>
+> **Deriva, com a spec curta demais:** o pipeline estendeu a checagem a `DELETE /event/:id`
+> (`deleteEvent.service.ts:19`), `PUT /event/:eventId/config/:id` (`updateEventConfig.service.ts:30`) e
+> `GET /event/guest/:id`, que tinham o mesmo defeito. Para o admin, `PUT /event/:id` usa o `userId` do corpo
+> (`updateEvent.controller.ts:40`) e o service mantém o dono quando ele vem vazio.
+
+- [x] `GET /event/:id` e `PUT /event/:id` respondem 404 para evento de outra conta; admin continua
       acessando qualquer evento.
-- [ ] `GET /memory/:id`, `PUT /memory/:id` e `PUT /memory/bulk` respondem 404 quando alguma memória é de
+- [x] `GET /memory/:id`, `PUT /memory/:id` e `PUT /memory/bulk` respondem 404 quando alguma memória é de
       evento de outra conta, com o mesmo padrão do delete; admin isento.
-- [ ] `GET /memory` exige autenticação: o organizador dono (ou admin) lista tudo do evento; o convidado
+- [x] `GET /memory` exige autenticação: o organizador dono (ou admin) lista tudo do evento; o convidado
       lista só as fotos visíveis do evento do próprio token. Sem token, 401.
-- [ ] `POST /memory/download` exige autenticação: o organizador dono (ou admin) baixa as memórias dos
+- [x] `POST /memory/download` exige autenticação: o organizador dono (ou admin) baixa as memórias dos
       próprios eventos; o convidado baixa só fotos visíveis do evento do token. Sem token, 401. O bloqueio
       do trial continua.
-- [ ] O organizador comum salva a edição do próprio evento pelo painel, em trial e em evento pago, sem o 400
+- [x] O organizador comum salva a edição do próprio evento pelo painel, em trial e em evento pago, sem o 400
       "usuário informado não é válido". Antes de corrigir, o bug é reproduzido na `main`; se não
       reproduzir lá, a causa está na branch do trial e vira correção nela.
-- [ ] O painel e a galeria do convidado continuam funcionando sem mudança visível para quem é dono.
-- [ ] e2e por rota: dono, outra conta, admin e, nas rotas que o convidado usa, convidado de outro evento.
+- [x] O painel e a galeria do convidado continuam funcionando sem mudança visível para quem é dono.
+- [x] e2e por rota: dono, outra conta, admin e, nas rotas que o convidado usa, convidado de outro evento.
       Em `PUT /event/:id`, também o corpo `multipart` que o painel manda para organizador comum.
 
 ### Regras de negócio
@@ -133,9 +146,9 @@ Só na branch `api/feat/trial-event-and-passwordless-auth`, fora da `main`:
 
 ### Fora do corte
 
-- `StripeWebhookGuard` no webhook de pagamento: [`stripe-webhook-authentication`](stripe-webhook-authentication.md)
+- `StripeWebhookGuard` no webhook de pagamento: [`stripe-webhook-authentication`](../../../specs/stripe-webhook-authentication.md)
   (`deferred` desde 2026-10-29).
-- Limite de requisições no upload do convidado e nas rotas de auth: [`magic-link-rate-limit`](magic-link-rate-limit.md)
+- Limite de requisições no upload do convidado e nas rotas de auth: [`magic-link-rate-limit`](../../../specs/magic-link-rate-limit.md)
   cobre só o magic link.
 - Auditoria das demais rotas fora de `event` e `memory` (usuário, plano, pagamento). Se aparecer algo, vira
   achado.

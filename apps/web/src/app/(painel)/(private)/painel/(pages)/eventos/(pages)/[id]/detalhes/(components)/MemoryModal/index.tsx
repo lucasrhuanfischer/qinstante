@@ -1,8 +1,9 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { LeftOutlined, RightOutlined, CloseOutlined } from '@ant-design/icons';
 import { Polaroid } from '@/shared/components/common/Pollaroid';
 import { MemoryDTO } from '@/shared/types/dtos';
+import { cn } from '@/shared/utils/helpers/cn';
 
 interface MemoryModalProps {
     currentMemory: MemoryDTO;
@@ -11,7 +12,13 @@ interface MemoryModalProps {
     onNavigate: (memory: MemoryDTO) => void;
     toolBar?: React.ReactNode;
     showDownloadButton?: boolean;
+    footer?: React.ReactNode;
+    photoOverlay?: React.ReactNode;
+    onPhotoDoubleTap?: () => void;
 }
+
+const DOUBLE_TAP_WINDOW_MS = 300;
+const DOUBLE_TAP_MAX_DISTANCE_PX = 30;
 
 export const MemoryModal: React.FC<MemoryModalProps> = ({
     currentMemory,
@@ -20,8 +27,31 @@ export const MemoryModal: React.FC<MemoryModalProps> = ({
     onNavigate,
     toolBar,
     showDownloadButton = false,
+    footer,
+    photoOverlay,
+    onPhotoDoubleTap,
 }) => {
     const [mounted, setMounted] = useState(false);
+    const lastTapRef = useRef<{ time: number; x: number; y: number } | null>(null);
+
+    // onDoubleClick is unreliable on touch screens, so two close pointer releases count as a double tap.
+    const handlePhotoPointerUp = (e: React.PointerEvent) => {
+        if (!onPhotoDoubleTap || (e.target as HTMLElement).closest('button')) return;
+
+        const last = lastTapRef.current;
+        const isDoubleTap =
+            !!last &&
+            e.timeStamp - last.time <= DOUBLE_TAP_WINDOW_MS &&
+            Math.hypot(e.clientX - last.x, e.clientY - last.y) <= DOUBLE_TAP_MAX_DISTANCE_PX;
+
+        if (isDoubleTap) {
+            lastTapRef.current = null;
+            onPhotoDoubleTap();
+            return;
+        }
+
+        lastTapRef.current = { time: e.timeStamp, x: e.clientX, y: e.clientY };
+    };
 
     const { previousMemory, nextMemory, currentIndex } = useMemo(() => {
         const index = allPhotos.findIndex(photo => photo.id === currentMemory.id);
@@ -100,7 +130,15 @@ export const MemoryModal: React.FC<MemoryModalProps> = ({
             )}
 
             <div className="relative max-w-[90vw] max-h-[90vh] flex flex-col items-center justify-center gap-4">
-                <Polaroid memory={currentMemory} showDownloadButton={showDownloadButton} />
+                <div
+                    className={cn('relative', onPhotoDoubleTap && 'touch-manipulation select-none')}
+                    onPointerUp={onPhotoDoubleTap ? handlePhotoPointerUp : undefined}
+                >
+                    <Polaroid memory={currentMemory} showDownloadButton={showDownloadButton} />
+                    {photoOverlay && <div className="pointer-events-none absolute inset-0">{photoOverlay}</div>}
+                </div>
+
+                {footer}
 
                 {toolBar && (
                     <div className="flex items-center justify-center gap-4 border-2 border-soft-gold 2 px-2 py-1 rounded-full">

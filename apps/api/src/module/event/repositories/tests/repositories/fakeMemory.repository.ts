@@ -9,4 +9,6 @@ export class FakeMemoryRepository extends FakeBaseRepository<Memory> implements 
   findAllForDownload = jest.fn();
   findCompletedChallengeIds = jest.fn();
   listChallengeCompletions = jest.fn();
+  incrementLikeCount = jest.fn();
+  listMostLiked = jest.fn();
 }

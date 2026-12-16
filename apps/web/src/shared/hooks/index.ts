@@ -18,3 +18,5 @@ export * from './useOrganizerChallengeRanking';
 export * from './useCurrentChallenge';
 export * from './useGuestChallengeRanking';
 export * from './useEventGuestCount';
+export * from './useToggleMemoryLike';
+export * from './useHasLikedMemories';

@@ -55,6 +55,7 @@ export class CreateEventService {
       challengesEnabled,
       challengePrize: (challengesEnabled && dto.challengePrize?.trim()) || null,
       challengeMode: dto.challengeMode ?? ChallengeModeEnum.LIST,
+      likesEnabled: dto.likesEnabled ?? true,
       startAt: startOfDay(dto.startAt),
       endAt: endOfDay(dto.endAt),
       userId: UniqueEntityID.create(userId),

@@ -1,7 +1,7 @@
 ---
 id: web-seo-baseline
 title: SEO base da web (indexação, metadata e dados estruturados)
-status: in-progress
+status: done
 value: médio
 effort: P
 audience: organizador
@@ -11,7 +11,7 @@ depends_on: []
 contends_on: [apps/web/src/app/(home)/components/Home.tsx, apps/web/src/shared/seo/metadata.ts, apps/web/src/app/(painel)/(public)/entrar/layout.tsx]
 feature: web-seo-baseline
 created: 2026-10-22
-updated: 2026-10-29
+updated: 2026-12-15
 ---
 
 
@@ -80,7 +80,7 @@ Na branch `api/feat/trial-event-and-passwordless-auth`, conferido no código em 
 
 Medido pelo `/test` em 2026-10-29: 19 de 20 critérios passaram, Lighthouse SEO mobile da home 100, os quatro
 blocos JSON-LD sem erro no Schema Markup Validator
-([`report.md`](../docs/features/web-seo-baseline/test/report.md)).
+([`report.md`](test/report.md)).
 
 **Lacuna:** nenhuma no corte. Falta o merge na `main` e as verificações que só existem depois do deploy.
 
@@ -94,7 +94,7 @@ blocos JSON-LD sem erro no Schema Markup Validator
 - **Uso/negócio:** não há dado de tráfego orgânico nem Search Console configurado no código. O efeito
   esperado é a busca pela marca levar à home e o link de evento compartilhado mostrar o evento certo. Não há
   efeito medido em receita.
-- **Provedor:** nota [`research/seo-platform-requirements.md`](research/seo-platform-requirements.md),
+- **Provedor:** nota [`research/seo-platform-requirements.md`](../../../specs/research/seo-platform-requirements.md),
   com fontes do Google Search Central, Meta, Vercel e Lighthouse:
   - o rich result de FAQ não aparece no Google desde 2026-05-07, então o `FAQPage` não rende resultado
     visível no Google;
@@ -108,7 +108,17 @@ blocos JSON-LD sem erro no Schema Markup Validator
 
 ## Proposta — corte de MVP
 
-Tudo construído na branch, fora da `main`:
+> **Entregue em 2026-10-29** pela PR #7 (merge `2cb46b4`, `CI ok` e deploy da API verdes). Conferido na `main`
+> `fa0d3ed` em 2026-12-15: `apps/web/src/app/{sitemap,robots,manifest}.ts`, `X-Robots-Tag` em
+> `next.config.ts:38`, FAQ com fonte única em `(home)/components/Faq/faqItems.ts`, JSON-LD em
+> `src/shared/seo/structuredData.ts`, `pb-32 sm:pb-40` no hero (`Home.tsx:85`) e a regra de indexação no
+> `apps/web/CLAUDE.md:101-103`.
+>
+> **Deriva:** o item do `noindex` em `/entrar/magic` não está na `main`, porque a rota do magic link só existe
+> na branch do trial. O SEO saiu da branch do trial antes do merge, e o item segue com
+> `trial-event-and-passwordless-auth`.
+
+Tudo na `main` desde a PR #7, menos o `noindex` do magic link (ver a deriva acima):
 
 - [x] O sitemap lista só páginas públicas indexáveis, com URL absoluta.
 - [x] O robots.txt bloqueia o painel e a API, aponta o sitemap e deixa as páginas de evento rastreáveis.
@@ -127,7 +137,7 @@ Tudo construído na branch, fora da `main`:
 - [x] O `og:url` de cada página pública aponta para ela mesma. A página de evento não emite `og:url` (DS1).
 - [x] `/entrar` e `/cadastro` têm canonical e descrição próprios.
 - [x] A description da home cita os termos de busca (casamento, fotos dos convidados, QR code).
-- [x] O fluxo de magic link (`/entrar/magic`) sai com `noindex`.
+- [ ] O fluxo de magic link (`/entrar/magic`) sai com `noindex`. Segue com o trial.
 - [x] O manifest usa a mesma cor de tema do site e tem também um ícone de 192 px.
 - [x] `apps/web/CLAUDE.md` descreve a regra de indexação de `/entrar` e `/cadastro` e as peças de SEO.
 
@@ -165,7 +175,7 @@ Tudo construído na branch, fora da `main`:
   indexáveis por escolha do organizador.
 - `lastmod` real no sitemap.
 - Configuração do Search Console e do domínio (`docs/PRE-PRODUCTION.md` §7).
-- Correções pontuais registradas no [`BACKLOG.md`](BACKLOG.md#achados-correções-pontuais-não-specs): chunk
+- Correções pontuais registradas no [`BACKLOG.md`](../../../specs/BACKLOG.md#achados-correções-pontuais-não-specs): chunk
   de 810 KB com o barrel do antd na home, duas meta robots em `/_not-found`, aviso de hidratação do
   `<details>` do FAQ, id aleatório do `InstagramEmbed`, e as duas decisões visuais do hero que o usuário
   aceitou como estão (pouca foto de 640 a 767 px e véu sobre os rostos no desktop).

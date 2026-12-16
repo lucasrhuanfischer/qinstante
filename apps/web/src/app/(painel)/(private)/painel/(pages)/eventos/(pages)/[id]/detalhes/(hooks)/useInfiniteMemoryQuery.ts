@@ -7,14 +7,15 @@ export const INFINITE_MEMORY_QUERY_KEY = 'infinite_memory_query_key';
 interface UseInfiniteMemoryQueryProps extends Omit<ListPaginatedMemoryRequest, 'page' | 'eventId'> {
     eventId?: string;
     limit?: number;
+    live?: boolean;
 }
 
 export const useInfiniteMemoryQuery = (props: UseInfiniteMemoryQueryProps) => {
-    const { eventId, limit = 20, order, orderBy, hidden, ...rest } = props;
+    const { eventId, limit = 20, order, orderBy, hidden, live = true, ...rest } = props;
     const { client } = useApi();
 
     return useInfiniteQuery({
-        queryKey: [INFINITE_MEMORY_QUERY_KEY, eventId, limit, order, orderBy, hidden, rest],
+        queryKey: [INFINITE_MEMORY_QUERY_KEY, eventId, limit, order, orderBy, hidden, live, rest],
         queryFn: ({ pageParam = 1 }) => {
             if (!eventId) {
                 return { data: [], meta: { total: 0, page: 0, limit: 0, pages: 0, hasNextPage: false } };
@@ -37,8 +38,8 @@ export const useInfiniteMemoryQuery = (props: UseInfiniteMemoryQueryProps) => {
         },
         placeholderData: previousData => previousData,
         initialPageParam: 1,
-        refetchInterval: 1 * 60 * 1000, // 1 minute
-        refetchOnWindowFocus: true,
+        refetchInterval: live ? 1 * 60 * 1000 : false,
+        refetchOnWindowFocus: live,
         refetchOnMount: true,
         enabled: !!eventId,
     });

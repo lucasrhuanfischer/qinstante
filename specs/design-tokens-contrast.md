@@ -39,7 +39,8 @@ Na `main` (`239008f`) e na branch da feature de trial, conferido em 2026-10-29:
 
 Medido no navegador pelo `/test` da feature de trial, em 2026-10-29
 ([`report.md`](../docs/features/trial-event-and-passwordless-auth/test/report.md) e
-[`review.md`](../docs/features/trial-event-and-passwordless-auth/review/review.md), rodada de correção):
+[`review.md`](../docs/features/trial-event-and-passwordless-auth/review/review.md), rodada de correção; os dois
+arquivos só existem na branch `api/feat/trial-event-and-passwordless-auth`):
 
 | texto | contraste | onde |
 |-------|-----------|------|

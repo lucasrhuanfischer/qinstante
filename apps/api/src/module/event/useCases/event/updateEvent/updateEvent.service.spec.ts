@@ -242,6 +242,35 @@ describe('UpdateEventService', () => {
     expect(eventRepoMock.update).toHaveBeenCalledWith(expect.objectContaining({ status: event.status }));
   });
 
+  describe('likes', () => {
+    const ownerId = faker.string.uuid();
+
+    const execute = (event: ReturnType<typeof fakeEvent>, overrides = {}) => {
+      eventRepoMock.findCompleteById.mockResolvedValueOnce(event);
+      eventRepoMock.update.mockResolvedValueOnce(event.id.toValue());
+
+      return service.execute({ id: event.id.toValue(), userId: ownerId, ...overrides });
+    };
+
+    it('should keep likes on when the field is not sent', async () => {
+      await execute(fakeEvent({ userId: ownerId, likesEnabled: true }));
+
+      expect(eventRepoMock.update.mock.calls[0][0].likesEnabled).toBe(true);
+    });
+
+    it('should keep likes off when the field is not sent', async () => {
+      await execute(fakeEvent({ userId: ownerId, likesEnabled: false }));
+
+      expect(eventRepoMock.update.mock.calls[0][0].likesEnabled).toBe(false);
+    });
+
+    it('should turn likes off when the organizer asks', async () => {
+      await execute(fakeEvent({ userId: ownerId, likesEnabled: true }), { likesEnabled: false });
+
+      expect(eventRepoMock.update.mock.calls[0][0].likesEnabled).toBe(false);
+    });
+  });
+
   describe('challenges', () => {
     const ownerId = faker.string.uuid();
 

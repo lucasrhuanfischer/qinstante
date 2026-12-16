@@ -2,15 +2,23 @@ import { cn } from '@/shared/utils';
 import { MemoryDTO } from '@/shared/types/dtos';
 import { CheckCircleIcon, EyeCloseIcon } from '@/shared/icons';
 import { ProgressiveImage } from '@/shared/components/common/ProgressiveImage';
+import { LikeCountPill } from '@/shared/components/common/LikeCountPill';
 
 interface PhotoItemProps {
     photo: MemoryDTO;
     selectedPhotos: string[];
     isSelectMode: boolean;
     handlePhotoClick: (photo: MemoryDTO) => void;
+    showLikes?: boolean;
 }
 
-export const PhotoItem = ({ photo, selectedPhotos, isSelectMode, handlePhotoClick }: PhotoItemProps) => {
+export const PhotoItem = ({
+    photo,
+    selectedPhotos,
+    isSelectMode,
+    handlePhotoClick,
+    showLikes = false,
+}: PhotoItemProps) => {
     const isSelected = selectedPhotos.includes(photo.id);
 
     return (
@@ -35,6 +43,8 @@ export const PhotoItem = ({ photo, selectedPhotos, isSelectMode, handlePhotoClic
                 className={cn('rounded-lg', isSelected && 'opacity-40')}
                 containerClassName="w-full h-full"
             />
+
+            {showLikes && <LikeCountPill count={photo.likeCount} />}
 
             {isSelectMode && (
                 <div

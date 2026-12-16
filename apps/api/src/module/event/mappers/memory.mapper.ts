@@ -12,6 +12,11 @@ export interface MemoryModelWithRelations extends MemoryModel {
   file?: FileModelWithRelations;
 }
 
+export interface MemoryViewer {
+  guestId?: string | null;
+  likedMemoryIds: Set<string>;
+}
+
 class BaseMemoryMapper extends Mapper<Memory, MemoryModelWithRelations, MemoryDTO> {
   toDomain(memory: MemoryModelWithRelations): Memory {
     return Memory.create(
@@ -25,6 +30,7 @@ class BaseMemoryMapper extends Mapper<Memory, MemoryModelWithRelations, MemoryDT
         ipAddress: IpAddress.create(memory.ipAddress),
         message: memory.message,
         hidden: memory.hidden,
+        likeCount: memory.likeCount,
         createdAt: memory.createdAt,
         updatedAt: memory.updatedAt,
         deletedAt: memory.deletedAt,
@@ -34,7 +40,9 @@ class BaseMemoryMapper extends Mapper<Memory, MemoryModelWithRelations, MemoryDT
     );
   }
 
-  toPersistence(memory: Memory): MemoryModel {
+  // The like counter only changes through atomic increments; writing it back here would overwrite likes
+  // recorded between reading the memory and saving it (e.g. when the organizer hides a photo).
+  toPersistence(memory: Memory): Omit<MemoryModel, 'likeCount'> {
     return {
       id: memory.id.toValue(),
       eventId: memory.eventId.toValue(),
@@ -62,10 +70,21 @@ class BaseMemoryMapper extends Mapper<Memory, MemoryModelWithRelations, MemoryDT
       description: memory.description,
       message: memory.message,
       hidden: memory.hidden,
+      likeCount: memory.likeCount,
+      likedByMe: false,
+      isMine: false,
       createdAt: memory.createdAt,
       updatedAt: memory.updatedAt,
       deletedAt: memory.deletedAt,
       file: FileMapper.toDTOOrNull(memory.file),
+    };
+  }
+
+  toViewerDTO(memory: Memory, viewer: MemoryViewer): MemoryDTO {
+    return {
+      ...this.toDTO(memory),
+      likedByMe: viewer.likedMemoryIds.has(memory.id.toValue()),
+      isMine: memory.isOwnedByGuest(viewer.guestId),
     };
   }
 }

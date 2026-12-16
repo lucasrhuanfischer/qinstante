@@ -249,4 +249,46 @@ describe('DownloadMemoriesService', () => {
       expect(fileStoreServiceMock.getFile).not.toHaveBeenCalled();
     });
   });
+
+  describe('handleMultipleMemories', () => {
+    const readAll = async (stream: Readable): Promise<Buffer> => {
+      const chunks: Buffer[] = [];
+      for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+      return Buffer.concat(chunks);
+    };
+
+    it('should name the zip and its entries with the given options', async () => {
+      const memories = [fakeMemory(), fakeMemory()];
+      memories[0].file = fakeFile({ name: 'first.jpg' });
+      memories[1].file = fakeFile({ name: 'second.jpg' });
+      fileStoreServiceMock.getFile.mockImplementation(async () => createMockReadableStream());
+
+      const result = await service.handleMultipleMemories(
+        memories,
+        {},
+        {
+          filename: 'mais-curtidas.zip',
+          entryName: (memory, index) => `${String(index + 1).padStart(2, '0')}_${memory.file.name}`,
+        },
+      );
+
+      const zip = await readAll(result.stream);
+      expect(result.filename).toBe('mais-curtidas.zip');
+      expect(result.contentType).toBe('application/zip');
+      expect(zip.includes('01_first.jpg')).toBe(true);
+      expect(zip.includes('02_second.jpg')).toBe(true);
+    });
+
+    it('should keep the default zip and entry names without options', async () => {
+      const memories = [fakeMemory()];
+      memories[0].file = fakeFile({ name: 'photo.jpg' });
+      fileStoreServiceMock.getFile.mockImplementation(async () => createMockReadableStream());
+
+      const result = await service.handleMultipleMemories(memories, {});
+
+      const zip = await readAll(result.stream);
+      expect(result.filename).toBe('memories.zip');
+      expect(zip.includes(`${memories[0].id.toValue()}_photo.jpg`)).toBe(true);
+    });
+  });
 });
