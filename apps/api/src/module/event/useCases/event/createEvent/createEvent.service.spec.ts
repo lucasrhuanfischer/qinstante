@@ -204,6 +204,22 @@ describe('CreateEventService', () => {
     expect(seedDefaultChallengesMock.execute).toHaveBeenCalledWith({ eventId: result.id });
   });
 
+  it('should turn likes on by default', async () => {
+    eventRepoMock.save.mockImplementationOnce(async (event) => event);
+
+    await service.execute(makePayload());
+
+    expect(eventRepoMock.save.mock.calls[0][0].likesEnabled).toBe(true);
+  });
+
+  it('should keep likes off when the organizer turns them off', async () => {
+    eventRepoMock.save.mockImplementationOnce(async (event) => event);
+
+    await service.execute(makePayload({ likesEnabled: false }));
+
+    expect(eventRepoMock.save.mock.calls[0][0].likesEnabled).toBe(false);
+  });
+
   it('should not seed challenges when the organizer turns them off', async () => {
     const payload = makePayload({ challengesEnabled: false });
 

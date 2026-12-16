@@ -119,6 +119,7 @@ export class UpdateEventService {
         challengesEnabled: coalesce(dto.challengesEnabled, currentEvent.challengesEnabled),
         challengePrize: currentEvent.challengePrize,
         challengeMode: coalesce(dto.challengeMode, currentEvent.challengeMode),
+        likesEnabled: coalesce(dto.likesEnabled, currentEvent.likesEnabled),
         config: currentEvent.config,
         accesses: currentEvent.accesses,
       },
