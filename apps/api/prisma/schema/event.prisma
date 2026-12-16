@@ -3,6 +3,7 @@ model EventModel {
   userId         String    @map("user_id") @db.Uuid
   fileId         String?   @unique @map("file_id") @db.Uuid
   paymentId      String?   @unique @map("payment_id") @db.Uuid
+  couponId       String?   @map("coupon_id") @db.Uuid
   name           String
   slug           String
   status         String    @default("draft")
@@ -27,6 +28,7 @@ model EventModel {
   user    UserModel     @relation(fields: [userId], references: [id])
   file    FileModel?    @relation(fields: [fileId], references: [id])
   payment PaymentModel? @relation(fields: [paymentId], references: [id])
+  coupon  CouponModel?  @relation(fields: [couponId], references: [id])
 
   accesses   EventAccessModel[]
   memories   MemoryModel[]
@@ -35,6 +37,7 @@ model EventModel {
 
   @@unique([slug], map: "event_slug_unique_active")
   @@index([userId])
+  @@index([couponId])
   @@index([slug])
   @@index([createdAt])
   @@map("event")
