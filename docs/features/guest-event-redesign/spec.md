@@ -1,7 +1,7 @@
 ---
 id: guest-event-redesign
 title: Novo layout da experiência do convidado (início, galeria e ranking)
-status: in-progress
+status: done
 value: médio
 effort: M
 audience: convidado
@@ -10,7 +10,7 @@ source: user
 depends_on: [guest-challenges-ranking]
 contends_on: []
 feature: guest-event-redesign
-updated: 2026-12-11
+updated: 2026-12-15
 ---
 
 # Novo layout da experiência do convidado (início, galeria e ranking)
@@ -48,22 +48,29 @@ celular. O ranking abre num modal simples, e a galeria repete o mesmo cabeçalho
   número aparece só no painel, para o organizador do evento e para o admin, com o rótulo "Convidados
   identificados".
 - Os protótipos aprovados estão em
-  [`docs/features/guest-event-redesign/mockups/`](../docs/features/guest-event-redesign/mockups/) (HTML
+  [`docs/features/guest-event-redesign/mockups/`](mockups/) (HTML
   estático, abrir no navegador em 375 px).
 
 ## Proposta — corte de MVP
 
-- [ ] Início do convidado: barra do topo com logo no centro e ícone pequeno de modo escuro; capa com a foto
+> **Entregue em 2026-12-11.** A PR #18 entrou na branch da `guest-challenges-ranking` (merge `ff890bd`, `CI ok`
+> verde no `pull_request`) e chegou à `main` pela PR #19 (merge `b628f06`). Conferido na `main` `fa0d3ed` em
+> 2026-12-15: filtros `fromChallenge` e `mine` em `listMemories.dto.ts`, `pointsToPodium` no domínio de
+> desafio, rota de contagem em `countEventGuests.controller.ts`, e na Web `GuestCover`, `GuestDock`,
+> `GalleryHeader`, `GalleryFilters`, `RankingCard` e `RankingSheet` em
+> `apps/web/src/app/(event)/(private)/evento/[slug]/(components)/`, mais a contagem no `EventHeader` do painel.
+
+- [x] Início do convidado: barra do topo com logo no centro e ícone pequeno de modo escuro; capa com a foto
       do evento em largura total, nome e data sobre a foto; descrição abaixo; cartão de posição no ranking
       (identificado) ou cartão "Participar" (anônimo, desafios ligados); cartão compacto do desafio atual.
-- [ ] Barra fixa inferior com "Tirar foto" em destaque no centro, "Ver fotos" (ou "Início", na galeria) à
+- [x] Barra fixa inferior com "Tirar foto" em destaque no centro, "Ver fotos" (ou "Início", na galeria) à
       esquerda e "Da galeria" à direita, no lugar dos dois botões grandes e da barra atual.
-- [ ] Galeria: cabeçalho compacto (miniatura da capa, nome, total de fotos, posição no ranking quando
+- [x] Galeria: cabeçalho compacto (miniatura da capa, nome, total de fotos, posição no ranking quando
       identificado), filtros "Todas", "Desafios" e "Minhas", grade de 3 colunas de ponta a ponta e selo de
       troféu nas fotos de desafio.
-- [ ] Ranking em folha que sobe de baixo: prêmio em destaque, pódio dos 3 primeiros, lista do 4º ao 10º e a
+- [x] Ranking em folha que sobe de baixo: prêmio em destaque, pódio dos 3 primeiros, lista do 4º ao 10º e a
       linha fixa do convidado com a posição, os pontos e quantos faltam para o pódio.
-- [ ] Painel do organizador e do admin: contagem de "Convidados identificados" do evento.
+- [x] Painel do organizador e do admin: contagem de "Convidados identificados" do evento.
 
 ### Regras de negócio
 

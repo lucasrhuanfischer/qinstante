@@ -55,7 +55,7 @@ montado.
 
 - `GET`/`PUT /event/:id`, `GET`/`PUT /memory/:id`, `PUT /memory/bulk`, `GET /memory` e
   `POST /memory/download` recebem ids do cliente sem a checagem que o OWASP descreve. Spec
-  [`event-memory-ownership-checks`](../event-memory-ownership-checks.md).
+  [`event-memory-ownership-checks`](../../docs/features/event-memory-ownership-checks/spec.md).
 - O webhook de pagamento não verifica a origem nem na Web nem na API. O `StripeWebhookGuard` existente
   compara um segredo compartilhado entre Vercel e API, que não é a assinatura da Stripe. Spec
   [`stripe-webhook-authentication`](../stripe-webhook-authentication.md).

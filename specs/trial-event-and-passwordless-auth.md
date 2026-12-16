@@ -100,7 +100,7 @@ Na Web:
 - `apps/web/src/shared/context/EventContext.tsx:29` — frase própria para `TRIAL_ACCESS_EXPIRED`.
 
 Testes medidos pelo `/test` em 2026-10-29: 190 testes unitários, e2e 47 de 47 em série, `pnpm check` verde
-([`report.md`](../docs/features/trial-event-and-passwordless-auth/test/report.md)).
+([`report.md`](../docs/features/trial-event-and-passwordless-auth/test/report.md), só na branch da feature).
 
 **Lacuna:** nenhuma no corte. Falta o merge na `main`. Os achados que ficaram fora estão em "Fora do corte".
 
@@ -116,7 +116,7 @@ Testes medidos pelo `/test` em 2026-10-29: 190 testes unitários, e2e 47 de 47 e
   senha acessada por magic link, testa a aplicação com limites e depois converte em pago. A entrevista do
   `/write` fechou as decisões de 2026-10-22; o `/analyze` (D1 a D6) e o `/review` (R1 a R4) fecharam as
   demais.
-- **Contrato**: [`docs/contrato-trial-funnel.md`](../docs/contrato-trial-funnel.md), documento anterior à
+- **Contrato**: [`docs/contrato-trial-funnel.md`](../docs/contrato-trial-funnel.md) (só na branch da feature), documento anterior à
   implementação. A revisão registrou que parte dele está desatualizada (por exemplo, "400/401" no verify).
 - **Uso/negócio**: não há dado do funil atual. A medição passa a sair do banco (ver "Sinais de pronto").
 - **Mercado**: não pesquisado. O usuário manteve os números do trial (10 fotos, 7 dias) sem comparação com
@@ -210,7 +210,7 @@ código.
 - Limite de envio nos endpoints de magic link e de cadastro sem senha:
   [`magic-link-rate-limit`](magic-link-rate-limit.md).
 - Checagem de dono em `GET`/`PUT /event/:id`, nas rotas de memória do organizador e no download, e o 400 ao
-  editar evento pelo painel: [`event-memory-ownership-checks`](event-memory-ownership-checks.md).
+  editar evento pelo painel: [`event-memory-ownership-checks`](../docs/features/event-memory-ownership-checks/spec.md).
 - `StripeWebhookGuard` aplicado ao webhook de pagamento (D5):
   [`stripe-webhook-authentication`](stripe-webhook-authentication.md), adiada (`deferred`) pelo usuário em
   2026-10-29.
@@ -245,7 +245,7 @@ código.
   backlog).
 - **Contas sem senha ampliam o alcance de falhas de posse que já existem na `main`.** Qualquer conta logada
   lê ou edita evento alheio pelo id e altera memórias de outros eventos
-  ([`event-memory-ownership-checks`](event-memory-ownership-checks.md)). O `/cadastro` já cria conta na
+  ([`event-memory-ownership-checks`](../docs/features/event-memory-ownership-checks/spec.md)). O `/cadastro` já cria conta na
   hora, então o trial não cria a falha, mas facilita a conta.
 - **Conversão forjável.** O webhook de pagamento não tem guard aplicado (D5). Quem chamar a rota com um
   `checkout.session.completed` e o id da própria sessão publica o evento sem pagar, inclusive um trial

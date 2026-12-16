@@ -1,7 +1,7 @@
 ---
 id: guest-photo-likes
 title: Curtidas nas fotos da galeria do convidado
-status: approved
+status: in-progress
 value: médio
 effort: M
 audience: convidado
@@ -9,7 +9,7 @@ area: [apps/api, apps/web]
 source: user
 depends_on: [guest-identity]
 contends_on: [apps/web/src/app/(event)/(private)/evento/[slug]/(components)/GuestIdentityForm/index.tsx, apps/web/src/app/(painel)/(private)/painel/(pages)/eventos/(pages)/[id]/detalhes/(components)/MemoryModal/index.tsx, apps/api/src/module/event/repositories/implementations/memory.repository.ts]
-feature: -
+feature: guest-photo-likes
 created: 2026-12-15
 updated: 2026-12-15
 ---

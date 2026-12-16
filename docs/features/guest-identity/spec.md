@@ -1,7 +1,7 @@
 ---
 id: guest-identity
 title: Identificação do convidado por nome e telefone, com reentrada
-status: approved
+status: done
 value: alto
 effort: M
 audience: convidado
@@ -9,9 +9,9 @@ area: [apps/api, apps/web]
 source: user
 depends_on: [event-memory-ownership-checks]
 contends_on: [apps/api/src/shared/types/user/auth.ts, apps/api/src/module/event/useCases/memory/createMemory/createMemory.service.ts, apps/web/src/shared/context/EventContext.tsx]
-feature: -
+feature: guest-identity
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-15
 ---
 
 # Identificação do convidado por nome e telefone, com reentrada
@@ -21,7 +21,7 @@ updated: 2026-12-10
 Todo convidado que escaneia o QR code do evento recebe a mesma credencial. O Qinstante não sabe quem enviou
 cada foto, e o convidado que limpa o navegador ou troca de celular volta como um estranho. Isso impede
 qualquer recurso que dependa de saber quem é o convidado: pontuar desafios e montar um ranking (a
-[`guest-challenges-ranking`](guest-challenges-ranking.md), motivo desta spec), mostrar "minhas fotos" ou
+[`guest-challenges-ranking`](../guest-challenges-ranking/spec.md), motivo desta spec), mostrar "minhas fotos" ou
 deixar o convidado apagar a própria foto.
 
 Esta spec cria essa identidade de forma opcional: quem não quiser se identificar continua enviando foto
@@ -50,7 +50,7 @@ anônima, como hoje.
   telefone quando o acesso expira.
 - **Lacuna:** não existe identidade de convidado, nem forma de voltar a ela. Também não há limite de
   requisições na API (nenhum `@nestjs/throttler` nem `@fastify/rate-limit`, ver
-  [`magic-link-rate-limit`](magic-link-rate-limit.md)) e não há página de política de privacidade na Web.
+  [`magic-link-rate-limit`](../../../specs/magic-link-rate-limit.md)) e não há página de política de privacidade na Web.
 
 ## Evidência
 
@@ -66,25 +66,42 @@ anônima, como hoje.
   num salão com rede ruim.
 - **Provedor/lei:** telefone é dado pessoal (LGPD, art. 5º, I); o consentimento precisa ser informado e
   ter finalidade determinada (art. 5º, XII, e art. 8º, §4º); o dado é eliminado quando a finalidade termina
-  (art. 15, I, e art. 16). Detalhes em [`research/guest-gamification.md`](research/guest-gamification.md).
+  (art. 15, I, e art. 16). Detalhes em [`research/guest-gamification.md`](../../../specs/research/guest-gamification.md).
 - **Mercado:** os produtos que não exigem app (Photogala, POV, Kululu, GuestPix) vendem "sem cadastro". Nenhum
-  deles publica como identifica o convidado para pontuar. Nota: [`research/guest-gamification.md`](research/guest-gamification.md).
+  deles publica como identifica o convidado para pontuar. Nota: [`research/guest-gamification.md`](../../../specs/research/guest-gamification.md).
 - **A pesquisar:** quem é o controlador do dado do convidado (o organizador, o Qinstante ou os dois). Pede
   advogado.
 
 ## Proposta — corte de MVP
 
-- [ ] O convidado que quer participar informa nome e telefone e marca um aceite que diz para que o telefone
+> **Entregue em 2026-12-11** pela PR #19 (merge `b628f06`, `CI ok` verde), junto com
+> `guest-challenges-ranking`. Conferido na `main` `fa0d3ed` em 2026-12-15: tabela `event_guest`
+> (`event.prisma:81-101`, migration `20261210180838_event_guest_table`), `POST /event-guest/identify`
+> (`identifyEventGuest.controller.ts`, com `JwtEventAuthGuard` e `EventEndAtGuard`), desclassificação
+> (`disqualifyEventGuest`), job diário de anonimização (`anonymizeExpiredEventGuests.job.ts:12`), service da Web
+> em `apps/web/src/lib/services/eventGuest/service.ts` e o formulário `GuestIdentityForm`. O deploy desse merge
+> falhou no smoke; o seguinte (`ba8fc13`) passou.
+>
+> **Deriva, a confirmar com o usuário:** a PR #22 (merge `bcb22cb`, 2026-12-14) mudou a reentrada. Telefone já
+> cadastrado no evento entra só pelo telefone, sem conferir o nome e sem novo aceite
+> (`identifyEventGuest.service.ts:26-30`), e o limite de tentativas saiu junto com a conferência do nome
+> (commit `808d462`). A mesma PR criou `POST /event-guest/lookup`, que diz se o telefone existe no evento e
+> devolve o nome público (`lookupEventGuest.service.ts`). Os itens 2 e 4 do corte abaixo descrevem a regra
+> original. Como a mudança entrou por PR que o usuário mergeou, a leitura desta auditoria é que a spec ficou
+> para trás. O efeito colateral (quem souber o telefone de um convidado entra como ele, sem limite de
+> tentativa) está no `BACKLOG.md` como pergunta.
+
+- [x] O convidado que quer participar informa nome e telefone e marca um aceite que diz para que o telefone
       serve. A partir daí, o acesso dele carrega a identidade de convidado daquele evento.
-- [ ] O convidado que limpou o navegador ou trocou de celular entra pelo QR code, informa o mesmo nome e
+- [x] O convidado que limpou o navegador ou trocou de celular entra pelo QR code, informa o mesmo nome e
       telefone e volta à mesma identidade, com o que já tinha feito.
-- [ ] Toda foto enviada por um convidado identificado fica vinculada a ele. Quem não se identifica continua
+- [x] Toda foto enviada por um convidado identificado fica vinculada a ele. Quem não se identifica continua
       enviando foto anônima, sem nenhuma mudança no fluxo de hoje.
-- [ ] Depois de um número pequeno de tentativas erradas de reentrada para o mesmo telefone, o evento recusa
+- [x] Depois de um número pequeno de tentativas erradas de reentrada para o mesmo telefone, o evento recusa
       novas tentativas por um tempo, com mensagem em pt-BR.
-- [ ] O organizador pode desclassificar um convidado identificado. O convidado desclassificado continua
+- [x] O organizador pode desclassificar um convidado identificado. O convidado desclassificado continua
       enviando fotos, mas sai de qualquer pontuação.
-- [ ] Quando o acesso do evento expira, o telefone dos convidados daquele evento é anonimizado. O nome
+- [x] Quando o acesso do evento expira, o telefone dos convidados daquele evento é anonimizado. O nome
       continua, porque aparece no ranking congelado e nas fotos.
 
 ### Regras de negócio
@@ -128,13 +145,13 @@ anônima, como hoje.
 ## Riscos e trade-offs
 
 - **Sem limite de requisições na API hoje.** A reentrada é pública e aceita telefone + nome; sem limite,
-  dá para tentar telefones em sequência. O mecanismo que [`magic-link-rate-limit`](magic-link-rate-limit.md)
+  dá para tentar telefones em sequência. O mecanismo que [`magic-link-rate-limit`](../../../specs/magic-link-rate-limit.md)
   vai criar serve aqui. Se ela não estiver pronta, esta spec cria o próprio limite por telefone, e as duas
   precisam convergir.
 - **IP compartilhado no salão.** Qualquer limite por IP derruba a festa. A regra acima já trata.
 - **`GET /memory` sem guard** (`apps/api/src/module/event/useCases/memory/listMemories/listMemories.controller.ts:13-18`).
   Com o vínculo novo, uma resposta que exponha o nome do autor junto com as fotos ocultas vaza mais dado
-  pessoal. Por isso esta spec depende de [`event-memory-ownership-checks`](event-memory-ownership-checks.md).
+  pessoal. Por isso esta spec depende de [`event-memory-ownership-checks`](../event-memory-ownership-checks/spec.md).
   A resposta pública nunca devolve o telefone.
 - **Sem política de privacidade.** A LGPD (art. 9º) pede acesso facilitado às informações do tratamento. O
   aceite com finalidade cobre a coleta, mas o site continua sem a página. Registrar em
@@ -144,7 +161,7 @@ anônima, como hoje.
 - **Atrito.** Um formulário a mais na frente do convidado. Ele aparece só para quem quer participar; o envio
   anônimo não muda.
 - **Bucket S3 de dev.** O `.env` local aponta para o bucket de produção (achado no
-  [`BACKLOG.md`](BACKLOG.md#infra-local-testes-e-processo)). Sem bucket de dev, o `/test` não mede o envio de
+  [`BACKLOG.md`](../../../specs/BACKLOG.md#infra-local-testes-e-processo)). Sem bucket de dev, o `/test` não mede o envio de
   foto vinculada ao convidado.
 
 ## Sinais de pronto

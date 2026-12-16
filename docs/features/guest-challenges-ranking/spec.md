@@ -1,7 +1,7 @@
 ---
 id: guest-challenges-ranking
 title: Desafios fotográficos e ranking para os convidados
-status: approved
+status: done
 value: médio
 effort: G
 audience: convidado
@@ -9,9 +9,9 @@ area: [apps/api, apps/web]
 source: user
 depends_on: [guest-identity]
 contends_on: ["apps/web/src/app/(painel)/(private)/painel/(pages)/eventos/(components)/EventForm/index.tsx", "apps/web/src/app/(painel)/(onboarding)/criar-evento/page.tsx", "apps/web/src/app/(event)/(private)/evento/[slug]/(pages)/page.tsx"]
-feature: -
+feature: guest-challenges-ranking
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-15
 ---
 
 # Desafios fotográficos e ranking para os convidados
@@ -49,7 +49,7 @@ noivos podem anunciar um prêmio para os primeiros colocados.
 - `apps/api/prisma/seeding/plan.ts` — existe um plano só (`event_basic`, R$ 200, 30 dias), e
   `PlanModel` não tem recursos por plano.
 - **Lacuna:** não há desafios, pontuação nem ranking. A identidade do convidado, de que o ranking depende,
-  vem da [`guest-identity`](guest-identity.md).
+  vem da [`guest-identity`](../guest-identity/spec.md).
 
 ## Evidência
 
@@ -70,28 +70,41 @@ noivos podem anunciar um prêmio para os primeiros colocados.
 - **Mercado:** 1 de 5 produtos verificados oferece desafios com pontos e ranking (Photogala), e só nos planos
   pagos de cima (Premium, 69 €, e Deluxe, 119 €). Dois apps anunciam o recurso em loja, mas não foram
   verificados. Nenhum produto brasileiro do painel tem o recurso. É diferencial, não paridade, e por isso o
-  `value` é médio até haver dado de uso. Nota: [`research/guest-gamification.md`](research/guest-gamification.md),
+  `value` é médio até haver dado de uso. Nota: [`research/guest-gamification.md`](../../../specs/research/guest-gamification.md),
   com as fontes https://photogala.net/ e https://www.casamentos.com.br/album-casamento-wedshoots.
 - **Uso/negócio:** efeito esperado em mais fotos por convidado. Não achei número publicado por concorrente.
   A medida vem dos sinais de pronto.
 
 ## Proposta — corte de MVP
 
-- [ ] O organizador liga ou desliga "Desafios e ranking" no cadastro do evento (no onboarding e no
+> **Entregue em 2026-12-11** pela PR #19 (merge `b628f06`, `CI ok` verde). Conferido na `main` `fa0d3ed` em
+> 2026-12-15: migration `20261210185029_challenges`, use cases em `useCases/challenge/` registrados em
+> `challenge.module.ts`, desafios padrão em `challenge.consts.ts:14`, flag ligada por padrão em evento novo
+> (`createEvent.service.ts:51`), telefone só no pódio do organizador
+> (`getOrganizerChallengeRanking.service.ts:64,97`).
+>
+> **Deriva, com a spec atrás do produto:** as PRs #20, #21 e #23 (2026-12-11 a 2026-12-15) mudaram o
+> recurso depois da entrega, todas mergeadas pelo usuário. A PR #20 criou o modo de desafios
+> (`event.challenge_mode`, migration `20261211200000_event_challenge_mode_column`): evento novo usa `list`, uma
+> lista com os próximos cinco desafios para marcar, e evento antigo mantém `draw`, um desafio por vez, como o
+> corte abaixo descreve. A PR #23 passou a pedir o prêmio no onboarding, ligado por um switch que começa
+> desligado (`66e7842`, `212f78e`).
+
+- [x] O organizador liga ou desliga "Desafios e ranking" no cadastro do evento (no onboarding e no
       formulário) e na edição. Evento novo nasce com o recurso ligado.
-- [ ] Ao ligar pela primeira vez, o evento recebe os 10 desafios padrão. Numa tela do menu do evento, o
+- [x] Ao ligar pela primeira vez, o evento recebe os 10 desafios padrão. Numa tela do menu do evento, o
       organizador edita, cria e remove desafios e escreve o texto do prêmio.
-- [ ] Durante o evento, o convidado vê um desafio por vez na tela de envio. Para participar, ele se
-      identifica (fluxo da [`guest-identity`](guest-identity.md)).
-- [ ] O convidado envia a foto do desafio, ganha 1 ponto, e aparece o próximo. Ele pode pular o desafio, que
+- [x] Durante o evento, o convidado vê um desafio por vez na tela de envio. Para participar, ele se
+      identifica (fluxo da [`guest-identity`](../guest-identity/spec.md)).
+- [x] O convidado envia a foto do desafio, ganha 1 ponto, e aparece o próximo. Ele pode pular o desafio, que
       volta no fim da fila.
-- [ ] O convidado abre o ranking na mesma interface: os 10 primeiros e a própria posição, com o texto do
+- [x] O convidado abre o ranking na mesma interface: os 10 primeiros e a própria posição, com o texto do
       prêmio.
-- [ ] Quando o organizador oculta a foto de um desafio, o ponto daquele desafio cai e o desafio volta para a
+- [x] Quando o organizador oculta a foto de um desafio, o ponto daquele desafio cai e o desafio volta para a
       fila do convidado.
-- [ ] O organizador vê o ranking completo no painel, com o telefone dos três primeiros, e pode desclassificar
+- [x] O organizador vê o ranking completo no painel, com o telefone dos três primeiros, e pode desclassificar
       um convidado.
-- [ ] Depois do fim do evento, o convidado não recebe mais desafios e vê o ranking final até o acesso
+- [x] Depois do fim do evento, o convidado não recebe mais desafios e vê o ranking final até o acesso
       expirar.
 
 ### Regras de negócio
@@ -150,21 +163,21 @@ noivos podem anunciar um prêmio para os primeiros colocados.
 - **`startAt` não é validado hoje.** O convidado já envia foto antes da festa. Esta spec valida o início só
   para desafios; o envio comum continua como está.
 - **`GET /memory` sem guard.** Fotos de desafio ocultas pelo organizador continuam saindo nessa rota até
-  [`event-memory-ownership-checks`](event-memory-ownership-checks.md) entrar. Por isso a cadeia de
+  [`event-memory-ownership-checks`](../event-memory-ownership-checks/spec.md) entrar. Por isso a cadeia de
   dependência passa por ela.
 - **Sem limite de requisições.** Pular e enviar sem limite permite inflar a fila ou o banco. O mecanismo de
-  limite da [`guest-identity`](guest-identity.md) cobre a reentrada; o envio de foto continua sem limite
-  (registrado em [`magic-link-rate-limit`](magic-link-rate-limit.md), fora do corte de lá).
+  limite da [`guest-identity`](../guest-identity/spec.md) cobre a reentrada; o envio de foto continua sem limite
+  (registrado em [`magic-link-rate-limit`](../../../specs/magic-link-rate-limit.md), fora do corte de lá).
 - **Trapaça.** Foto que não cumpre o desafio conta até o organizador ocultar. Os noivos não moderam durante a
   festa, então o ranking pode ter pontos indevidos até alguém olhar. A desclassificação e o ocultar cobrem o
   caso extremo.
 - **Desafio "da noiva" e "do noivo"** não servem para todo evento. O organizador edita; o padrão é de
   casamento por decisão do usuário.
 - **Telefone dos três primeiros no painel.** É o único dado pessoal que o organizador recebe. O aceite da
-  [`guest-identity`](guest-identity.md) informa isso. Sem página de política de privacidade no site (ver
+  [`guest-identity`](../guest-identity/spec.md) informa isso. Sem página de política de privacidade no site (ver
   aquela spec).
 - **Bucket S3 de dev.** Sem ele, o `/test` não consegue enviar a foto que cumpre o desafio sem gravar no
-  bucket de produção (achado no [`BACKLOG.md`](BACKLOG.md#infra-local-testes-e-processo)).
+  bucket de produção (achado no [`BACKLOG.md`](../../../specs/BACKLOG.md#infra-local-testes-e-processo)).
 - **Valor incerto.** Só 1 de 5 concorrentes verificados tem o recurso, e nenhum publica efeito em número de
   fotos. Medir antes de investir no telão.
 
