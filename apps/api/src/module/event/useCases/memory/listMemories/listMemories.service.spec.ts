@@ -6,15 +6,19 @@ import { ListMemoriesService } from './listMemories.service';
 
 import { IEventRepositorySymbol } from '@/module/event/repositories/event.repository.interface';
 import { IMemoryRepositorySymbol } from '@/module/event/repositories/memory.repository.interface';
+import { IMemoryLikeRepositorySymbol } from '@/module/event/repositories/memoryLike.repository.interface';
 import { fakeEvent } from '@/module/event/repositories/tests/entities/fakeEvent';
+import { fakeMemory } from '@/module/event/repositories/tests/entities/fakeMemory';
 import { FakeEventRepository } from '@/module/event/repositories/tests/repositories/fakeEvent.repository';
 import { FakeMemoryRepository } from '@/module/event/repositories/tests/repositories/fakeMemory.repository';
+import { FakeMemoryLikeRepository } from '@/module/event/repositories/tests/repositories/fakeMemoryLike.repository';
 
 describe('ListMemoriesService', () => {
   let service: ListMemoriesService;
 
   const memoryRepoMock = new FakeMemoryRepository();
   const eventRepoMock = new FakeEventRepository();
+  const memoryLikeRepoMock = new FakeMemoryLikeRepository();
 
   const ownerId = faker.string.uuid();
   const event = fakeEvent({ userId: ownerId });
@@ -27,6 +31,7 @@ describe('ListMemoriesService', () => {
         ListMemoriesService,
         { provide: IMemoryRepositorySymbol, useValue: memoryRepoMock },
         { provide: IEventRepositorySymbol, useValue: eventRepoMock },
+        { provide: IMemoryLikeRepositorySymbol, useValue: memoryLikeRepoMock },
       ],
     }).compile();
 
@@ -42,7 +47,7 @@ describe('ListMemoriesService', () => {
 
     const result = await service.execute({ eventId, hidden: true, userId: ownerId, isAdmin: false });
 
-    expect(result).toBe(emptyPage);
+    expect(result).toEqual({ ...emptyPage, likedMemoryIds: [] });
     expect(eventRepoMock.findById).toHaveBeenCalledWith(eventId);
     expect(memoryRepoMock.listWithFiles).toHaveBeenCalledWith(eventId, { hidden: true });
   });
@@ -126,5 +131,51 @@ describe('ListMemoriesService', () => {
     await service.execute({ eventId, mine: true, fromChallenge: true, userId: ownerId, isAdmin: false });
 
     expect(memoryRepoMock.listWithFiles).toHaveBeenCalledWith(eventId, { fromChallenge: true });
+  });
+
+  describe('liked photos of the viewer', () => {
+    const guestId = faker.string.uuid();
+    const memories = [fakeMemory({ eventId }), fakeMemory({ eventId })];
+    const page = { ...emptyPage, data: memories, meta: { ...emptyPage.meta, total: 2, pages: 1 } };
+
+    it('should return the photos of the page liked by the identified guest', async () => {
+      const likedId = memories[1].id.toValue();
+      memoryRepoMock.listWithFiles.mockResolvedValueOnce(page);
+      memoryLikeRepoMock.findLikedMemoryIds.mockResolvedValueOnce([likedId]);
+
+      const result = await service.execute({ eventId, guestEventId: eventId, guestId });
+
+      expect(memoryLikeRepoMock.findLikedMemoryIds).toHaveBeenCalledWith(
+        guestId,
+        memories.map((memory) => memory.id),
+      );
+      expect(result).toEqual({ ...page, likedMemoryIds: [likedId] });
+    });
+
+    it('should not look up likes for an anonymous guest', async () => {
+      memoryRepoMock.listWithFiles.mockResolvedValueOnce(page);
+
+      const result = await service.execute({ eventId, guestEventId: eventId });
+
+      expect(memoryLikeRepoMock.findLikedMemoryIds).not.toHaveBeenCalled();
+      expect(result.likedMemoryIds).toEqual([]);
+    });
+
+    it('should not look up likes when the page is empty', async () => {
+      const result = await service.execute({ eventId, guestEventId: eventId, guestId });
+
+      expect(memoryLikeRepoMock.findLikedMemoryIds).not.toHaveBeenCalled();
+      expect(result.likedMemoryIds).toEqual([]);
+    });
+
+    it('should not look up likes for the organizer', async () => {
+      eventRepoMock.findById.mockResolvedValueOnce(event);
+      memoryRepoMock.listWithFiles.mockResolvedValueOnce(page);
+
+      const result = await service.execute({ eventId, userId: ownerId, isAdmin: false });
+
+      expect(memoryLikeRepoMock.findLikedMemoryIds).not.toHaveBeenCalled();
+      expect(result.likedMemoryIds).toEqual([]);
+    });
   });
 });
