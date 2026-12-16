@@ -10,12 +10,12 @@ import {
     HookFormTextArea,
     HookFormUpload,
 } from '@/shared/components/hookForm';
-import { Button, LoadingScreen } from '@/shared/components/ui';
+import { Button, DiscountedPrice, LoadingScreen } from '@/shared/components/ui';
 import ThemeToggleButton from '@/shared/components/ui/themeToggleButton';
 import { useAlert } from '@/shared/hooks';
 import { useAuth } from '@/shared/store/useAuth';
 import { EventStatusEnum, UserTypeEnum } from '@/shared/types/dtos';
-import { formatPrice, handleClientError } from '@/shared/utils';
+import { handleClientError } from '@/shared/utils';
 import { cn } from '@/shared/utils/helpers/cn';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { endOfDay, startOfDay } from 'date-fns';
@@ -584,9 +584,10 @@ function CreateEventOnboarding() {
                                                 Plano Evento
                                             </p>
                                             {plan && (
-                                                <p className="text-2xl font-bold text-matte-black dark:text-snow-white">
-                                                    {formatPrice(plan.price / 100)}
-                                                </p>
+                                                <DiscountedPrice
+                                                    priceInCents={plan.price}
+                                                    priceClassName="text-2xl"
+                                                />
                                             )}
                                         </div>
                                         <ul className="mt-2 flex list-disc flex-col gap-1 pl-5 text-sm text-gray-700 dark:text-white/70">
