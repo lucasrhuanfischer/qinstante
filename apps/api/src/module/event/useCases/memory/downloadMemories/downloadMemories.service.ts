@@ -22,7 +22,7 @@ import {
   IFileStoreServiceSymbol,
 } from '@/shared/services/fileStore/fileStore.service.interface';
 
-const MAX_MEMORY_IDS_TO_DOWNLOAD = 25;
+export const MAX_MEMORY_IDS_TO_DOWNLOAD = 25;
 
 const EXTENSION_TO_MIME: Record<string, string> = {
   jpg: 'image/jpeg',
@@ -43,6 +43,13 @@ export interface DownloadMemoriesResult {
   contentType: string;
   filename: string;
 }
+
+export interface ZipMemoriesOptions {
+  filename?: string;
+  entryName?: (memory: Memory, index: number) => string;
+}
+
+const defaultEntryName = (memory: Memory) => `${memory.id.toValue()}_${memory.file.name}`;
 
 @Injectable()
 export class DownloadMemoriesService {
@@ -119,12 +126,16 @@ export class DownloadMemoriesService {
     };
   }
 
-  async handleMultipleMemories(memories: Memory[], dto: DownloadMemoriesDTO): Promise<DownloadMemoriesResult> {
+  async handleMultipleMemories(
+    memories: Memory[],
+    payload: object,
+    { filename = 'memories.zip', entryName = defaultEntryName }: ZipMemoriesOptions = {},
+  ): Promise<DownloadMemoriesResult> {
     const archive = archiver('zip', { zlib: { level: 9 } });
 
     let filesAdded = 0;
 
-    for (const memory of memories) {
+    for (const [index, memory] of memories.entries()) {
       if (!memory.file) {
         continue;
       }
@@ -136,14 +147,12 @@ export class DownloadMemoriesService {
           continue;
         }
 
-        const fileName = `${memory.id.toValue()}_${memory.file.name}`;
-
-        archive.append(fileStream, { name: fileName });
+        archive.append(fileStream, { name: entryName(memory, index) });
         filesAdded++;
       } catch (error) {
         // Log error but continue with other files
         const customMessage = `Error downloading file for memory ${memory.id.toValue()}:`;
-        await this.registerLogService.execute({ error, payload: { ...dto }, customMessage });
+        await this.registerLogService.execute({ error, payload: { ...payload }, customMessage });
       }
     }
 
@@ -156,7 +165,7 @@ export class DownloadMemoriesService {
     return {
       stream: archive,
       contentType: 'application/zip',
-      filename: 'memories.zip',
+      filename,
     };
   }
 }
