@@ -16,6 +16,7 @@ export function fakeEvent(overrides?: Partial<EventModel>): Event {
   const userId = new UniqueEntityID(overrides?.userId ?? faker.string.uuid());
   const fileId = overrides?.fileId ? new UniqueEntityID(overrides.fileId) : undefined;
   const paymentId = overrides?.paymentId ? new UniqueEntityID(overrides.paymentId) : undefined;
+  const couponId = overrides?.couponId ? new UniqueEntityID(overrides.couponId) : undefined;
 
   return Event.create(
     {
@@ -30,6 +31,7 @@ export function fakeEvent(overrides?: Partial<EventModel>): Event {
       status,
       fileId,
       paymentId,
+      couponId,
     },
     UniqueEntityID.create(),
   );

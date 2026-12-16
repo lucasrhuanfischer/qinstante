@@ -4,10 +4,9 @@ import { useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { CheckCircleOutlined } from '@ant-design/icons';
 
-import { Title, Container, Box, Button, Paragraph, Loading } from '@/shared/components/ui';
+import { Title, Container, Box, Button, Paragraph, Loading, DiscountedPrice } from '@/shared/components/ui';
 import PageBreadcrumb from '@/shared/components/ui/pageBreadCrumb';
 import { formatDate } from '@/shared/utils/helpers/date';
-import { formatPrice } from '@/shared/utils/helpers/formatNumber';
 import { EventDTO, EventStatusEnum } from '@/shared/types/dtos';
 import useAlert from '@/shared/hooks/useAlert';
 import useFindPendingPaymentEvent from './(hooks)/useFindPendingPaymentEvent';
@@ -123,9 +122,11 @@ export default function ConfirmPaymentPage() {
                             <Title className="text-md font-semibold text-gray-700 dark:text-gray-300">
                                 Valor do Pagamento
                             </Title>
-                            <Paragraph className="text-xl font-bold text-soft-gold dark:text-soft-gold-dark ">
-                                {formatPrice((event.payment?.amount ?? 0) / 100)}
-                            </Paragraph>
+                            <DiscountedPrice
+                                priceInCents={event.payment?.amount ?? 0}
+                                className="items-start"
+                                priceClassName="text-xl"
+                            />
 
                             {isPendingPayment && (
                                 <div className=" border-gray-200 dark:border-gray-700 pt-2">

@@ -8,7 +8,7 @@ import { addDays } from 'date-fns';
 import { CreateEventDTO } from './dto/createEvent.dto';
 
 import { DEFAULT_WEDDING_CHALLENGES } from '@/module/event/domain/challenge/challenge.consts';
-import { StripePaymentGateway } from '@/shared/infra/paymentGateway/implementations/stripe/stripe';
+import * as paymentGatewayFactory from '@/shared/infra/paymentGateway/factories/paymentGateway';
 import { S3StorageService } from '@/shared/services/fileStore/implementations/aws-s3/s3-storage.service';
 import { IAuthenticatedUserData } from '@/shared/test/helpers/getAuthenticatedUser';
 import getAuthenticatedUser from '@/shared/test/helpers/getAuthenticatedUser';
@@ -50,9 +50,12 @@ describe('CreateEventController (e2e)', () => {
     jest.spyOn(S3StorageService.prototype, 'upload').mockResolvedValue(faker.internet.url());
     jest.spyOn(S3StorageService.prototype, 'delete').mockResolvedValue(undefined);
 
-    jest.spyOn(StripePaymentGateway.prototype, 'createPaymentLink').mockResolvedValue({
-      integratorId: faker.string.uuid(),
-      paymentUrl: faker.internet.url(),
+    jest.spyOn(paymentGatewayFactory, 'makePaymentGatewayByType').mockReturnValue({
+      createPaymentLink: jest.fn().mockResolvedValue({
+        integratorId: faker.string.uuid(),
+        paymentUrl: faker.internet.url(),
+      }),
+      getPaymentLinkStatus: jest.fn(),
     });
   });
 

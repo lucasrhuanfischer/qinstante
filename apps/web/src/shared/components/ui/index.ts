@@ -27,3 +27,4 @@ export * from './title';
 export * from './tooltip';
 export * from './themeToggleButton';
 export * from './helperBadge';
+export * from './discountedPrice';

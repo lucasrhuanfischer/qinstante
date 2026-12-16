@@ -36,3 +36,21 @@ model PlanModel {
 
   @@map("plan")
 }
+
+model CouponModel {
+  id                       String    @id @default(uuid()) @db.Uuid
+  code                     String    @unique
+  discountAmount           Int       @map("discount_amount")
+  expiresAt                DateTime? @map("expires_at") @db.Timestamptz()
+  maxUses                  Int?      @map("max_uses")
+  allowMultipleUsesPerUser Boolean   @default(false) @map("allow_multiple_uses_per_user")
+  enabled                  Boolean   @default(true)
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz()
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz()
+
+  events EventModel[]
+
+  @@map("coupon")
+}

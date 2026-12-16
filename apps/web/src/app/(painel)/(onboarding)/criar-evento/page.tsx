@@ -10,11 +10,12 @@ import {
     HookFormTextArea,
     HookFormUpload,
 } from '@/shared/components/hookForm';
-import { Button, LoadingScreen } from '@/shared/components/ui';
+import { Button, DiscountedPrice, LoadingScreen } from '@/shared/components/ui';
 import ThemeToggleButton from '@/shared/components/ui/themeToggleButton';
 import { useAlert } from '@/shared/hooks';
 import { useAuth } from '@/shared/store/useAuth';
 import { EventStatusEnum, UserTypeEnum } from '@/shared/types/dtos';
+import { CouponValidationDTO } from '@/shared/types/dtos/billing/coupon';
 import { formatPrice, handleClientError } from '@/shared/utils';
 import { cn } from '@/shared/utils/helpers/cn';
 import { yupResolver } from '@hookform/resolvers/yup';
@@ -24,6 +25,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ReactNode, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
+import { CouponField } from './(components)/CouponField';
 import { GuestPreview } from './(components)/GuestPreview';
 import { PaymentWaitingModal } from './(components)/PaymentWaitingModal';
 import { ReadyStep } from './(components)/ReadyStep';
@@ -103,7 +105,8 @@ function CreateEventOnboarding() {
     const { errorAlert } = useAlert();
     const router = useRouter();
     const searchParams = useSearchParams();
-    const { isSlugAvailable, createEventMutation, useCreatedEvent, useEventPlan } = useOnboardingEvent();
+    const { isSlugAvailable, createEventMutation, validateCouponMutation, useCreatedEvent, useEventPlan } =
+        useOnboardingEvent();
 
     const [createdEventId, setCreatedEventId] = useState(searchParams.get(CREATED_EVENT_PARAM) ?? undefined);
     const {
@@ -119,12 +122,22 @@ function CreateEventOnboarding() {
     const [isPreparingEvent, setIsPreparingEvent] = useState(false);
     const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
     const paymentWindowRef = useRef<Window | null>(null);
+    const [appliedCoupon, setAppliedCoupon] = useState<CouponValidationDTO | null>(null);
 
     const isAdmin = user?.type === UserTypeEnum.ADMIN;
     const isPendingPayment = createdEvent?.status === EventStatusEnum.PENDING_PAYMENT;
     const paymentUrl = createdEvent?.payment?.paymentUrl;
 
     const { data: plan } = useEventPlan(isAuthenticated && stepKey === 'review');
+    const amountToPay = createdEvent?.payment?.amount ?? appliedCoupon?.finalAmount ?? plan?.price;
+    const couponDiscount = plan && amountToPay !== undefined ? plan.price - amountToPay : 0;
+    const isFreeWithCoupon = !createdEvent && appliedCoupon?.finalAmount === 0;
+
+    const applyCoupon = async (code: string) => {
+        const coupon = await validateCouponMutation.mutateAsync(code);
+        setAppliedCoupon(coupon);
+        return coupon;
+    };
 
     useEffect(() => {
         initializeAuth();
@@ -275,7 +288,7 @@ function CreateEventOnboarding() {
         }
 
         const values = eventForm.getValues();
-        const willPay = !(isAdmin && values.isForTesting);
+        const willPay = !(isAdmin && values.isForTesting) && !isFreeWithCoupon;
 
         // O navegador só deixa abrir janela no mesmo clique; o link da Stripe chega depois, então a janela
         // é aberta vazia agora e recebe o endereço quando o evento estiver criado.
@@ -299,6 +312,7 @@ function CreateEventOnboarding() {
                 challengesEnabled: Boolean(values.challengesEnabled),
                 challengePrize: chosenPrize,
                 ...(isAdmin && { isForTesting: Boolean(values.isForTesting) }),
+                ...(appliedCoupon && !values.isForTesting && { couponCode: appliedCoupon.code }),
             });
 
             setCreatedEventId(event.id);
@@ -538,7 +552,11 @@ function CreateEventOnboarding() {
                         {stepKey === 'review' && (
                             <FormProvider {...eventForm}>
                                 <StepHeader
-                                    title={isForTesting ? 'Tudo certo?' : 'Tudo certo? Falta só o pagamento'}
+                                    title={
+                                        isForTesting || isFreeWithCoupon
+                                            ? 'Tudo certo?'
+                                            : 'Tudo certo? Falta só o pagamento'
+                                    }
                                     subtitle="Confira os dados antes de continuar."
                                 />
                                 <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 rounded-xl bg-snow-white p-4 text-sm dark:bg-matte-black">
@@ -579,30 +597,64 @@ function CreateEventOnboarding() {
 
                                 {!isForTesting && (
                                     <div className="rounded-xl border border-soft-gold/40 bg-champagne/40 p-4 dark:border-soft-gold-dark/40 dark:bg-soft-gold-dark/10">
-                                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                                        <div className="grid grid-cols-[1fr_auto] gap-x-4">
                                             <p className="font-semibold text-matte-black dark:text-snow-white">
                                                 Plano Evento
                                             </p>
                                             {plan && (
-                                                <p className="text-2xl font-bold text-matte-black dark:text-snow-white">
-                                                    {formatPrice(plan.price / 100)}
-                                                </p>
+                                                <DiscountedPrice
+                                                    priceInCents={plan.price}
+                                                    className="col-start-2 row-start-1 self-start sm:row-span-2 sm:self-center"
+                                                    priceClassName="text-2xl sm:text-3xl"
+                                                />
                                             )}
+                                            <ul className="col-span-2 mt-2 flex list-disc flex-col gap-1 pl-5 text-sm text-gray-700 sm:col-span-1 dark:text-white/70">
+                                                <li>Convidados enviam fotos sem baixar app nem criar conta</li>
+                                                <li>Fotos ao vivo no telão da festa</li>
+                                                <li>Álbum online e download das fotos</li>
+                                                {Boolean(plan?.accessDays) && (
+                                                    <li>
+                                                        Fotos disponíveis por {plan?.accessDays} dias depois do
+                                                        evento
+                                                    </li>
+                                                )}
+                                            </ul>
                                         </div>
-                                        <ul className="mt-2 flex list-disc flex-col gap-1 pl-5 text-sm text-gray-700 dark:text-white/70">
-                                            <li>Convidados enviam fotos sem baixar app nem criar conta</li>
-                                            <li>Fotos ao vivo no telão da festa</li>
-                                            <li>Álbum online e download das fotos</li>
-                                            {Boolean(plan?.accessDays) && (
-                                                <li>
-                                                    Fotos disponíveis por {plan?.accessDays} dias depois do
-                                                    evento
-                                                </li>
-                                            )}
-                                        </ul>
+                                        {plan && couponDiscount > 0 && amountToPay !== undefined && (
+                                            <dl className="mt-3 flex flex-col gap-1 border-t border-soft-gold/40 pt-3 text-sm dark:border-soft-gold-dark/40">
+                                                <div className="flex justify-between gap-2 text-gray-700 dark:text-white/70">
+                                                    <dt>
+                                                        Cupom{' '}
+                                                        {appliedCoupon && (
+                                                            <span className="font-mono">
+                                                                {appliedCoupon.code}
+                                                            </span>
+                                                        )}
+                                                    </dt>
+                                                    <dd>−{formatPrice(couponDiscount / 100)}</dd>
+                                                </div>
+                                                <div className="flex justify-between gap-2 text-base font-bold text-matte-black dark:text-snow-white">
+                                                    <dt>Total</dt>
+                                                    <dd className="text-success-600 dark:text-success-400">
+                                                        {amountToPay > 0
+                                                            ? formatPrice(amountToPay / 100)
+                                                            : 'Grátis'}
+                                                    </dd>
+                                                </div>
+                                            </dl>
+                                        )}
+                                        {plan && !createdEvent && (
+                                            <CouponField
+                                                appliedCoupon={appliedCoupon}
+                                                onApply={applyCoupon}
+                                                onRemove={() => setAppliedCoupon(null)}
+                                                isApplying={validateCouponMutation.isPending}
+                                            />
+                                        )}
                                         <p className="mt-3 text-xs text-gray-500 dark:text-white/50">
-                                            Pagamento único, sem mensalidade, processado com segurança pela
-                                            Stripe.
+                                            {isFreeWithCoupon
+                                                ? 'Seu cupom cobre o valor do plano: o evento é ativado sem pagamento.'
+                                                : 'Pagamento único, sem mensalidade, processado com segurança pela Stripe.'}
                                         </p>
                                     </div>
                                 )}
@@ -621,7 +673,9 @@ function CreateEventOnboarding() {
                                         loading={isPreparingEvent && !isPaymentModalOpen}
                                         onClick={handleCreateEvent}
                                     >
-                                        {isForTesting ? 'Criar evento' : 'Ir para o pagamento'}
+                                        {isForTesting || isFreeWithCoupon
+                                            ? 'Criar evento'
+                                            : 'Ir para o pagamento'}
                                     </Button>
                                 </StepActions>
                             </FormProvider>

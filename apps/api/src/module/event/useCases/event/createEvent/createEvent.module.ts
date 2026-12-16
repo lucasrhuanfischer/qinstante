@@ -5,6 +5,7 @@ import { CreateEventService } from './createEvent.service';
 
 import { PlanRepository } from '@/module/billing/repositories/implementations/plan.repository';
 import { IPlanRepositorySymbol } from '@/module/billing/repositories/plan.repository.interface';
+import { RedeemCouponModule } from '@/module/billing/useCases/coupon/redeemCoupon/redeemCoupon.module';
 import { CreatePaymentModule } from '@/module/billing/useCases/payment/createPayment/createPayment.module';
 import { PaymentModule } from '@/module/billing/useCases/payment/payment.module';
 import { AddAccessToEvent } from '@/module/event/domain/eventAccess/services/addAccessToEvent/addAccessToEvent.service';
@@ -26,6 +27,7 @@ import { ITransactionManagerSymbol } from '@/shared/core/infra/transactionManage
     EventRepositoryFactory,
     CreatePaymentModule,
     PaymentModule,
+    RedeemCouponModule,
     SeedDefaultChallengesModule,
   ],
   controllers: [CreateEventController],
