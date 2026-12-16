@@ -134,6 +134,34 @@ describe('CreateEventService', () => {
     expect(spyAccessService).toHaveBeenCalled();
   });
 
+  it('should use Brasília day boundaries for both the date picker and the onboarding payloads', async () => {
+    planRepoMock.findByType.mockResolvedValueOnce(fakePlan({ accessDays: 30 }));
+    eventRepoMock.save.mockImplementation(async (event) => event);
+
+    const fromDatePicker = await service.execute(
+      makePayload({
+        startAt: new Date('2026-12-13T03:00:00.000Z'),
+        endAt: new Date('2026-12-15T03:00:00.000Z'),
+      }),
+    );
+
+    expect(fromDatePicker.startAt.toISOString()).toBe('2026-12-13T03:00:00.000Z');
+    expect(fromDatePicker.endAt.toISOString()).toBe('2026-12-16T02:59:59.999Z');
+    expect(fromDatePicker.availableUntil.toISOString()).toBe('2027-01-15T02:59:59.999Z');
+
+    const fromOnboarding = await service.execute(
+      makePayload({
+        startAt: new Date('2026-12-15T03:00:00.000Z'),
+        endAt: new Date('2026-12-16T02:59:59.999Z'),
+      }),
+    );
+
+    expect(fromOnboarding.startAt.toISOString()).toBe('2026-12-15T03:00:00.000Z');
+    expect(fromOnboarding.endAt.toISOString()).toBe('2026-12-16T02:59:59.999Z');
+
+    eventRepoMock.save.mockReset();
+  });
+
   it('should send the onboarding return path to the payment when created from the onboarding', async () => {
     const payload = makePayload({ fromOnboarding: true });
 

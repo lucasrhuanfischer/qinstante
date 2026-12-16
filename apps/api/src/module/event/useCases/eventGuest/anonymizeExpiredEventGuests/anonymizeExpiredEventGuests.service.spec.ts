@@ -1,5 +1,4 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { startOfDay } from 'date-fns';
 
 import { AnonymizeExpiredEventGuestsService } from './anonymizeExpiredEventGuests.service';
 
@@ -23,7 +22,7 @@ describe('AnonymizeExpiredEventGuestsService', () => {
     jest.clearAllMocks();
   });
 
-  it('should anonymize guests of events whose access ended before the start of the given day', async () => {
+  it('should anonymize guests of events whose access ended before the given moment', async () => {
     const now = new Date('2026-12-10T15:30:00');
 
     eventGuestRepoMock.anonymizeExpired.mockResolvedValueOnce(4);
@@ -31,7 +30,7 @@ describe('AnonymizeExpiredEventGuestsService', () => {
     const result = await service.execute(now);
 
     expect(result).toBe(4);
-    expect(eventGuestRepoMock.anonymizeExpired).toHaveBeenCalledWith(startOfDay(now));
+    expect(eventGuestRepoMock.anonymizeExpired).toHaveBeenCalledWith(now);
   });
 
   it('should use the current date when none is given', async () => {
@@ -39,6 +38,6 @@ describe('AnonymizeExpiredEventGuestsService', () => {
 
     await service.execute();
 
-    expect(eventGuestRepoMock.anonymizeExpired).toHaveBeenCalledWith(startOfDay(new Date()));
+    expect(eventGuestRepoMock.anonymizeExpired).toHaveBeenCalledWith(expect.any(Date));
   });
 });

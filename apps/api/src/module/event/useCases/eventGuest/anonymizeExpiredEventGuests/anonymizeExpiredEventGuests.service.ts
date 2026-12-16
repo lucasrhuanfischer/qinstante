@@ -1,5 +1,4 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { startOfDay } from 'date-fns';
 
 import {
   IEventGuestRepository,
@@ -11,6 +10,6 @@ export class AnonymizeExpiredEventGuestsService {
   constructor(@Inject(IEventGuestRepositorySymbol) private readonly eventGuestRepo: IEventGuestRepository) {}
 
   async execute(now: Date = new Date()): Promise<number> {
-    return this.eventGuestRepo.anonymizeExpired(startOfDay(now));
+    return this.eventGuestRepo.anonymizeExpired(now);
   }
 }

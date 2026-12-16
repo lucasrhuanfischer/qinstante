@@ -1,5 +1,4 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { startOfDay } from 'date-fns';
 
 import { CompleteExpiredEventsService } from './completeExpiredEvents.service';
 
@@ -30,7 +29,7 @@ describe('CompleteExpiredEventsService', () => {
     expect(service).toBeDefined();
   });
 
-  it('should complete events whose access ended before the start of the given day', async () => {
+  it('should complete events whose access ended before the given moment', async () => {
     const now = new Date('2026-10-30T15:30:00');
 
     eventRepoMock.completeExpired.mockResolvedValueOnce(3);
@@ -38,7 +37,7 @@ describe('CompleteExpiredEventsService', () => {
     const result = await service.execute(now);
 
     expect(result).toBe(3);
-    expect(eventRepoMock.completeExpired).toHaveBeenCalledWith(startOfDay(now));
+    expect(eventRepoMock.completeExpired).toHaveBeenCalledWith(now);
   });
 
   it('should use the current date when none is given', async () => {
@@ -47,6 +46,6 @@ describe('CompleteExpiredEventsService', () => {
     const result = await service.execute();
 
     expect(result).toBe(0);
-    expect(eventRepoMock.completeExpired).toHaveBeenCalledWith(startOfDay(new Date()));
+    expect(eventRepoMock.completeExpired).toHaveBeenCalledWith(expect.any(Date));
   });
 });

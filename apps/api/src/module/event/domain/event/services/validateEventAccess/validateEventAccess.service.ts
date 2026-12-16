@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { isEmpty } from 'class-validator';
-import { isAfter, startOfDay } from 'date-fns';
+import { isAfter } from 'date-fns';
 
 import Event from '@/module/event/domain/event/event';
 import {
@@ -37,7 +37,7 @@ export class ValidateEventAccess {
      * @note na prática o expiresAt do token já valida isso, porém valido aqui novamente
      * para caso o cadastro do evento tenha sido alterado após o login com o token
      * */
-    if (isAfter(startOfDay(new Date()), event.availableUntil)) {
+    if (isAfter(new Date(), event.availableUntil)) {
       return null;
     }
 

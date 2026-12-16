@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { differenceInDays, endOfDay, isBefore, isSameDay, startOfDay } from 'date-fns';
+import { differenceInDays, isBefore, isSameDay } from 'date-fns';
 
 import { UpdateEventDTO } from './dto/updateEvent.dto';
 import UpdateEventErrors from './updateEvent.error';
@@ -17,7 +17,7 @@ import { ReplaceFileService } from '@/module/shared/domain/file/services/replace
 import { IUserRepository, IUserRepositorySymbol } from '@/module/user/repositories/user.repository.interface';
 import UniqueEntityID from '@/shared/core/domain/UniqueEntityID';
 import { coalesce } from '@/shared/core/utils/undefinedHelpers';
-import { MAX_EVENT_DAYS_RANGE } from '@/shared/utils';
+import { endOfEventDay, MAX_EVENT_DAYS_RANGE, startOfEventDay } from '@/shared/utils';
 
 @Injectable()
 export class UpdateEventService {
@@ -113,9 +113,9 @@ export class UpdateEventService {
         description: coalesce(dto.description, currentEvent.description),
         status: coalesce(eventStatus, currentEvent.status),
         slug: coalesce(eventSlug, currentEvent.slug),
-        startAt: startOfDay(coalesce(dto.startAt, currentEvent.startAt)),
-        endAt: endOfDay(endAt),
-        availableUntil: endOfDay(availableUntil),
+        startAt: startOfEventDay(coalesce(dto.startAt, currentEvent.startAt)),
+        endAt: endOfEventDay(endAt),
+        availableUntil: endOfEventDay(availableUntil),
         challengesEnabled: coalesce(dto.challengesEnabled, currentEvent.challengesEnabled),
         challengePrize: currentEvent.challengePrize,
         challengeMode: coalesce(dto.challengeMode, currentEvent.challengeMode),

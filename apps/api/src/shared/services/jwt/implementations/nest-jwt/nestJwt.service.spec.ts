@@ -2,14 +2,18 @@ import { faker } from '@faker-js/faker';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { Test, TestingModule } from '@nestjs/testing';
-import { endOfDay } from 'date-fns';
 import { v4 as uuid } from 'uuid';
 
 import { NestJwtService } from './nestJwt.service';
 
 import { EventAccessTypeEnum } from '@/shared/types/event/event';
 import { UserTypeEnum } from '@/shared/types/user/user';
-import { ACCESS_TOKEN_EXPIRE_DAYS, EXPIRE_TOKEN_TIME, REFRESH_TOKEN_EXPIRE_DAYS } from '@/shared/utils';
+import {
+  ACCESS_TOKEN_EXPIRE_DAYS,
+  endOfEventDay,
+  EXPIRE_TOKEN_TIME,
+  REFRESH_TOKEN_EXPIRE_DAYS,
+} from '@/shared/utils';
 
 describe('NestJwtService', () => {
   let service: NestJwtService;
@@ -177,8 +181,8 @@ describe('NestJwtService', () => {
       );
 
       // Calculate expected expiration (end of day of event end date)
-      const endOfEventDay = endOfDay(eventEndDate).getTime();
-      const expectedExpirationTime = endOfEventDay - now;
+      const eventDayEnd = endOfEventDay(eventEndDate).getTime();
+      const expectedExpirationTime = eventDayEnd - now;
       const expectedExpirationSeconds = Math.floor(expectedExpirationTime / 1000);
 
       expect(jwtService.signAsync).toHaveBeenCalledWith(
@@ -197,7 +201,7 @@ describe('NestJwtService', () => {
       expect(result).toEqual({
         accessToken: mockAccessToken,
         expiresIn: expect.any(Number),
-        expiresAt: endOfEventDay,
+        expiresAt: eventDayEnd,
       });
 
       // Verify expiresIn is calculated correctly (within 1 second tolerance)
@@ -234,7 +238,7 @@ describe('NestJwtService', () => {
       );
 
       expect(result.expiresIn).toBe(60 * 1000); // 1 minute in milliseconds
-      expect(result.expiresAt).toBe(endOfDay(eventEndDate).getTime());
+      expect(result.expiresAt).toBe(endOfEventDay(eventEndDate).getTime());
     });
 
     it('should handle config service errors', async () => {

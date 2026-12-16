@@ -1,12 +1,16 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import { endOfDay } from 'date-fns';
 
 import { IGenerateEventTokenPayload, IGenerateTokenPayload, IJwtService } from '../../jwt.interface';
 
 import { ITokenPayload, ITokenPayloadEvent } from '@/shared/types';
-import { ACCESS_TOKEN_EXPIRE_DAYS, EXPIRE_TOKEN_TIME, REFRESH_TOKEN_EXPIRE_DAYS } from '@/shared/utils';
+import {
+  ACCESS_TOKEN_EXPIRE_DAYS,
+  endOfEventDay,
+  EXPIRE_TOKEN_TIME,
+  REFRESH_TOKEN_EXPIRE_DAYS,
+} from '@/shared/utils';
 
 @Injectable()
 export class NestJwtService implements IJwtService {
@@ -45,7 +49,7 @@ export class NestJwtService implements IJwtService {
     };
 
     const now = new Date().getTime();
-    const eventExpirationTime = endOfDay(expiresAt).getTime() - now;
+    const eventExpirationTime = endOfEventDay(expiresAt).getTime() - now;
 
     // ensure minimum expiration time (at least 1 minute)
     const minExpirationTime = 60 * 1000;
@@ -57,7 +61,7 @@ export class NestJwtService implements IJwtService {
         secret: this.configService.getOrThrow('jwt.eventSecret'),
       }),
       expiresIn: finalExpirationTime,
-      expiresAt: endOfDay(expiresAt).getTime(),
+      expiresAt: endOfEventDay(expiresAt).getTime(),
     };
   }
 }
