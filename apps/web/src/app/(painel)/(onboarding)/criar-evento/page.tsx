@@ -597,29 +597,29 @@ function CreateEventOnboarding() {
 
                                 {!isForTesting && (
                                     <div className="rounded-xl border border-soft-gold/40 bg-champagne/40 p-4 dark:border-soft-gold-dark/40 dark:bg-soft-gold-dark/10">
-                                        <p className="font-semibold text-matte-black dark:text-snow-white">
-                                            Plano Evento
-                                        </p>
-                                        {plan && (
-                                            <div className="mt-2 flex justify-center">
+                                        <div className="grid grid-cols-[1fr_auto] gap-x-4">
+                                            <p className="font-semibold text-matte-black dark:text-snow-white">
+                                                Plano Evento
+                                            </p>
+                                            {plan && (
                                                 <DiscountedPrice
                                                     priceInCents={plan.price}
-                                                    className="items-center text-center"
-                                                    priceClassName="text-3xl"
+                                                    className="col-start-2 row-start-1 self-start sm:row-span-2 sm:self-center"
+                                                    priceClassName="text-2xl sm:text-3xl"
                                                 />
-                                            </div>
-                                        )}
-                                        <ul className="mt-2 flex list-disc flex-col gap-1 pl-5 text-sm text-gray-700 dark:text-white/70">
-                                            <li>Convidados enviam fotos sem baixar app nem criar conta</li>
-                                            <li>Fotos ao vivo no telão da festa</li>
-                                            <li>Álbum online e download das fotos</li>
-                                            {Boolean(plan?.accessDays) && (
-                                                <li>
-                                                    Fotos disponíveis por {plan?.accessDays} dias depois do
-                                                    evento
-                                                </li>
                                             )}
-                                        </ul>
+                                            <ul className="col-span-2 mt-2 flex list-disc flex-col gap-1 pl-5 text-sm text-gray-700 sm:col-span-1 dark:text-white/70">
+                                                <li>Convidados enviam fotos sem baixar app nem criar conta</li>
+                                                <li>Fotos ao vivo no telão da festa</li>
+                                                <li>Álbum online e download das fotos</li>
+                                                {Boolean(plan?.accessDays) && (
+                                                    <li>
+                                                        Fotos disponíveis por {plan?.accessDays} dias depois do
+                                                        evento
+                                                    </li>
+                                                )}
+                                            </ul>
+                                        </div>
                                         {plan && couponDiscount > 0 && amountToPay !== undefined && (
                                             <dl className="mt-3 flex flex-col gap-1 border-t border-soft-gold/40 pt-3 text-sm dark:border-soft-gold-dark/40">
                                                 <div className="flex justify-between gap-2 text-gray-700 dark:text-white/70">
