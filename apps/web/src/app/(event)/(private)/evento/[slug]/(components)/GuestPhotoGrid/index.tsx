@@ -6,6 +6,7 @@ import useEvent from '@/shared/context/EventContext';
 import { MemoryDTO } from '@/shared/types/dtos';
 import { ProgressiveImage } from '@/shared/components/common/ProgressiveImage';
 import { PhotoSkeleton } from '@/shared/components/common/PhotoSkeleton';
+import { LikeCountPill } from '@/shared/components/common/LikeCountPill';
 import { TrophyIcon } from '../GuestIcons';
 import { GalleryFilter } from '../GalleryFilters';
 
@@ -13,6 +14,7 @@ const gridClassName = 'grid grid-cols-3 gap-[3px] px-[3px]';
 
 const EMPTY_STATES: Record<GalleryFilter, { title: string; detail?: string }> = {
     all: { title: 'Nenhuma foto ainda', detail: 'As fotos da festa aparecem aqui' },
+    mostLiked: { title: 'Nenhuma foto ainda', detail: 'As fotos mais curtidas aparecem primeiro aqui' },
     challenges: { title: 'Nenhuma foto de desafio ainda' },
     mine: { title: 'Você ainda não enviou fotos' },
 };
@@ -50,6 +52,7 @@ export function GuestPhotoGrid({
 }: GuestPhotoGridProps) {
     const { event } = useEvent();
     const showChallengeBadge = !!event?.challengesEnabled;
+    const showLikes = !!event?.likesEnabled;
 
     // A rolagem infinita só pede a próxima página num evento de scroll; se a primeira página já cabe na
     // tela, não há scroll e a galeria ficaria presa nela.
@@ -105,6 +108,7 @@ export function GuestPhotoGrid({
                                 <TrophyIcon className="size-3" />
                             </span>
                         )}
+                        {showLikes && <LikeCountPill count={photo.likeCount} liked={photo.likedByMe} />}
                     </button>
                 ))}
             </InfiniteScroll>

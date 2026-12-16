@@ -51,9 +51,16 @@ function maskPhone(value: string) {
 interface GuestIdentityFormProps {
     open: boolean;
     onClose: () => void;
+    title?: string;
+    onIdentified?: () => void;
 }
 
-export default function GuestIdentityForm({ open, onClose }: GuestIdentityFormProps) {
+export default function GuestIdentityForm({
+    open,
+    onClose,
+    title = 'Participar',
+    onIdentified,
+}: GuestIdentityFormProps) {
     const validationContext = useRef({ isNewGuest: false }).current;
     const form = useForm({
         resolver: yupResolver(identifyEventGuestSchema),
@@ -95,7 +102,14 @@ export default function GuestIdentityForm({ open, onClose }: GuestIdentityFormPr
             : { phone: data.phone, name: data.name, acceptedTerms: data.acceptedTerms };
 
         try {
-            await identifyMutation.mutateAsync(payload, { onSuccess: handleClose }).catch(() => undefined);
+            await identifyMutation
+                .mutateAsync(payload, {
+                    onSuccess: () => {
+                        onIdentified?.();
+                        handleClose();
+                    },
+                })
+                .catch(() => undefined);
         } finally {
             inFlightRef.current = false;
         }
@@ -109,7 +123,7 @@ export default function GuestIdentityForm({ open, onClose }: GuestIdentityFormPr
     const submitLabel = isReturning ? 'Entrar' : showNewGuestFields ? 'Participar' : 'Continuar';
 
     return (
-        <Modal open={open} onClose={handleClose} hideActions destroyOnHidden centered title="Participar">
+        <Modal open={open} onClose={handleClose} hideActions destroyOnHidden centered title={title}>
             <FormProvider {...form}>
                 <form onSubmit={handleSubmit(onSubmit)} className="flex w-full flex-col gap-4" noValidate>
                     <div className="flex flex-col">
@@ -151,7 +165,7 @@ export default function GuestIdentityForm({ open, onClose }: GuestIdentityFormPr
 
                             <HookFormCheckbox<IdentifyEventGuestSchema>
                                 name="acceptedTerms"
-                                label="Concordo que meu telefone seja usado como identificação no ranking e para contato pela plataforma."
+                                label="Concordo que meu nome e telefone sejam usados para me identificar nesta festa e para contato pela plataforma."
                                 className="text-xs text-gray-600 dark:text-white/70"
                             />
                         </>
