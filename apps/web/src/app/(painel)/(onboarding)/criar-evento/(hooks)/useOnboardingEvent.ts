@@ -28,6 +28,17 @@ export function useOnboardingEvent() {
         mutationFn: (data: CreateEventRequest) => client.eventService.create({ ...data, fromOnboarding: true }),
     });
 
+    const validateCouponMutation = useMutation({
+        mutationFn: async (code: string) => {
+            if (!('couponService' in client)) {
+                throw new Error('Cupom indisponível');
+            }
+
+            const { data } = await client.couponService.validate(code);
+            return data;
+        },
+    });
+
     const useCreatedEvent = (id?: string) =>
         useQuery({
             queryKey: [ONBOARDING_CREATED_EVENT_QUERY_KEY, id],
@@ -64,5 +75,5 @@ export function useOnboardingEvent() {
             staleTime: 5 * 60 * 1000,
         });
 
-    return { isSlugAvailable, createEventMutation, useCreatedEvent, useEventPlan };
+    return { isSlugAvailable, createEventMutation, validateCouponMutation, useCreatedEvent, useEventPlan };
 }
