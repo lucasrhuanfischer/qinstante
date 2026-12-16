@@ -125,7 +125,7 @@ export default function ConfirmPaymentPage() {
                             <DiscountedPrice
                                 priceInCents={event.payment?.amount ?? 0}
                                 className="items-start"
-                                priceClassName="text-xl text-soft-gold dark:text-soft-gold-dark"
+                                priceClassName="text-xl"
                             />
 
                             {isPendingPayment && (

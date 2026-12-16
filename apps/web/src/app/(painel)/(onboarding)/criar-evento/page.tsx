@@ -597,17 +597,18 @@ function CreateEventOnboarding() {
 
                                 {!isForTesting && (
                                     <div className="rounded-xl border border-soft-gold/40 bg-champagne/40 p-4 dark:border-soft-gold-dark/40 dark:bg-soft-gold-dark/10">
-                                        <div className="flex flex-wrap items-baseline justify-between gap-2">
-                                            <p className="font-semibold text-matte-black dark:text-snow-white">
-                                                Plano Evento
-                                            </p>
-                                            {plan && (
+                                        <p className="font-semibold text-matte-black dark:text-snow-white">
+                                            Plano Evento
+                                        </p>
+                                        {plan && (
+                                            <div className="mt-2 flex justify-center">
                                                 <DiscountedPrice
                                                     priceInCents={plan.price}
-                                                    priceClassName="text-2xl"
+                                                    className="items-center text-center"
+                                                    priceClassName="text-3xl"
                                                 />
-                                            )}
-                                        </div>
+                                            </div>
+                                        )}
                                         <ul className="mt-2 flex list-disc flex-col gap-1 pl-5 text-sm text-gray-700 dark:text-white/70">
                                             <li>Convidados enviam fotos sem baixar app nem criar conta</li>
                                             <li>Fotos ao vivo no telão da festa</li>
@@ -634,7 +635,7 @@ function CreateEventOnboarding() {
                                                 </div>
                                                 <div className="flex justify-between gap-2 text-base font-bold text-matte-black dark:text-snow-white">
                                                     <dt>Total</dt>
-                                                    <dd>
+                                                    <dd className="text-success-600 dark:text-success-400">
                                                         {amountToPay > 0
                                                             ? formatPrice(amountToPay / 100)
                                                             : 'Grátis'}
