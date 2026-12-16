@@ -9,6 +9,7 @@ model MemoryModel {
   ipAddress   String  @map("ip_address")
   message     String?
   hidden      Boolean @default(false)
+  likeCount   Int     @default(0) @map("like_count")
   // @TODO: implement status to check if the memory is valid or not after implement queue system
 
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz()
@@ -20,7 +21,25 @@ model MemoryModel {
   guest     EventGuestModel? @relation(fields: [guestId], references: [id], onDelete: SetNull)
   challenge ChallengeModel?  @relation(fields: [challengeId], references: [id], onDelete: SetNull)
 
+  likes MemoryLikeModel[]
+
   @@index([eventId])
   @@index([createdAt])
   @@map("memory")
+}
+
+model MemoryLikeModel {
+  id       String @id @default(uuid()) @db.Uuid
+  memoryId String @map("memory_id") @db.Uuid
+  guestId  String @map("guest_id") @db.Uuid
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz()
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz()
+
+  memory MemoryModel     @relation(fields: [memoryId], references: [id], onDelete: Cascade)
+  guest  EventGuestModel @relation(fields: [guestId], references: [id], onDelete: Cascade)
+
+  @@unique([memoryId, guestId])
+  @@map("memory_like")
 }

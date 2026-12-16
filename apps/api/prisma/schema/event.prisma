@@ -16,6 +16,8 @@ model EventModel {
   challengePrize    String? @map("challenge_prize")
   challengeMode     String  @default("list") @map("challenge_mode")
 
+  likesEnabled Boolean @default(false) @map("likes_enabled")
+
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz()
   updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz()
   deletedAt DateTime? @map("deleted_at") @db.Timestamptz()
@@ -97,6 +99,7 @@ model EventGuestModel {
 
   memories   MemoryModel[]
   queueItems GuestChallengeQueueModel[]
+  likes      MemoryLikeModel[]
 
   @@unique([eventId, phone])
   @@map("event_guest")
