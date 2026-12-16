@@ -8,8 +8,11 @@ import { CreateEventService } from './createEvent.service';
 import { CreateEventDTO } from './dto/createEvent.dto';
 
 import { IPlanRepositorySymbol } from '@/module/billing/repositories/plan.repository.interface';
+import { fakeCoupon } from '@/module/billing/repositories/tests/entities/fakeCoupon';
 import { fakePlan } from '@/module/billing/repositories/tests/entities/fakePlan';
 import { FakePlanRepository } from '@/module/billing/repositories/tests/repositories/fakePlan.repository';
+import RedeemCouponErrors from '@/module/billing/useCases/coupon/redeemCoupon/redeemCoupon.error';
+import { RedeemCouponService } from '@/module/billing/useCases/coupon/redeemCoupon/redeemCoupon.service';
 import { CreatePaymentService } from '@/module/billing/useCases/payment/createPayment/createPayment.service';
 import EventSlug from '@/module/event/domain/event/eventSlug';
 import { AddAccessToEvent } from '@/module/event/domain/eventAccess/services/addAccessToEvent/addAccessToEvent.service';
@@ -67,6 +70,7 @@ describe('CreateEventService', () => {
 
   const addFileService = new AddFileService(fileRepoMock, fileStoreServiceMock, buildPathServiceMock);
   const seedDefaultChallengesMock = { execute: jest.fn() };
+  const redeemCouponMock = { execute: jest.fn() };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -90,6 +94,7 @@ describe('CreateEventService', () => {
         },
         AddAccessToEvent,
         { provide: SeedDefaultChallengesService, useValue: seedDefaultChallengesMock },
+        { provide: RedeemCouponService, useValue: redeemCouponMock },
         {
           provide: CreatePaymentService,
           useValue: {
@@ -184,6 +189,55 @@ describe('CreateEventService', () => {
     expect(createPaymentService.execute).toHaveBeenCalledWith(
       expect.objectContaining({ successPath: undefined }),
     );
+  });
+
+  it('should not touch coupons when no code is sent', async () => {
+    const payload = makePayload();
+
+    eventRepoMock.save.mockImplementationOnce(async (event) => event);
+
+    const result = await service.execute(payload);
+
+    expect(redeemCouponMock.execute).not.toHaveBeenCalled();
+    expect(result.couponId).toBeUndefined();
+    expect(createPaymentService.execute).toHaveBeenCalledWith(expect.objectContaining({ coupon: undefined }));
+  });
+
+  it('should redeem the coupon for the organizer and send it to the payment', async () => {
+    const coupon = fakeCoupon();
+    const payload = makePayload({ couponCode: coupon.code });
+
+    redeemCouponMock.execute.mockResolvedValueOnce(coupon);
+    eventRepoMock.save.mockImplementationOnce(async (event) => event);
+
+    const result = await service.execute(payload);
+
+    expect(redeemCouponMock.execute).toHaveBeenCalledWith({ code: coupon.code, userId: payload.userId });
+    expect(createPaymentService.execute).toHaveBeenCalledWith(expect.objectContaining({ coupon }));
+    expect(result.couponId?.toValue()).toBe(coupon.id.toValue());
+  });
+
+  it('should publish the event right away when the coupon covers the whole price', async () => {
+    const coupon = fakeCoupon();
+    const payload = makePayload({ couponCode: coupon.code });
+
+    redeemCouponMock.execute.mockResolvedValueOnce(coupon);
+    (createPaymentService.execute as jest.Mock).mockResolvedValueOnce(null);
+    eventRepoMock.save.mockImplementationOnce(async (event) => event);
+
+    const result = await service.execute(payload);
+
+    expect(result.status.value).toBe('published');
+    expect(result.couponId?.toValue()).toBe(coupon.id.toValue());
+  });
+
+  it('should not create the event when the coupon is rejected', async () => {
+    const payload = makePayload({ couponCode: 'EXPIRADO' });
+
+    redeemCouponMock.execute.mockRejectedValueOnce(new RedeemCouponErrors.Expired());
+
+    await expect(service.execute(payload)).rejects.toThrow(RedeemCouponErrors.Expired);
+    expect(eventRepoMock.save).not.toHaveBeenCalled();
   });
 
   it('should throw an error if the event slug is not valid', async () => {

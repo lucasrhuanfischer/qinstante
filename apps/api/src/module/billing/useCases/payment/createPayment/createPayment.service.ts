@@ -15,26 +15,28 @@ import { PaymentIntegratorEnum, PaymentStatusEnum } from '@/shared/types';
 export class CreatePaymentService {
   constructor(@Inject(IPaymentRepositorySymbol) private readonly paymentRepository: IPaymentRepository) {}
 
-  async execute({ event, plan, successPath }: CreatePaymentDTO) {
-    if (!event) {
+  async execute({ event, plan, successPath, coupon }: CreatePaymentDTO) {
+    if (!event || !plan?.price) {
       return null;
     }
 
-    if (!plan || !plan.price || plan.price <= 0) {
+    const amount = coupon ? coupon.applyTo(plan.price) : plan.price;
+
+    if (amount <= 0) {
       return null;
     }
 
     const paymentGateway = makePaymentGatewayByType(PaymentIntegratorEnum.STRIPE);
 
     const { integratorId, paymentUrl } = await paymentGateway.createPaymentLink({
-      amount: plan.price,
+      amount,
       event,
       successPath,
     });
 
     const payment = Payment.create({
       planId: plan.id,
-      amount: plan.price,
+      amount,
       paymentUrl,
       integratorId,
       status: PaymentStatus.create(PaymentStatusEnum.PENDING),

@@ -71,6 +71,10 @@ export class CreateEventDTO {
   challengePrize?: string;
 
   @IsOptional()
+  @ValidatedString('cupom')
+  couponCode?: string;
+
+  @IsOptional()
   @ValidatedUUID('usuário')
   userId?: string;
 

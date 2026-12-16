@@ -8,6 +8,7 @@ import {
   IPlanRepository,
   IPlanRepositorySymbol,
 } from '@/module/billing/repositories/plan.repository.interface';
+import { RedeemCouponService } from '@/module/billing/useCases/coupon/redeemCoupon/redeemCoupon.service';
 import { CreatePaymentService } from '@/module/billing/useCases/payment/createPayment/createPayment.service';
 import Event from '@/module/event/domain/event/event';
 import EventSlug from '@/module/event/domain/event/eventSlug';
@@ -39,6 +40,7 @@ export class CreateEventService {
     private readonly addFileService: AddFileService,
     private readonly createPaymentService: CreatePaymentService,
     private readonly seedDefaultChallenges: SeedDefaultChallengesService,
+    private readonly redeemCoupon: RedeemCouponService,
   ) {}
 
   async execute(dto: CreateEventDTO) {
@@ -75,9 +77,16 @@ export class CreateEventService {
       }
 
       if (event.status.value === EventStatusEnum.PENDING_PAYMENT) {
+        const coupon = dto.couponCode
+          ? await this.redeemCoupon.execute({ code: dto.couponCode, userId })
+          : undefined;
+
+        event.couponId = coupon?.id;
+
         const payment = await this.createPaymentService.execute({
           event,
           plan,
+          coupon,
           successPath: dto.fromOnboarding ? ONBOARDING_SUCCESS_PATH : undefined,
         });
 
