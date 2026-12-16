@@ -4,7 +4,10 @@ import { Container, Modal, Paragraph, Loading } from '@/shared/components/ui';
 
 import { useState, useMemo } from 'react';
 
-import { useResponsiveLimit } from '@/shared/hooks';
+import { useHasLikedMemories, useResponsiveLimit } from '@/shared/hooks';
+import { formatLikes } from '@/shared/utils/helpers/formatLikes';
+import { HeartIcon } from '@/shared/components/common/HeartIcon';
+import { MemorySort, MemorySortToggle } from './(components)/MemorySortToggle';
 import PageBreadcrumb from '@/shared/components/ui/pageBreadCrumb';
 import { EventHeader } from './(components)/EventHeader';
 import { ActionBar } from './(components)/ActionBar';
@@ -32,10 +35,20 @@ export default function DetailsPage() {
     const [showDeleteModal, setShowDeleteModal] = useState(false);
     const queryClient = useQueryClient();
 
-    const { event } = useEventPage();
+    const [sortChoice, setSortChoice] = useState<MemorySort>('recent');
 
-    const { deleteBulkMemoryMutation, downloadMemoryMutation, changeBulkMemoryVisibilityMutation } =
-        useMemoryCrud();
+    const { event } = useEventPage();
+    const likesEnabled = !!event?.likesEnabled;
+    const sort: MemorySort = likesEnabled ? sortChoice : 'recent';
+
+    const {
+        deleteBulkMemoryMutation,
+        downloadMemoryMutation,
+        downloadMostLikedMutation,
+        changeBulkMemoryVisibilityMutation,
+    } = useMemoryCrud();
+
+    const { data: hasLikedMemories = false } = useHasLikedMemories(event?.id, likesEnabled);
 
     const limitByResolution = useResponsiveLimit({ mobile: 9, lg: 12, xl: 15 });
 
@@ -49,7 +62,8 @@ export default function DetailsPage() {
         eventId: event?.id,
         limit: limitByResolution,
         order: 'desc',
-        orderBy: 'createdAt',
+        orderBy: sort === 'mostLiked' ? 'likeCount' : 'createdAt',
+        live: sort !== 'mostLiked',
     });
 
     const { memories, total } = useMemo(() => {
@@ -104,6 +118,10 @@ export default function DetailsPage() {
         setOpenedMemory(null);
     };
 
+    const handleDownloadMostLiked = () => {
+        if (event?.id) downloadMostLikedMutation.mutate({ eventId: event.id });
+    };
+
     const handleOpenModal = (memory: MemoryDTO, allPhotosArray: MemoryDTO[]) => {
         setOpenedMemory(memory);
         setAllPhotos(allPhotosArray);
@@ -133,7 +151,7 @@ export default function DetailsPage() {
             <Container>
                 <EventHeader event={event!} photoCount={total} />
 
-                {downloadMemoryMutation.isPending ? (
+                {downloadMemoryMutation.isPending || downloadMostLikedMutation.isPending ? (
                     <LoadingContainer />
                 ) : (
                     <>
@@ -145,7 +163,16 @@ export default function DetailsPage() {
                             onDownload={handleDownloadPhotos}
                             onChangeVisibility={handleChangeVisibility}
                             onStartSlideshow={handleStartSlideshow}
+                            {...(likesEnabled && {
+                                onDownloadMostLiked: handleDownloadMostLiked,
+                                mostLikedDisabled: !hasLikedMemories,
+                            })}
                         />
+                        {likesEnabled && (
+                            <div className="mt-4">
+                                <MemorySortToggle value={sort} onChange={setSortChoice} />
+                            </div>
+                        )}
                         <PhotoGrid
                             photos={memories}
                             selectedPhotos={selectedPhotos}
@@ -155,6 +182,7 @@ export default function DetailsPage() {
                             hasMore={hasNextPage || false}
                             onLoadMore={fetchNextPage}
                             isLoading={isFetchingNextPage || isLoadingMemory}
+                            showLikes={likesEnabled}
                         />
                     </>
                 )}
@@ -166,6 +194,14 @@ export default function DetailsPage() {
                     allPhotos={allPhotos}
                     onNavigate={handleNavigateModal}
                     onClose={handleCloseModal}
+                    footer={
+                        likesEnabled ? (
+                            <p className="flex items-center gap-1.5 rounded-full bg-black/50 px-3 py-1.5 text-sm font-semibold text-snow-white">
+                                <HeartIcon filled className="size-4 text-error-500" />
+                                {formatLikes(openedMemory.likeCount, 'Nenhuma curtida ainda')}
+                            </p>
+                        ) : undefined
+                    }
                     toolBar={
                         <ActionBar
                             single

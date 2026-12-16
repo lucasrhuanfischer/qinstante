@@ -16,6 +16,7 @@ interface PhotoGridProps {
     hasMore?: boolean;
     onLoadMore?: () => void;
     isLoading?: boolean;
+    showLikes?: boolean;
     boxProps?: Omit<BoxProps, 'children'>;
 }
 
@@ -29,6 +30,7 @@ export const PhotoGrid: React.FC<PhotoGridProps> = props => {
         hasMore = false,
         onLoadMore,
         isLoading,
+        showLikes = false,
         boxProps,
     } = props;
 
@@ -58,6 +60,7 @@ export const PhotoGrid: React.FC<PhotoGridProps> = props => {
                         selectedPhotos={selectedPhotos}
                         isSelectMode={isSelectMode}
                         handlePhotoClick={handlePhotoClick}
+                        showLikes={showLikes}
                     />
                 ))}
             </InfiniteScroll>

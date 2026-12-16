@@ -22,7 +22,7 @@ export default function CreateEventPage() {
 
     const form = useForm({
         resolver: yupResolver(createEventRequestSchema),
-        defaultValues: { challengesEnabled: true, challengeMode: ChallengeModeEnum.LIST },
+        defaultValues: { challengesEnabled: true, challengeMode: ChallengeModeEnum.LIST, likesEnabled: true },
     });
 
     const onSubmit: SubmitHandler<CreateEventSchema> = data => {

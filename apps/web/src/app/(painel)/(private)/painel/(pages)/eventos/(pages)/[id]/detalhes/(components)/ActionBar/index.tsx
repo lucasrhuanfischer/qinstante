@@ -1,4 +1,5 @@
-import { Button, Title } from '@/shared/components/ui';
+import { Button, Title, Tooltip } from '@/shared/components/ui';
+import { HeartIcon } from '@/shared/components/common/HeartIcon';
 import { TrashBinIcon, DownloadIcon, EyeCloseIcon, EyeIcon } from '@/shared/icons';
 import { BiCameraMovie } from 'react-icons/bi';
 import { cn } from '@/shared/utils';
@@ -15,6 +16,8 @@ interface ActionBarProps {
     onStartSlideshow?: () => void;
     single?: boolean;
     hidden?: boolean;
+    onDownloadMostLiked?: () => void;
+    mostLikedDisabled?: boolean;
 }
 
 function ButtonAction({
@@ -22,16 +25,19 @@ function ButtonAction({
     disabled,
     children,
     className,
+    ariaLabel,
 }: {
     onClick: () => void;
     disabled: boolean;
     children: React.ReactNode;
     className?: string;
+    ariaLabel?: string;
 }) {
     return (
         <button
             onClick={onClick}
             disabled={disabled}
+            aria-label={ariaLabel}
             className={cn(
                 'p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 disabled:opacity-30 disabled:cursor-not-allowed transition-colors',
                 className,
@@ -53,6 +59,8 @@ export const ActionBar = (props: ActionBarProps) => {
         onStartSlideshow,
         single,
         hidden,
+        onDownloadMostLiked,
+        mostLikedDisabled = false,
     } = props;
 
     const { downloadMemoryMutation, changeBulkMemoryVisibilityMutation } = useMemoryCrud();
@@ -93,6 +101,27 @@ export const ActionBar = (props: ActionBarProps) => {
                         <ButtonAction onClick={onStartSlideshow} disabled={slideshowDisabled} className="ml-2">
                             <BiCameraMovie className="text-soft-gold dark:text-soft-gold-dark scale-[1.75]" />
                         </ButtonAction>
+                    )}
+
+                    {onDownloadMostLiked && !single && (
+                        <Tooltip title={mostLikedDisabled ? 'Ainda não há fotos curtidas' : undefined}>
+                            <span className="inline-flex">
+                                <ButtonAction
+                                    onClick={onDownloadMostLiked}
+                                    disabled={mostLikedDisabled || isLoading}
+                                    ariaLabel="Baixar mais curtidas"
+                                    className="flex items-center gap-1.5 text-soft-gold dark:text-soft-gold-dark"
+                                >
+                                    <span className="relative inline-flex">
+                                        <HeartIcon filled className="size-5" />
+                                        <DownloadIcon className="absolute -bottom-1.5 -right-2 scale-75" />
+                                    </span>
+                                    <span className="hidden text-sm font-semibold md:inline">
+                                        Baixar mais curtidas
+                                    </span>
+                                </ButtonAction>
+                            </span>
+                        </Tooltip>
                     )}
                 </div>
 

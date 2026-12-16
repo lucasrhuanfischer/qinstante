@@ -32,6 +32,7 @@ export function EventForm({ action = 'create' }: EventFormProps) {
     const isAdmin = user?.type === UserTypeEnum.ADMIN;
     const slug = watch('slug');
     const challengesEnabled = watch('challengesEnabled');
+    const likesEnabled = watch('likesEnabled');
     const challengeMode: ChallengeModeEnum = watch('challengeMode') ?? ChallengeModeEnum.LIST;
     const isSlugLocked = action === 'update' && !isAdmin;
 
@@ -99,6 +100,19 @@ export function EventForm({ action = 'create' }: EventFormProps) {
                 ) : (
                     <Paragraph className="block p-0 text-start text-sm text-gray-600 dark:text-white/60">
                         Desligado: os convidados não veem desafios nem ranking.
+                    </Paragraph>
+                )}
+            </FormSection>
+
+            <FormSection
+                title="Curtidas"
+                description="Os convidados curtem as fotos da galeria e veem as mais curtidas primeiro."
+                aside={<HookFormSwitch name="likesEnabled" label="" aria-label="Ativar curtidas" />}
+            >
+                {!likesEnabled && (
+                    <Paragraph className="block p-0 text-start text-sm text-gray-600 dark:text-white/60">
+                        Desligado: ninguém vê curtidas, nem você no painel. As curtidas já feitas voltam se você
+                        religar.
                     </Paragraph>
                 )}
             </FormSection>
