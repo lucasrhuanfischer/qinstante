@@ -271,6 +271,28 @@ describe('UpdateEventService', () => {
     });
   });
 
+  describe('event days', () => {
+    const ownerId = faker.string.uuid();
+
+    it('should close the last day at midnight in Brasília', async () => {
+      const event = fakeEvent({ userId: ownerId, availableUntil: new Date('2027-01-14T23:59:59.999Z') });
+      eventRepoMock.findCompleteById.mockResolvedValueOnce(event);
+      eventRepoMock.update.mockResolvedValueOnce(event.id.toValue());
+
+      await service.execute({
+        id: event.id.toValue(),
+        userId: ownerId,
+        startAt: new Date('2026-12-13T03:00:00.000Z'),
+        endAt: new Date('2026-12-15T03:00:00.000Z'),
+      });
+
+      const updated = eventRepoMock.update.mock.calls[0][0];
+      expect(updated.startAt.toISOString()).toBe('2026-12-13T03:00:00.000Z');
+      expect(updated.endAt.toISOString()).toBe('2026-12-16T02:59:59.999Z');
+      expect(updated.availableUntil.toISOString()).toBe('2027-01-15T02:59:59.999Z');
+    });
+  });
+
   describe('challenges', () => {
     const ownerId = faker.string.uuid();
 

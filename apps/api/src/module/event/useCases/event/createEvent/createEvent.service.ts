@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { addDays, differenceInDays, endOfDay, startOfDay } from 'date-fns';
+import { addDays, differenceInDays } from 'date-fns';
 
 import CreateEventErrors from './createEvent.error';
 import { CreateEventDTO } from './dto/createEvent.dto';
@@ -25,7 +25,7 @@ import UniqueEntityID from '@/shared/core/domain/UniqueEntityID';
 import { isEmpty } from '@/shared/core/utils/undefinedHelpers';
 import { PlanTypeEnum } from '@/shared/types/billing/plan';
 import { ChallengeModeEnum, EventStatusEnum } from '@/shared/types/event/event';
-import { MAX_EVENT_DAYS_RANGE } from '@/shared/utils';
+import { endOfEventDay, MAX_EVENT_DAYS_RANGE, startOfEventDay } from '@/shared/utils';
 
 const ONBOARDING_SUCCESS_PATH = '/criar-evento?evento={eventId}';
 
@@ -56,8 +56,8 @@ export class CreateEventService {
       challengePrize: (challengesEnabled && dto.challengePrize?.trim()) || null,
       challengeMode: dto.challengeMode ?? ChallengeModeEnum.LIST,
       likesEnabled: dto.likesEnabled ?? true,
-      startAt: startOfDay(dto.startAt),
-      endAt: endOfDay(dto.endAt),
+      startAt: startOfEventDay(dto.startAt),
+      endAt: endOfEventDay(dto.endAt),
       userId: UniqueEntityID.create(userId),
       slug: EventSlug.create(slug),
       status,
@@ -71,7 +71,7 @@ export class CreateEventService {
 
     if (plan) {
       if (plan.accessDays > 0) {
-        event.availableUntil = endOfDay(addDays(event.endAt, plan.accessDays));
+        event.availableUntil = endOfEventDay(addDays(event.endAt, plan.accessDays));
       }
 
       if (event.status.value === EventStatusEnum.PENDING_PAYMENT) {
