@@ -142,7 +142,7 @@ describe('IdentifyEventGuestController (e2e)', () => {
       ).toBe(1);
     });
 
-    it('should return 403 after the event end', async () => {
+    it('should identify the guest after the event end while the access is still available', async () => {
       const ended = await getAuthenticatedEvent(uuid());
 
       await prisma.eventModel.update({
@@ -154,7 +154,7 @@ describe('IdentifyEventGuestController (e2e)', () => {
         name: 'Ana Souza',
         phone: '11900000008',
         acceptedTerms: true,
-      }).expect(HttpStatus.FORBIDDEN);
+      }).expect(HttpStatus.CREATED);
     });
 
     it('should link the photo sent with the returned token to the guest', async () => {

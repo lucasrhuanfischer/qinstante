@@ -9,13 +9,12 @@ import Event from '@/module/event/domain/event/event';
 import EventGuestMapper from '@/module/event/mappers/eventGuest.mapper';
 import { GetEventSession, ValidatedBody } from '@/shared/decorators';
 import { GetEvent } from '@/shared/decorators/getEvent.decorator';
-import { EventEndAtGuard } from '@/shared/guards/eventEndAt.guard';
 import { JwtEventAuthGuard } from '@/shared/guards/jwtEventAuth.guard';
 import { EventSession } from '@/shared/types/user';
 
 @Controller('/event-guest')
 @ApiTags('event-guest')
-@UseGuards(JwtEventAuthGuard, EventEndAtGuard)
+@UseGuards(JwtEventAuthGuard)
 export class IdentifyEventGuestController {
   constructor(private readonly useCase: IdentifyEventGuestService) {}
 

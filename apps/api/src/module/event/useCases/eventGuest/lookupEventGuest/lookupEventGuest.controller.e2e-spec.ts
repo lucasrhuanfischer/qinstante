@@ -58,12 +58,12 @@ describe('LookupEventGuestController (e2e)', () => {
       );
     });
 
-    it('should return 403 after the event end', async () => {
+    it('should look up the phone after the event end while the access is still available', async () => {
       const ended = await getAuthenticatedEvent(uuid());
 
       await prisma.eventModel.update({ where: { id: ended.eventId }, data: { endAt: subDays(new Date(), 1) } });
 
-      await lookup(ended.accessToken, { phone: '11900000103' }).expect(HttpStatus.FORBIDDEN);
+      await lookup(ended.accessToken, { phone: '11900000103' }).expect(HttpStatus.OK);
     });
   });
 });
