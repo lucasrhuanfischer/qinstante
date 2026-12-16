@@ -15,6 +15,7 @@ export interface CreateEventRequest {
     challengesEnabled?: boolean;
     challengeMode?: ChallengeModeEnum;
     challengePrize?: string;
+    likesEnabled?: boolean;
     userId?: string;
 }
 

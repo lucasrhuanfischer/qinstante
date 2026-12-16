@@ -70,6 +70,7 @@ export interface EventDTO extends BaseDTO {
     challengesEnabled: boolean;
     challengePrize?: string | null;
     challengeMode: ChallengeModeEnum;
+    likesEnabled: boolean;
     totalMemories: number;
 
     config?: EventConfigDTO;

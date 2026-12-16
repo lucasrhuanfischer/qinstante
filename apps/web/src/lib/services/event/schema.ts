@@ -12,6 +12,7 @@ export const createEventRequestSchema = yup.object({
     isForTesting: yup.boolean().optional(),
     challengesEnabled: yup.boolean().optional(),
     challengeMode: yup.mixed<ChallengeModeEnum>().oneOf(Object.values(ChallengeModeEnum)).optional(),
+    likesEnabled: yup.boolean().optional(),
     userId: yup.string().optional().nullable(),
     availableUntil: yup.date().optional(),
 });
@@ -26,6 +27,7 @@ export const updateEventRequestSchema = yup.object({
     status: yup.string().optional(),
     challengesEnabled: yup.boolean().optional(),
     challengeMode: yup.mixed<ChallengeModeEnum>().oneOf(Object.values(ChallengeModeEnum)).optional(),
+    likesEnabled: yup.boolean().optional(),
     userId: yup.string().optional().nullable(),
     availableUntil: yup.date().optional(),
 });
