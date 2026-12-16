@@ -7,6 +7,7 @@ import { IEventConfigRepositorySymbol } from '../../eventConfig.repository.inter
 import { IEventGuestRepositorySymbol } from '../../eventGuest.repository.interface';
 import { IGuestChallengeQueueRepositorySymbol } from '../../guestChallengeQueue.repository.interface';
 import { IMemoryRepositorySymbol } from '../../memory.repository.interface';
+import { IMemoryLikeRepositorySymbol } from '../../memoryLike.repository.interface';
 import { ChallengeRepository } from '../challenge.repository';
 import { EventRepository } from '../event.repository';
 import { EventAccessRepository } from '../eventAccess.repository';
@@ -14,6 +15,7 @@ import { EventConfigRepository } from '../eventConfig.repository';
 import { EventGuestRepository } from '../eventGuest.repository';
 import { GuestChallengeQueueRepository } from '../guestChallengeQueue.repository';
 import { MemoryRepository } from '../memory.repository';
+import { MemoryLikeRepository } from '../memoryLike.repository';
 
 import { PaymentRepository } from '@/module/billing/repositories/implementations/payment.repository';
 import { IPaymentRepositorySymbol } from '@/module/billing/repositories/payment.repository.interface';
@@ -52,6 +54,10 @@ import { AlsModule } from '@/shared/services/als/als.module';
       useClass: MemoryRepository,
     },
     {
+      provide: IMemoryLikeRepositorySymbol,
+      useClass: MemoryLikeRepository,
+    },
+    {
       provide: IPaymentRepositorySymbol,
       useClass: PaymentRepository,
     },
@@ -62,6 +68,7 @@ import { AlsModule } from '@/shared/services/als/als.module';
     IChallengeRepositorySymbol,
     IGuestChallengeQueueRepositorySymbol,
     IMemoryRepositorySymbol,
+    IMemoryLikeRepositorySymbol,
   ],
 })
 export class EventRepositoryFactory {}

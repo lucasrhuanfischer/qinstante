@@ -26,6 +26,17 @@ export class MemoryDTO extends BaseEntityDTO {
   @ApiProperty()
   hidden?: boolean;
 
+  @ApiProperty()
+  likeCount: number;
+
+  @ApiProperty({ description: 'Se o convidado da sessão curtiu a foto. Sempre false para o organizador.' })
+  likedByMe: boolean;
+
+  @ApiProperty({
+    description: 'Se a foto foi enviada pelo convidado da sessão. Sempre false para o organizador.',
+  })
+  isMine: boolean;
+
   @ApiHideProperty()
   file?: FileDTO;
 }
