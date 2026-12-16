@@ -17,6 +17,7 @@ export interface CreateEventRequest {
     challengePrize?: string;
     likesEnabled?: boolean;
     userId?: string;
+    couponCode?: string;
 }
 
 export interface CreateEventResponse {

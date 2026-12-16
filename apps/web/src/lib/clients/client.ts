@@ -8,6 +8,7 @@ import MemoryService from '../services/memory/service';
 import EventGuestService from '../services/eventGuest/service';
 import ChallengeService from '../services/challenge/service';
 import PlanService from '../services/plan/service';
+import CouponService from '../services/coupon/service';
 import WebhookService from '../services/webhook/service';
 
 class Client {
@@ -20,6 +21,7 @@ class Client {
     readonly eventGuestService: EventGuestService;
     readonly challengeService: ChallengeService;
     readonly planService: PlanService;
+    readonly couponService: CouponService;
     readonly webhookService: WebhookService;
 
     constructor() {
@@ -32,6 +34,7 @@ class Client {
         this.eventGuestService = new EventGuestService(this.client);
         this.challengeService = new ChallengeService(this.client);
         this.planService = new PlanService(this.client);
+        this.couponService = new CouponService(this.client);
         this.webhookService = new WebhookService(this.client);
     }
 
