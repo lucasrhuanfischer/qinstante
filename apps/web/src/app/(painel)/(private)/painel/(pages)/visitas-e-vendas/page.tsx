@@ -23,10 +23,15 @@ const PRESETS = [
 
 const SECTIONS = [
     { label: 'Abriram a página inicial', type: Type.PAGE_VIEW, source: Source.HOME },
-    { label: 'Demonstração (telas do celular e da TV)', type: Type.SECTION_VIEW, source: Source.DEMO },
-    { label: 'Como funciona', type: Type.SECTION_VIEW, source: Source.HOW_IT_WORKS },
+    { label: 'Demonstração animada', type: Type.SECTION_VIEW, source: Source.DEMO },
+    { label: 'Fotógrafo e convidados', type: Type.SECTION_VIEW, source: Source.PHOTOGRAPHER },
+    { label: 'Curtidas, desafios e ranking', type: Type.SECTION_VIEW, source: Source.FEATURES },
+    { label: 'Álbum depois da festa', type: Type.SECTION_VIEW, source: Source.ALBUM },
     { label: 'Vídeo do Instagram', type: Type.SECTION_VIEW, source: Source.VIDEO },
-    { label: 'Perguntas frequentes', type: Type.SECTION_VIEW, source: Source.FAQ },
+    { label: 'Tipos de evento', type: Type.SECTION_VIEW, source: Source.EVENT_TYPES },
+    { label: 'Três passos', type: Type.SECTION_VIEW, source: Source.HOW_IT_WORKS },
+    { label: 'Preço', type: Type.SECTION_VIEW, source: Source.PRICING },
+    { label: 'Dúvidas frequentes', type: Type.SECTION_VIEW, source: Source.FAQ },
 ];
 
 const STEPS = [
@@ -36,12 +41,29 @@ const STEPS = [
     { label: 'Pagamento (onde o preço aparece)', type: Type.ONBOARDING_STEP, source: Source.STEP_REVIEW },
 ];
 
-const CLICKS = [
-    { label: 'Criar meu evento', type: Type.CREATE_EVENT_CLICK, source: Source.HERO },
+const CREATE_EVENT_CLICKS = [
+    { label: 'Topo da página', type: Type.CREATE_EVENT_CLICK, source: Source.HERO },
+    { label: 'Menu', type: Type.CREATE_EVENT_CLICK, source: Source.HEADER },
+    { label: 'Tipos de evento', type: Type.CREATE_EVENT_CLICK, source: Source.EVENT_TYPES },
+    { label: 'Preço', type: Type.CREATE_EVENT_CLICK, source: Source.PRICING },
+    { label: 'Final da página', type: Type.CREATE_EVENT_CLICK, source: Source.FINAL_CALL },
+    { label: 'Barra fixa do celular', type: Type.CREATE_EVENT_CLICK, source: Source.MOBILE_BAR },
+];
+
+const EVENT_TYPES = [
+    { label: 'Casamento', type: Type.EVENT_TYPE_SELECT, source: Source.WEDDING },
+    { label: 'Aniversário', type: Type.EVENT_TYPE_SELECT, source: Source.BIRTHDAY },
+    { label: '15 anos', type: Type.EVENT_TYPE_SELECT, source: Source.FIFTEENTH_BIRTHDAY },
+    { label: 'Corporativo', type: Type.EVENT_TYPE_SELECT, source: Source.CORPORATE },
+    { label: 'Outro evento', type: Type.EVENT_TYPE_SELECT, source: Source.OTHER },
+];
+
+const OTHER_CLICKS = [
     { label: 'Ver como funciona', type: Type.HOW_IT_WORKS_CLICK, source: Source.HERO },
-    { label: 'Cadastre-se', type: Type.SIGN_UP_CLICK, source: Source.HEADER },
-    { label: 'Fazer login', type: Type.SIGN_IN_CLICK, source: Source.HEADER },
-    { label: 'Abriram uma pergunta', type: Type.FAQ_OPEN, source: Source.FAQ },
+    { label: 'Mexeram na demonstração', type: Type.DEMO_INTERACTION, source: Source.DEMO },
+    { label: 'Curtiram ou marcaram desafio', type: Type.GALLERY_INTERACTION, source: Source.FEATURES },
+    { label: 'Abriram uma dúvida', type: Type.FAQ_OPEN, source: Source.FAQ },
+    { label: 'Entrar', type: Type.SIGN_IN_CLICK, source: Source.HEADER },
 ];
 
 const columns = [
@@ -188,7 +210,7 @@ export default function VisitsAndSalesPage() {
                             ]}
                         />
 
-                        <div className="grid gap-6 xl:grid-cols-3">
+                        <div className="grid gap-6 lg:grid-cols-2 xl:grid-cols-3">
                             <BarList
                                 title="Até onde rolam a página"
                                 description="Quantas visitas chegaram a cada seção."
@@ -200,9 +222,19 @@ export default function VisitsAndSalesPage() {
                                 items={toBars(STEPS, report.interactions)}
                             />
                             <BarList
-                                title="Botões clicados"
+                                title="Onde clicam em criar evento"
                                 description="Cada visita conta uma vez por botão."
-                                items={toBars(CLICKS, report.interactions)}
+                                items={toBars(CREATE_EVENT_CLICKS, report.interactions)}
+                            />
+                            <BarList
+                                title="Tipos de evento escolhidos"
+                                description="O que as pessoas selecionam na página inicial. Casamento já vem marcado, então só conta quando alguém volta a ele."
+                                items={toBars(EVENT_TYPES, report.interactions)}
+                            />
+                            <BarList
+                                title="Outras interações"
+                                description="Cada visita conta uma vez por item."
+                                items={toBars(OTHER_CLICKS, report.interactions)}
                             />
                         </div>
 
