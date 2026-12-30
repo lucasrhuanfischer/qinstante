@@ -6,11 +6,14 @@ import ThemeToggleButton from '@/shared/components/ui/themeToggleButton';
 import { useAuth } from '@/shared/store/useAuth';
 import { InstagramEmbed } from 'react-social-media-embed';
 import Image from 'next/image';
+import { useEffect } from 'react';
 
 import coupleH from '@/assets/images/home/couple-h.png';
 import mockupIos from '@/assets/images/home/mockup-ios.png';
 import mockupDesktop from '@/assets/images/home/mockup-desktop.png';
 import Faq from './Faq';
+import { useTrackInteraction, useTrackSectionViews } from '@/shared/hooks/useTrackInteraction';
+import { SiteInteractionSourceEnum, SiteInteractionTypeEnum } from '@/shared/types/dtos/analytics';
 
 import { SiGmail } from 'react-icons/si';
 import { FaInstagram } from 'react-icons/fa';
@@ -20,8 +23,22 @@ const scrollToSection = (id: string) => {
     el?.scrollIntoView({ behavior: 'smooth' });
 };
 
+const TRACKED_SECTIONS = {
+    demonstracao: SiteInteractionSourceEnum.DEMO,
+    'como-funciona': SiteInteractionSourceEnum.HOW_IT_WORKS,
+    'instagram-demo': SiteInteractionSourceEnum.VIDEO,
+    faq: SiteInteractionSourceEnum.FAQ,
+};
+
 export default function Home() {
     const isAuthenticated = useAuth(state => state.isAuthenticated);
+    const { track, trackOnce } = useTrackInteraction();
+
+    useTrackSectionViews(TRACKED_SECTIONS);
+
+    useEffect(() => {
+        trackOnce(SiteInteractionTypeEnum.PAGE_VIEW, SiteInteractionSourceEnum.HOME);
+    }, [trackOnce]);
 
     return (
         <Box className="w-full  mx-auto">
@@ -47,10 +64,30 @@ export default function Home() {
                         </div>
                     ) : (
                         <div className="flex items-center gap-2">
-                            <LinkButton type="secondary" href="/entrar" className="bg-white p-2 sm:p-4">
+                            <LinkButton
+                                type="secondary"
+                                href="/entrar"
+                                className="bg-white p-2 sm:p-4"
+                                onClick={() =>
+                                    track(
+                                        SiteInteractionTypeEnum.SIGN_IN_CLICK,
+                                        SiteInteractionSourceEnum.HEADER,
+                                    )
+                                }
+                            >
                                 Fazer login
                             </LinkButton>
-                            <LinkButton type="primary" href="/cadastro" className="p-2 sm:p-4">
+                            <LinkButton
+                                type="primary"
+                                href="/cadastro"
+                                className="p-2 sm:p-4"
+                                onClick={() =>
+                                    track(
+                                        SiteInteractionTypeEnum.SIGN_UP_CLICK,
+                                        SiteInteractionSourceEnum.HEADER,
+                                    )
+                                }
+                            >
                                 Cadastre-se
                             </LinkButton>
                         </div>
@@ -93,13 +130,29 @@ export default function Home() {
                         </Paragraph>
                     </div>
                     <div className="flex flex-row flex-wrap gap-4 justify-center mt-2">
-                        <LinkButton type="primary" href="/criar-evento" className="px-20 py-5 md:px-10">
+                        <LinkButton
+                            type="primary"
+                            href="/criar-evento"
+                            className="px-20 py-5 md:px-10"
+                            onClick={() =>
+                                track(
+                                    SiteInteractionTypeEnum.CREATE_EVENT_CLICK,
+                                    SiteInteractionSourceEnum.HERO,
+                                )
+                            }
+                        >
                             Criar meu evento
                         </LinkButton>
                         <Button
                             type="secondary"
                             className="px-20 py-5 md:px-10"
-                            onClick={() => scrollToSection('instagram-demo')}
+                            onClick={() => {
+                                track(
+                                    SiteInteractionTypeEnum.HOW_IT_WORKS_CLICK,
+                                    SiteInteractionSourceEnum.HERO,
+                                );
+                                scrollToSection('instagram-demo');
+                            }}
                         >
                             Ver como funciona
                         </Button>

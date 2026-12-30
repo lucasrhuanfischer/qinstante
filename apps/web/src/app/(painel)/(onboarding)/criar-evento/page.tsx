@@ -13,8 +13,10 @@ import {
 import { Button, DiscountedPrice, LoadingScreen } from '@/shared/components/ui';
 import ThemeToggleButton from '@/shared/components/ui/themeToggleButton';
 import { useAlert } from '@/shared/hooks';
+import { useTrackInteraction } from '@/shared/hooks/useTrackInteraction';
 import { useAuth } from '@/shared/store/useAuth';
 import { EventStatusEnum, UserTypeEnum } from '@/shared/types/dtos';
+import { SiteInteractionSourceEnum, SiteInteractionTypeEnum } from '@/shared/types/dtos/analytics';
 import { CouponValidationDTO } from '@/shared/types/dtos/billing/coupon';
 import { formatPrice, handleClientError } from '@/shared/utils';
 import { cn } from '@/shared/utils/helpers/cn';
@@ -41,6 +43,13 @@ const STEP_LABELS: Record<StepKey, string> = {
     account: 'Conta',
     review: 'Pagamento',
     ready: 'Pronto',
+};
+
+const STEP_SOURCES: Partial<Record<StepKey, SiteInteractionSourceEnum>> = {
+    event: SiteInteractionSourceEnum.STEP_EVENT,
+    customize: SiteInteractionSourceEnum.STEP_CUSTOMIZE,
+    account: SiteInteractionSourceEnum.STEP_ACCOUNT,
+    review: SiteInteractionSourceEnum.STEP_REVIEW,
 };
 
 const CREATED_EVENT_PARAM = 'evento';
@@ -103,6 +112,7 @@ function CreateEventOnboarding() {
         state.signUp,
     ]);
     const { errorAlert } = useAlert();
+    const { trackOnce } = useTrackInteraction();
     const router = useRouter();
     const searchParams = useSearchParams();
     const { isSlugAvailable, createEventMutation, validateCouponMutation, useCreatedEvent, useEventPlan } =
@@ -142,6 +152,12 @@ function CreateEventOnboarding() {
     useEffect(() => {
         initializeAuth();
     }, [initializeAuth]);
+
+    // Quem volta com o evento já criado vem do pagamento ou do painel, não está percorrendo as etapas.
+    useEffect(() => {
+        const source = STEP_SOURCES[stepKey];
+        if (source && !createdEventId) trackOnce(SiteInteractionTypeEnum.ONBOARDING_STEP, source);
+    }, [stepKey, createdEventId, trackOnce]);
 
     useEffect(() => {
         if (isInitialized && needsAccount === undefined) {

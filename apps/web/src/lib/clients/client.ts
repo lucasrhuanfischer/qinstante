@@ -10,6 +10,7 @@ import ChallengeService from '../services/challenge/service';
 import PlanService from '../services/plan/service';
 import CouponService from '../services/coupon/service';
 import WebhookService from '../services/webhook/service';
+import SiteInteractionService from '../services/siteInteraction/service';
 
 class Client {
     readonly client: AxiosInstance;
@@ -23,6 +24,7 @@ class Client {
     readonly planService: PlanService;
     readonly couponService: CouponService;
     readonly webhookService: WebhookService;
+    readonly siteInteractionService: SiteInteractionService;
 
     constructor() {
         this.client = this.buildClient();
@@ -36,6 +38,7 @@ class Client {
         this.planService = new PlanService(this.client);
         this.couponService = new CouponService(this.client);
         this.webhookService = new WebhookService(this.client);
+        this.siteInteractionService = new SiteInteractionService(this.client);
     }
 
     private buildClient() {
