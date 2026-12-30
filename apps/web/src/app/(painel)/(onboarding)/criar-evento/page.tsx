@@ -22,7 +22,7 @@ import {
 import { useAlert } from '@/shared/hooks';
 import { useTrackInteraction } from '@/shared/hooks/useTrackInteraction';
 import { useAuth } from '@/shared/store/useAuth';
-import { EventStatusEnum, UserTypeEnum } from '@/shared/types/dtos';
+import { EventStatusEnum, EventTypeEnum, UserTypeEnum } from '@/shared/types/dtos';
 import { SiteInteractionSourceEnum, SiteInteractionTypeEnum } from '@/shared/types/dtos/analytics';
 import { CouponValidationDTO } from '@/shared/types/dtos/billing/coupon';
 import { formatPrice, handleClientError } from '@/shared/utils';
@@ -217,7 +217,7 @@ function CreateEventOnboarding() {
     const eventForm = useForm({
         resolver: yupResolver(onboardingEventSchema),
         defaultValues: {
-            type: eventTypeFromSlug(searchParams.get(EVENT_TYPE_PARAM)),
+            type: eventTypeFromSlug(searchParams.get(EVENT_TYPE_PARAM)) ?? EventTypeEnum.WEDDING,
             name: '',
             description: '',
             isForTesting: false,
