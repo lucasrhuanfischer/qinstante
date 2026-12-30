@@ -1,0 +1,11 @@
+model SiteInteractionModel {
+  id        String @id @default(uuid()) @db.Uuid
+  sessionId String @map("session_id") @db.Uuid
+  type      String
+  source    String
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
+
+  @@index([createdAt])
+  @@map("site_interaction")
+}

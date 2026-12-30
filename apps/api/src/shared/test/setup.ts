@@ -1,10 +1,12 @@
 /* eslint-disable @typescript-eslint/no-var-requires */
+import { prisma } from '@database/index';
 import helmet from '@fastify/helmet';
 import { VersioningType } from '@nestjs/common';
 import { FastifyAdapter, NestFastifyApplication } from '@nestjs/platform-fastify';
 import { Test, TestingModule } from '@nestjs/testing';
 
 import { AppModule } from '@/app.module';
+import { PrismaService } from '@/shared/infra/database/prisma/prisma.service';
 
 let app: NestFastifyApplication;
 let moduleFixture: TestingModule;
@@ -40,6 +42,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await app.close();
+  await Promise.all([prisma.$disconnect(), moduleFixture.get(PrismaService).$disconnect()]);
 });
 
 export { app };

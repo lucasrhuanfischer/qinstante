@@ -7,7 +7,9 @@ import { HookFormInput, HookFormInputPassword } from '@/shared/components/hookFo
 import { Button, Title } from '@/shared/components/ui';
 import { Box } from '@/shared/components/ui/box';
 import Link from 'next/link';
-import React from 'react';
+import React, { useEffect } from 'react';
+import { useTrackInteraction } from '@/shared/hooks/useTrackInteraction';
+import { SiteInteractionSourceEnum, SiteInteractionTypeEnum } from '@/shared/types/dtos/analytics';
 import { SubmitHandler, useForm } from 'react-hook-form';
 import { useAuth } from '@/shared/store/useAuth';
 import useAlert from '@/shared/hooks/useAlert';
@@ -18,6 +20,11 @@ export default function SignUpForm() {
     const signUp = useAuth(state => state.signUp);
     const isSigningUp = useAuth(state => state.isSigningUp);
     const { successAlert, errorAlert } = useAlert();
+    const { trackOnce } = useTrackInteraction();
+
+    useEffect(() => {
+        trackOnce(SiteInteractionTypeEnum.PAGE_VIEW, SiteInteractionSourceEnum.SIGN_UP_PAGE);
+    }, [trackOnce]);
 
     const onSubmit: SubmitHandler<SignUpSchema> = async data => {
         try {
