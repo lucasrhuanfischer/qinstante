@@ -2,6 +2,7 @@ import { useFormContext } from '@/shared/components/form';
 import {
     HookFormDatePicker,
     HookFormInput,
+    HookFormRadioChips,
     HookFormRangePicker,
     HookFormSelect,
     HookFormSwitch,
@@ -13,6 +14,7 @@ import {
     CHALLENGE_MODE_OPTIONS,
     EVENT_STATUS_OPTIONS,
 } from '@/shared/consts/event';
+import { EVENT_TYPE_OPTIONS } from '@/shared/consts/eventType';
 import { useAuth } from '@/shared/store/useAuth';
 import { useClientRouter, useListUsers } from '@/shared/hooks';
 import { ChallengeModeEnum, UserTypeEnum } from '@/shared/types/dtos';
@@ -54,6 +56,12 @@ export function EventForm({ action = 'create' }: EventFormProps) {
             <EventCoverField name="image" />
 
             <FormSection title="Informações" description="Como o evento aparece para os convidados.">
+                <HookFormRadioChips name="type" label="Tipo do evento" options={EVENT_TYPE_OPTIONS} required />
+                <Paragraph className="block p-0 text-start text-sm text-gray-600 dark:text-white/60">
+                    {action === 'create'
+                        ? 'Os desafios já vêm prontos para o tipo escolhido.'
+                        : 'Trocar o tipo não altera os desafios que o evento já tem.'}
+                </Paragraph>
                 <HookFormInput name="name" label="Nome do evento" required onChange={handleChangeName} />
                 <HookFormTextArea
                     name="description"

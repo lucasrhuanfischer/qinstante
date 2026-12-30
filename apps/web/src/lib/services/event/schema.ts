@@ -1,9 +1,15 @@
 import * as yup from 'yup';
-import { ChallengeModeEnum } from '@/shared/types/dtos';
+import { ChallengeModeEnum, EventTypeEnum } from '@/shared/types/dtos';
+
+const eventTypeSchema = yup
+    .mixed<EventTypeEnum>()
+    .oneOf(Object.values(EventTypeEnum), 'Escolha o tipo do evento')
+    .required('Escolha o tipo do evento');
 
 export const createEventRequestSchema = yup.object({
     name: yup.string().required('Nome é obrigatório'),
     slug: yup.string().required('Link de acesso é obrigatório'),
+    type: eventTypeSchema,
     description: yup.string().optional(),
     dates: yup
         .tuple([yup.date().required(), yup.date().required()])
@@ -20,6 +26,7 @@ export const createEventRequestSchema = yup.object({
 export const updateEventRequestSchema = yup.object({
     name: yup.string().optional(),
     slug: yup.string().optional(),
+    type: eventTypeSchema,
     description: yup.string().optional(),
     dates: yup.tuple([yup.date().required(), yup.date().required()]).required(),
     image: yup.array().optional(),
@@ -36,6 +43,7 @@ export type CreateEventSchema = yup.InferType<typeof createEventRequestSchema>;
 export type UpdateEventSchema = yup.InferType<typeof updateEventRequestSchema>;
 
 export const onboardingEventSchema = yup.object({
+    type: eventTypeSchema,
     name: yup.string().trim().required('Dê um nome ao evento'),
     date: yup.string().required('Escolha a data do evento'),
     description: yup.string().max(280, 'A mensagem pode ter no máximo 280 caracteres').optional(),
