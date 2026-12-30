@@ -106,7 +106,7 @@ export class CreateEventService {
     const savedEvent = await this.eventRepo.save(event);
 
     if (savedEvent.challengesEnabled) {
-      await this.seedDefaultChallenges.execute({ eventId: savedEvent.id });
+      await this.seedDefaultChallenges.execute({ eventId: savedEvent.id, eventType: savedEvent.type });
     }
 
     return savedEvent;

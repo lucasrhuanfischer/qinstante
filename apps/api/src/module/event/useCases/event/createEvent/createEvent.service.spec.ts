@@ -29,7 +29,7 @@ import { FakeUserRepository } from '@/module/user/repositories/tests/repositorie
 import { IUserRepositorySymbol } from '@/module/user/repositories/user.repository.interface';
 import GenericErrors from '@/shared/core/logic/genericErrors';
 import { FakeFileStoreService } from '@/shared/test/services';
-import { ChallengeModeEnum } from '@/shared/types/event/event';
+import { ChallengeModeEnum, EventTypeEnum } from '@/shared/types/event/event';
 
 const makePayload = (overrides?: Partial<CreateEventDTO>): CreateEventDTO => {
   return {
@@ -283,7 +283,22 @@ describe('CreateEventService', () => {
     const result = await service.execute(payload);
 
     expect(eventRepoMock.save.mock.calls[0][0].challengesEnabled).toBe(true);
-    expect(seedDefaultChallengesMock.execute).toHaveBeenCalledWith({ eventId: result.id });
+    expect(seedDefaultChallengesMock.execute).toHaveBeenCalledWith({
+      eventId: result.id,
+      eventType: EventTypeEnum.OTHER,
+    });
+  });
+
+  it('should seed the challenges of the chosen event type', async () => {
+    eventRepoMock.save.mockImplementationOnce(async (event) => event);
+
+    const result = await service.execute(makePayload({ type: EventTypeEnum.CORPORATE }));
+
+    expect(result.type).toBe(EventTypeEnum.CORPORATE);
+    expect(seedDefaultChallengesMock.execute).toHaveBeenCalledWith({
+      eventId: result.id,
+      eventType: EventTypeEnum.CORPORATE,
+    });
   });
 
   it('should turn likes on by default', async () => {

@@ -8,7 +8,7 @@ import EventSlug from '@/module/event/domain/event/eventSlug';
 import EventStatus from '@/module/event/domain/event/eventStatus';
 import { insertFakeUser } from '@/module/user/repositories/tests/entities/fakeUser';
 import UniqueEntityID from '@/shared/core/domain/UniqueEntityID';
-import { ChallengeModeEnum, EventStatusEnum } from '@/shared/types/event/event';
+import { ChallengeModeEnum, EventStatusEnum, EventTypeEnum } from '@/shared/types/event/event';
 
 export function fakeEvent(overrides?: Partial<EventModel>): Event {
   const slug = EventSlug.create(overrides?.slug ?? faker.lorem.slug());
@@ -26,6 +26,7 @@ export function fakeEvent(overrides?: Partial<EventModel>): Event {
       endAt: faker.date.future(),
       ...overrides,
       challengeMode: overrides?.challengeMode as ChallengeModeEnum,
+      type: (overrides?.type as EventTypeEnum) ?? EventTypeEnum.OTHER,
       userId,
       slug,
       status,

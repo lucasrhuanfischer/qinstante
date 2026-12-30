@@ -11,7 +11,7 @@ import {
   ValidatedString,
   ValidatedUUID,
 } from '@/shared/decorators';
-import { ChallengeModeEnum } from '@/shared/types/event/event';
+import { ChallengeModeEnum, EventTypeEnum } from '@/shared/types/event/event';
 
 export class CreateEventDTO {
   @ValidatedString('nome')
@@ -23,6 +23,10 @@ export class CreateEventDTO {
   @IsOptional()
   @ValidatedString('descrição')
   description?: string;
+
+  @IsOptional()
+  @ValidatedEnum('tipo de evento', EventTypeEnum)
+  type?: EventTypeEnum;
 
   @ValidatedDateString('data de início')
   startAt: Date;

@@ -60,7 +60,7 @@ export class UpdateEventService {
     const rawId = await this.eventRepo.update(event);
 
     if (event.challengesEnabled && !currentEvent.challengesEnabled) {
-      await this.seedDefaultChallenges.execute({ eventId: event.id });
+      await this.seedDefaultChallenges.execute({ eventId: event.id, eventType: event.type });
     }
 
     return rawId;
@@ -112,6 +112,7 @@ export class UpdateEventService {
         name: coalesce(dto.name, currentEvent.name),
         description: coalesce(dto.description, currentEvent.description),
         status: coalesce(eventStatus, currentEvent.status),
+        type: coalesce(dto.type, currentEvent.type),
         slug: coalesce(eventSlug, currentEvent.slug),
         startAt: startOfEventDay(coalesce(dto.startAt, currentEvent.startAt)),
         endAt: endOfEventDay(endAt),

@@ -17,7 +17,7 @@ import { UserModelWithRelations } from '@/module/user/mappers/user.mapper';
 import UserMapper from '@/module/user/mappers/user.mapper';
 import Mapper from '@/shared/core/domain/Mapper';
 import UniqueEntityID from '@/shared/core/domain/UniqueEntityID';
-import { ChallengeModeEnum, EventStatusEnum } from '@/shared/types/event/event';
+import { ChallengeModeEnum, EventStatusEnum, EventTypeEnum } from '@/shared/types/event/event';
 
 export interface EventModelWithRelations extends EventModel {
   config?: EventConfigModelWithRelations;
@@ -39,6 +39,7 @@ class BaseEventMapper extends Mapper<Event, EventModelWithRelations, EventDTO> {
         couponId: UniqueEntityID.createOrUndefined(event.couponId),
         slug: EventSlug.create(event.slug),
         status: EventStatus.create(event.status as EventStatusEnum),
+        type: event.type as EventTypeEnum,
         description: event.description,
         startAt: event.startAt,
         endAt: event.endAt,
@@ -72,6 +73,7 @@ class BaseEventMapper extends Mapper<Event, EventModelWithRelations, EventDTO> {
       name: event.name,
       slug: event.slug.value,
       status: event.status.value,
+      type: event.type,
       description: event.description,
       startAt: event.startAt,
       endAt: event.endAt,
@@ -96,6 +98,7 @@ class BaseEventMapper extends Mapper<Event, EventModelWithRelations, EventDTO> {
       name: event.name,
       slug: event.slug.value,
       status: event.status.value,
+      type: event.type,
       description: event.description,
       startAt: event.startAt,
       endAt: event.endAt,

@@ -18,7 +18,7 @@ import { FakeUserRepository } from '@/module/user/repositories/tests/repositorie
 import { IUserRepositorySymbol } from '@/module/user/repositories/user.repository.interface';
 import { FakeFileStoreService } from '@/shared/test/services';
 import { EventStatusEnum } from '@/shared/types';
-import { ChallengeModeEnum } from '@/shared/types/event/event';
+import { ChallengeModeEnum, EventTypeEnum } from '@/shared/types/event/event';
 
 const makeFile = (overrides?: File) => {
   return {
@@ -309,7 +309,10 @@ describe('UpdateEventService', () => {
       await execute(event, { challengesEnabled: true });
 
       expect(eventRepoMock.update.mock.calls[0][0].challengesEnabled).toBe(true);
-      expect(seedDefaultChallengesMock.execute).toHaveBeenCalledWith({ eventId: event.id });
+      expect(seedDefaultChallengesMock.execute).toHaveBeenCalledWith({
+        eventId: event.id,
+        eventType: EventTypeEnum.OTHER,
+      });
     });
 
     it('should not seed again when challenges were already on', async () => {
