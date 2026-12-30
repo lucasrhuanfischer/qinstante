@@ -8,7 +8,8 @@ import { Als } from '../services/als/als.interface';
 
 import { RegisterLogService } from '@/module/shared/domain/log/service/registerLog/registerLog.service';
 
-const IGNORE_ROUTES = [];
+// Cada visita e clique da landing já vira uma linha no banco; logar a requisição multiplicaria a escrita por 3.
+const IGNORE_ROUTES = [`/v${API_VERSION}/site-interaction`];
 
 const isTestEnvironment = process.env.NODE_ENV === 'test';
 

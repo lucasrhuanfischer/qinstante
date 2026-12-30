@@ -7,6 +7,7 @@ import { LoggerModule } from 'nestjs-pino';
 
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+import { AnalyticsApplicationModule } from './module/analytics/useCases/analyticsApplication.module';
 import { AuthApplicationModule } from './module/auth/authApplication.module';
 import { BillingApplicationModule } from './module/billing/useCases/billingApplication.module';
 import { EventApplicationModule } from './module/event/useCases/eventApplication.module';
@@ -73,6 +74,7 @@ import { JwtRefreshStrategy } from './shared/strategies/jwtRefresh.strategy';
     AuthApplicationModule,
     WebhookApplicationModule,
     BillingApplicationModule,
+    AnalyticsApplicationModule,
   ],
   controllers: [AppController],
   providers: [
