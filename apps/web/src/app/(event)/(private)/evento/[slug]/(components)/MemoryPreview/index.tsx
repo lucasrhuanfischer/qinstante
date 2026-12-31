@@ -4,12 +4,13 @@ import React, { useCallback } from 'react';
 import { useMemoryStore } from '@/shared/store/useMemory';
 import useMemory from '@/shared/store/useMemory';
 import { TextArea } from '@/shared/components/form';
+import { PRIVACY_PATH, TERMS_PATH } from '@/shared/consts/legal';
 import { Polaroid } from '@/shared/components/common/Pollaroid';
 import { CloseIcon, TrophyIcon } from '../GuestIcons';
 
 // Altura da tela menos cabeçalho, rodapé, campo de mensagem e cartão do desafio, para que tudo caiba sem rolar.
-const PHOTO_MAX_HEIGHT = 'max(10rem, calc(100svh - 21rem - env(safe-area-inset-bottom)))';
-const PHOTO_MAX_HEIGHT_WITH_CHALLENGE = 'max(9rem, calc(100svh - 26rem - env(safe-area-inset-bottom)))';
+const PHOTO_MAX_HEIGHT = 'max(10rem, calc(100svh - 22.5rem - env(safe-area-inset-bottom)))';
+const PHOTO_MAX_HEIGHT_WITH_CHALLENGE = 'max(9rem, calc(100svh - 27.5rem - env(safe-area-inset-bottom)))';
 
 interface MemoryPreviewProps {
     isLoading?: boolean;
@@ -142,6 +143,17 @@ export function MemoryPreview({ isLoading = false, onSubmit, onCancel }: MemoryP
                         </span>
                     </button>
                 </div>
+                <p className="mx-auto mt-2 max-w-md text-center text-xs text-gray-600 dark:text-white/60">
+                    Ao enviar, você aceita os{' '}
+                    <a href={TERMS_PATH} target="_blank" className="underline">
+                        Termos
+                    </a>{' '}
+                    e a{' '}
+                    <a href={PRIVACY_PATH} target="_blank" className="underline">
+                        Política de privacidade
+                    </a>
+                    .
+                </p>
             </div>
         </div>
     );
