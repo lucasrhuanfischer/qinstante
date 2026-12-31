@@ -85,7 +85,8 @@ export function Demo() {
                         Do celular do convidado para o telão
                     </h2>
                     <p className="mt-4 text-[17px] text-gray-600 dark:text-white/70">
-                        Veja o que acontece quando alguém escaneia o QR code da mesa.
+                        Veja o que acontece quando alguém escaneia o QR code da mesa. O telão é opcional: sem
+                        ele, todos veem as fotos no próprio celular.
                     </p>
                 </div>
 

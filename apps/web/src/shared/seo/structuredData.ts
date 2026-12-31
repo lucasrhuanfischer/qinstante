@@ -46,7 +46,7 @@ export const softwareApplicationSchema = {
     url: SITE_URL,
     inLanguage: 'pt-BR',
     description:
-        'A rede social do seu evento: um álbum de fotos colaborativo para casamentos, aniversários e eventos. Os convidados acessam por QR code, enviam e curtem fotos, cumprem desafios e tudo aparece ao vivo no telão.',
+        'A rede social do seu evento: um álbum de fotos colaborativo para casamentos, aniversários e eventos. Os convidados acessam por QR code, enviam e curtem fotos, cumprem desafios e, se você quiser, veem tudo ao vivo no telão.',
 };
 
 export type FaqItem = { question: string; answer: string };

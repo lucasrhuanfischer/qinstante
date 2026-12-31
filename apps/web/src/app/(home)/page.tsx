@@ -13,7 +13,7 @@ export const metadata = createMetadata({
     title: 'Qinstante — A rede social do seu evento | Fotos colaborativas',
     image: qinstanteLogo.src,
     description:
-        'Álbum colaborativo para casamentos, aniversários e eventos: os convidados enviam fotos pelo QR code, sem cadastro, curtem, cumprem desafios e tudo aparece ao vivo no telão.',
+        'Álbum colaborativo para casamentos, aniversários e eventos: os convidados enviam fotos pelo QR code, sem cadastro, curtem, cumprem desafios e, se você quiser, veem tudo ao vivo no telão.',
     path: '/',
 });
 

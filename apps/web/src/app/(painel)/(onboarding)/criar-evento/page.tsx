@@ -667,7 +667,7 @@ function CreateEventOnboarding() {
                                             )}
                                             <ul className="col-span-2 mt-2 flex list-disc flex-col gap-1 pl-5 text-sm text-gray-700 sm:col-span-1 dark:text-white/70">
                                                 <li>Convidados enviam fotos sem baixar app nem criar conta</li>
-                                                <li>Fotos ao vivo no telão da festa</li>
+                                                <li>Fotos ao vivo no telão da festa, se você quiser</li>
                                                 <li>Álbum online e download das fotos</li>
                                                 {Boolean(plan?.accessDays) && (
                                                     <li>

@@ -4,7 +4,10 @@ const STEPS = [
         text: 'Informe o tipo, o nome e a data. Os desafios já vêm prontos para a sua festa.',
     },
     { title: 'Espalhe o QR code', text: 'Baixe, imprima e coloque nas mesas, no bar e na entrada.' },
-    { title: 'Ligue o telão', text: 'Abra a apresentação e acompanhe as fotos chegando.' },
+    {
+        title: 'Acompanhe as fotos',
+        text: 'Veja cada foto chegar na galeria. Se quiser, mostre tudo ao vivo em uma TV ou telão.',
+    },
 ];
 
 export function StepsSection() {
