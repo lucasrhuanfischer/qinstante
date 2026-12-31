@@ -1,10 +1,12 @@
+'use client';
+
 import { MouseEvent } from 'react';
 import { FaChevronDown } from 'react-icons/fa';
 import { useTrackInteraction } from '@/shared/hooks/useTrackInteraction';
 import { SiteInteractionSourceEnum, SiteInteractionTypeEnum } from '@/shared/types/dtos/analytics';
-import { faqItems } from './faqItems';
+import type { FaqItem } from '@/shared/seo/structuredData';
 
-export default function Faq() {
+export default function Faq({ items }: { items: FaqItem[] }) {
     const { track } = useTrackInteraction();
 
     const handleQuestionClick = (event: MouseEvent<HTMLElement>) => {
@@ -14,7 +16,7 @@ export default function Faq() {
 
     return (
         <div className="flex w-full max-w-4xl flex-col gap-3">
-            {faqItems.map(({ question, answer }, index) => (
+            {items.map(({ question, answer }, index) => (
                 <details
                     key={question}
                     name="faq"

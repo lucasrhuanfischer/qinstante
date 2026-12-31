@@ -7,12 +7,13 @@ import { addDays } from 'date-fns';
 
 import { CreateEventDTO } from './dto/createEvent.dto';
 
-import { DEFAULT_WEDDING_CHALLENGES } from '@/module/event/domain/challenge/challenge.consts';
+import { DEFAULT_CHALLENGES } from '@/module/event/domain/challenge/challenge.consts';
 import * as paymentGatewayFactory from '@/shared/infra/paymentGateway/factories/paymentGateway';
 import { S3StorageService } from '@/shared/services/fileStore/implementations/aws-s3/s3-storage.service';
 import { IAuthenticatedUserData } from '@/shared/test/helpers/getAuthenticatedUser';
 import getAuthenticatedUser from '@/shared/test/helpers/getAuthenticatedUser';
 import { request } from '@/shared/test/utils';
+import { EventTypeEnum } from '@/shared/types/event/event';
 
 const makePayload = (overrides: Partial<CreateEventDTO> = {}): CreateEventDTO => {
   const startDate = faker.date.past();
@@ -136,7 +137,46 @@ describe('CreateEventController (e2e)', () => {
         where: { eventId: result.body.data.id },
         orderBy: { createdAt: 'asc' },
       });
-      expect(challenges.map((challenge) => challenge.title)).toEqual(DEFAULT_WEDDING_CHALLENGES);
+      expect(challenges.map((challenge) => challenge.title)).toEqual(DEFAULT_CHALLENGES[EventTypeEnum.OTHER]);
+    });
+
+    it('should save the event type and seed its own challenges', async () => {
+      const payload = makePayload();
+
+      const result = await request()
+        .post(`/v1/event`)
+        .set('authorization', `Bearer ${authInfos.accessToken}`)
+        .field('name', payload.name)
+        .field('startAt', payload.startAt.toISOString())
+        .field('endAt', payload.endAt.toISOString())
+        .field('slug', payload.slug)
+        .field('type', EventTypeEnum.BIRTHDAY)
+        .expect(HttpStatus.CREATED);
+
+      expect(result.body.data.type).toBe(EventTypeEnum.BIRTHDAY);
+
+      const stored = await prisma.eventModel.findUnique({
+        where: { id: result.body.data.id },
+        include: { challenges: { orderBy: { createdAt: 'asc' } } },
+      });
+      expect(stored.type).toBe(EventTypeEnum.BIRTHDAY);
+      expect(stored.challenges.map((challenge) => challenge.title)).toEqual(
+        DEFAULT_CHALLENGES[EventTypeEnum.BIRTHDAY],
+      );
+    });
+
+    it('should return 400 for an unknown event type', async () => {
+      const payload = makePayload();
+
+      await request()
+        .post(`/v1/event`)
+        .set('authorization', `Bearer ${authInfos.accessToken}`)
+        .field('name', payload.name)
+        .field('startAt', payload.startAt.toISOString())
+        .field('endAt', payload.endAt.toISOString())
+        .field('slug', payload.slug)
+        .field('type', 'festival')
+        .expect(HttpStatus.BAD_REQUEST);
     });
 
     it('should create an event without challenges when the organizer turns them off', async () => {

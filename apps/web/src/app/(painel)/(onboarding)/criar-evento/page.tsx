@@ -6,16 +6,23 @@ import {
     HookFormDatePicker,
     HookFormInput,
     HookFormInputPassword,
+    HookFormRadioChips,
     HookFormSwitch,
     HookFormTextArea,
     HookFormUpload,
 } from '@/shared/components/hookForm';
 import { Button, DiscountedPrice, LoadingScreen } from '@/shared/components/ui';
 import ThemeToggleButton from '@/shared/components/ui/themeToggleButton';
+import {
+    EVENT_TYPE_OPTIONS,
+    EVENT_TYPE_PARAM,
+    eventTypeFromSlug,
+    findEventTypeOption,
+} from '@/shared/consts/eventType';
 import { useAlert } from '@/shared/hooks';
 import { useTrackInteraction } from '@/shared/hooks/useTrackInteraction';
 import { useAuth } from '@/shared/store/useAuth';
-import { EventStatusEnum, UserTypeEnum } from '@/shared/types/dtos';
+import { EventStatusEnum, EventTypeEnum, UserTypeEnum } from '@/shared/types/dtos';
 import { SiteInteractionSourceEnum, SiteInteractionTypeEnum } from '@/shared/types/dtos/analytics';
 import { CouponValidationDTO } from '@/shared/types/dtos/billing/coupon';
 import { formatPrice, handleClientError } from '@/shared/utils';
@@ -53,7 +60,6 @@ const STEP_SOURCES: Partial<Record<StepKey, SiteInteractionSourceEnum>> = {
 };
 
 const CREATED_EVENT_PARAM = 'evento';
-const SUGGESTED_PRIZE = 'O vencedor leva uma garrafa de espumante!';
 const SLUG_ATTEMPTS = 4;
 
 function formatLongDate(value?: string | Date) {
@@ -211,6 +217,7 @@ function CreateEventOnboarding() {
     const eventForm = useForm({
         resolver: yupResolver(onboardingEventSchema),
         defaultValues: {
+            type: eventTypeFromSlug(searchParams.get(EVENT_TYPE_PARAM)) ?? EventTypeEnum.WEDDING,
             name: '',
             description: '',
             isForTesting: false,
@@ -225,22 +232,34 @@ function CreateEventOnboarding() {
         defaultValues: { hasAccount: false, name: '', email: '', password: '' },
     });
 
-    const [name, image, date, description, isForTesting, challengesEnabled, challengePrize, prizeEnabled] =
-        useWatch({
-            control: eventForm.control,
-            name: [
-                'name',
-                'image',
-                'date',
-                'description',
-                'isForTesting',
-                'challengesEnabled',
-                'challengePrize',
-                'prizeEnabled',
-            ],
-        });
+    const [
+        type,
+        name,
+        image,
+        date,
+        description,
+        isForTesting,
+        challengesEnabled,
+        challengePrize,
+        prizeEnabled,
+    ] = useWatch({
+        control: eventForm.control,
+        name: [
+            'type',
+            'name',
+            'image',
+            'date',
+            'description',
+            'isForTesting',
+            'challengesEnabled',
+            'challengePrize',
+            'prizeEnabled',
+        ],
+    });
     const chosenPrize = challengesEnabled && prizeEnabled ? challengePrize?.trim() || undefined : undefined;
     const hasAccount = useWatch({ control: accountForm.control, name: 'hasAccount' });
+
+    const eventTypeOption = findEventTypeOption(createdEvent?.type ?? type) ?? EVENT_TYPE_OPTIONS[0];
 
     const summaryName = name || createdEvent?.name;
     const summaryDate = date || createdEvent?.startAt;
@@ -254,7 +273,7 @@ function CreateEventOnboarding() {
     const goNext = () => goTo(steps[currentIndex + 1]);
 
     const handleEventNext = async () => {
-        const isValid = await eventForm.trigger(['name', 'date']);
+        const isValid = await eventForm.trigger(['type', 'name', 'date']);
         if (isValid) goNext();
     };
 
@@ -320,6 +339,7 @@ function CreateEventOnboarding() {
 
             const { data: event } = await createEventMutation.mutateAsync({
                 name: values.name.trim(),
+                type: values.type,
                 slug,
                 description: values.description?.trim() || undefined,
                 startAt: startOfDay(eventDate),
@@ -400,10 +420,16 @@ function CreateEventOnboarding() {
                                     subtitle="Dá para mudar tudo depois, no painel."
                                 />
                                 <div className="flex flex-col gap-4">
+                                    <HookFormRadioChips
+                                        name="type"
+                                        label="O que vocês vão comemorar?"
+                                        options={EVENT_TYPE_OPTIONS}
+                                        required
+                                    />
                                     <HookFormInput
                                         name="name"
                                         label="Nome do evento"
-                                        placeholder="Ex.: Casamento Ana & João"
+                                        placeholder={eventTypeOption.namePlaceholder}
                                         autoComplete="off"
                                         required
                                     />
@@ -463,7 +489,8 @@ function CreateEventOnboarding() {
                                         />
                                         <p className="text-sm text-gray-600 dark:text-white/60">
                                             Os convidados recebem desafios de foto e disputam um ranking durante
-                                            a festa. Você pode mudar os desafios depois.
+                                            a festa. Eles já vêm prontos para o seu tipo de evento, e você pode
+                                            mudar depois.
                                         </p>
                                         {challengesEnabled && (
                                             <div className="mt-3 flex flex-col gap-2 border-t border-gray-200 pt-3 dark:border-white/15">
@@ -474,7 +501,7 @@ function CreateEventOnboarding() {
                                                 {prizeEnabled && (
                                                     <HookFormTextArea
                                                         name="challengePrize"
-                                                        placeholder={SUGGESTED_PRIZE}
+                                                        placeholder={eventTypeOption.prizePlaceholder}
                                                         rows={2}
                                                         maxLength={280}
                                                         className="h-auto min-h-20 resize-none"
@@ -579,6 +606,10 @@ function CreateEventOnboarding() {
                                     <dt className="text-gray-500 dark:text-white/50">Evento</dt>
                                     <dd className="font-medium text-matte-black break-words dark:text-snow-white">
                                         {summaryName}
+                                    </dd>
+                                    <dt className="text-gray-500 dark:text-white/50">Tipo</dt>
+                                    <dd className="font-medium text-matte-black dark:text-snow-white">
+                                        {eventTypeOption.label}
                                     </dd>
                                     <dt className="text-gray-500 dark:text-white/50">Data</dt>
                                     <dd className="font-medium text-matte-black first-letter:uppercase dark:text-snow-white">

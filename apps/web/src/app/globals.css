@@ -355,6 +355,9 @@
   .font-nanum-brush {
     font-family: var(--font-nanum-brush-script), cursive !important;
   }
+  .font-playfair {
+    font-family: var(--font-playfair-display), Georgia, serif !important;
+  }
 }
 
 @utility menu-item {

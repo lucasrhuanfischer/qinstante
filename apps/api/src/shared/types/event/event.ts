@@ -7,6 +7,14 @@ export enum EventStatusEnum {
   CANCELLED = 'cancelled',
 }
 
+export enum EventTypeEnum {
+  WEDDING = 'wedding',
+  BIRTHDAY = 'birthday',
+  FIFTEENTH_BIRTHDAY = 'fifteenth_birthday',
+  CORPORATE = 'corporate',
+  OTHER = 'other',
+}
+
 export enum ChallengeModeEnum {
   DRAW = 'draw',
   LIST = 'list',

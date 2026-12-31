@@ -9,7 +9,7 @@ import { FileDTO } from '@/module/shared/dto/file.dto';
 import { UserDTO } from '@/module/user/dto/user.dto';
 import { BaseEntityDTO } from '@/shared/core/dto/BaseEntityDTO';
 import { ApiUUIDProperty } from '@/shared/infra/docs/swagger/decorators/apiUUIDProperty.decorator';
-import { ChallengeModeEnum, EventStatusEnum } from '@/shared/types/event/event';
+import { ChallengeModeEnum, EventStatusEnum, EventTypeEnum } from '@/shared/types/event/event';
 
 export class EventDTO extends BaseEntityDTO {
   @ApiUUIDProperty()
@@ -26,6 +26,9 @@ export class EventDTO extends BaseEntityDTO {
 
   @ApiProperty()
   status: EventStatusEnum;
+
+  @ApiProperty({ enum: EventTypeEnum })
+  type: EventTypeEnum;
 
   @ApiProperty()
   name: string;

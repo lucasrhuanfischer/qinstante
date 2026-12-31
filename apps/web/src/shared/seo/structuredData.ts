@@ -46,9 +46,7 @@ export const softwareApplicationSchema = {
     url: SITE_URL,
     inLanguage: 'pt-BR',
     description:
-        'Crie um álbum de fotos colaborativo para o seu casamento ou evento. Os convidados acessam por QR code e enviam fotos que aparecem em tempo real.',
-    // Sem `offers`: ainda não temos preço fixo público; um Offer sem `price`
-    // pode ser sinalizado como inválido pelo Google. Adicionar quando houver plano fixo.
+        'A rede social do seu evento: um álbum de fotos colaborativo para casamentos, aniversários e eventos. Os convidados acessam por QR code, enviam e curtem fotos, cumprem desafios e tudo aparece ao vivo no telão.',
 };
 
 export type FaqItem = { question: string; answer: string };

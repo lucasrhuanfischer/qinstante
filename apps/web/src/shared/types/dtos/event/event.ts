@@ -6,6 +6,14 @@ import { UserDTO } from '../user';
 import { EventAccessDTO } from './eventAccessDTO';
 import { EventConfigDTO } from './eventConfig';
 
+export enum EventTypeEnum {
+    WEDDING = 'wedding',
+    BIRTHDAY = 'birthday',
+    FIFTEENTH_BIRTHDAY = 'fifteenth_birthday',
+    CORPORATE = 'corporate',
+    OTHER = 'other',
+}
+
 export enum ChallengeModeEnum {
     DRAW = 'draw',
     LIST = 'list',
@@ -61,6 +69,7 @@ export interface EventDTO extends BaseDTO {
     fileId?: string | null;
     slug: string;
     status: EventStatusEnum;
+    type: EventTypeEnum;
     name: string;
     description?: string;
     startAt: Date;

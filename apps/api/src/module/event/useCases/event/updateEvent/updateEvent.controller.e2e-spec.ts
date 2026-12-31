@@ -6,7 +6,7 @@ import { HttpStatus } from '@nestjs/common';
 import { addDays } from 'date-fns';
 import { v4 as uuid } from 'uuid';
 
-import { DEFAULT_WEDDING_CHALLENGES } from '@/module/event/domain/challenge/challenge.consts';
+import { DEFAULT_CHALLENGES } from '@/module/event/domain/challenge/challenge.consts';
 import { insertFakeEvent } from '@/module/event/repositories/tests/entities/fakeEvent';
 import { insertFakeEventAccess } from '@/module/event/repositories/tests/entities/fakeEventAccess';
 import { insertFakeFile } from '@/module/shared/repositories/tests/entities/fakeFile';
@@ -14,6 +14,7 @@ import { S3StorageService } from '@/shared/services/fileStore/implementations/aw
 import { IAuthenticatedUserData } from '@/shared/test/helpers/getAuthenticatedUser';
 import getAuthenticatedUser from '@/shared/test/helpers/getAuthenticatedUser';
 import { request } from '@/shared/test/utils';
+import { EventTypeEnum } from '@/shared/types/event/event';
 import { UserTypeEnum } from '@/shared/types/user';
 
 const makeFile = (overrides?: File) => {
@@ -156,7 +157,9 @@ describe('UpdateEventController (e2e)', () => {
       const seeded = await prisma.challengeModel.findMany({ where: { eventId: event.id } });
 
       expect(turnedOn.challengesEnabled).toBe(true);
-      expect(seeded.map((challenge) => challenge.title).sort()).toEqual([...DEFAULT_WEDDING_CHALLENGES].sort());
+      expect(seeded.map((challenge) => challenge.title).sort()).toEqual(
+        [...DEFAULT_CHALLENGES[EventTypeEnum.OTHER]].sort(),
+      );
 
       await prisma.challengeModel.updateMany({ where: { eventId: event.id }, data: { deletedAt: new Date() } });
       await sendFlag('false');
@@ -166,8 +169,30 @@ describe('UpdateEventController (e2e)', () => {
 
       expect(turnedOnAgain.challengesEnabled).toBe(true);
       expect(await prisma.challengeModel.count({ where: { eventId: event.id } })).toBe(
-        DEFAULT_WEDDING_CHALLENGES.length,
+        DEFAULT_CHALLENGES[EventTypeEnum.OTHER].length,
       );
+    });
+
+    it('should change the event type without touching the existing challenges', async () => {
+      const event = await insertFakeEvent({
+        userId: authInfos.userId,
+        challengesEnabled: true,
+        type: EventTypeEnum.WEDDING,
+      });
+      await prisma.challengeModel.create({ data: { eventId: event.id, title: 'Desafio próprio' } });
+
+      await request()
+        .put(`/v1/event/${event.id}`)
+        .set('authorization', `Bearer ${authInfos.accessToken}`)
+        .field('type', EventTypeEnum.CORPORATE)
+        .expect(HttpStatus.OK);
+
+      const stored = await prisma.eventModel.findUnique({
+        where: { id: event.id },
+        include: { challenges: true },
+      });
+      expect(stored.type).toBe(EventTypeEnum.CORPORATE);
+      expect(stored.challenges.map((challenge) => challenge.title)).toEqual(['Desafio próprio']);
     });
 
     it('should keep challenges and the prize when the form is sent without the flag', async () => {
