@@ -13,6 +13,8 @@ export const publicRoutes: PublicRoute[] = [
     { path: '/entrar', whenAuthenticated: 'redirect' },
     { path: '/cadastro', whenAuthenticated: 'redirect' },
     { path: '/criar-evento', whenAuthenticated: 'next' },
+    { path: '/termos-de-uso', whenAuthenticated: 'next' },
+    { path: '/politica-de-privacidade', whenAuthenticated: 'next' },
     { path: '/evento', whenAuthenticated: 'next', isPrefix: true },
 ];
 

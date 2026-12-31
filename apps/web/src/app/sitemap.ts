@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next';
+import { PRIVACY_PATH, TERMS_PATH } from '@/shared/consts/legal';
 
 const rawUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://qinstante.com.br';
 const BASE_URL = rawUrl.startsWith('http') ? rawUrl : `https://${rawUrl}`;
@@ -20,6 +21,8 @@ const publicPages: Entry[] = [
     { path: '/', priority: 1, changeFrequency: 'weekly' },
     { path: '/entrar', priority: 0.6, changeFrequency: 'monthly' },
     { path: '/cadastro', priority: 0.8, changeFrequency: 'monthly' },
+    { path: TERMS_PATH, priority: 0.3, changeFrequency: 'yearly' },
+    { path: PRIVACY_PATH, priority: 0.3, changeFrequency: 'yearly' },
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {
