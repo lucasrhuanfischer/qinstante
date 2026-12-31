@@ -1,4 +1,5 @@
 import { cn } from '@/shared/utils/helpers/cn';
+import { secondaryCta } from './buttonStyles';
 import { Scene, SceneName } from './Scene';
 
 const PHOTOS: { scene: SceneName; caption: string; className: string }[] = [
@@ -7,6 +8,8 @@ const PHOTOS: { scene: SceneName; caption: string; className: string }[] = [
     { scene: 'dance-floor', caption: '2h da manhã', className: 'right-[2%] top-[45%] w-[42%] -rotate-4' },
     { scene: 'toast', caption: 'Viva os noivos!', className: 'bottom-0 left-[13%] w-[36%] rotate-4' },
 ];
+
+const PARTNERSHIP_EMAIL_HREF = `mailto:qinstante@gmail.com?subject=${encodeURIComponent('Parceria para fotógrafos')}`;
 
 export function PhotographerSection() {
     return (
@@ -52,6 +55,18 @@ export function PhotographerSection() {
                         um no dia seguinte.
                     </p>
                 </div>
+            </div>
+            <div className="mx-auto mt-12 flex max-w-6xl flex-col gap-5 rounded-2xl border border-soft-gold/50 bg-white p-6 dark:bg-matte-black-contrast sm:flex-row sm:items-center sm:justify-between sm:p-8 lg:mt-16">
+                <div>
+                    <h3 className="font-playfair text-2xl font-bold">É fotógrafo? Vamos firmar uma parceria</h3>
+                    <p className="mt-1.5 text-gray-700 dark:text-white/70">
+                        Ofereça o Qinstante aos seus clientes. Escreva para qinstante@gmail.com e conte sobre o
+                        seu trabalho.
+                    </p>
+                </div>
+                <a href={PARTNERSHIP_EMAIL_HREF} className={cn(secondaryCta, 'shrink-0')}>
+                    Falar sobre parceria
+                </a>
             </div>
         </section>
     );
