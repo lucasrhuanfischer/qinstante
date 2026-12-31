@@ -11,16 +11,23 @@ import {
   IMemoryRepository,
   IMemoryRepositorySymbol,
 } from '@/module/event/repositories/memory.repository.interface';
+import { IFileRepository, IFileRepositorySymbol } from '@/module/shared/repositories/file.repository.interface';
+import {
+  IFileStoreService,
+  IFileStoreServiceSymbol,
+} from '@/shared/services/fileStore/fileStore.service.interface';
 
 @Injectable()
 export class DeleteMemoryService {
   constructor(
     @Inject(IMemoryRepositorySymbol) private readonly memoryRepo: IMemoryRepository,
     @Inject(IEventRepositorySymbol) private readonly eventRepo: IEventRepository,
+    @Inject(IFileRepositorySymbol) private readonly fileRepo: IFileRepository,
+    @Inject(IFileStoreServiceSymbol) private readonly fileStoreService: IFileStoreService,
   ) {}
 
   async execute({ id, userId, isAdmin }: DeleteMemoryDTO) {
-    const memory = await this.memoryRepo.findById(id);
+    const memory = await this.memoryRepo.findCompleteById(id);
 
     if (!memory) {
       throw new DeleteMemoryErrors.MemoryNotFound();
@@ -38,6 +45,13 @@ export class DeleteMemoryService {
 
     if (!deleted) {
       throw new DeleteMemoryErrors.MemoryNotFound();
+    }
+
+    if (memory.file) {
+      await this.fileRepo.delete(memory.file.id);
+
+      // O arquivo apagado não volta: fica por último para que uma falha no banco não deixe a foto sem arquivo.
+      await this.fileStoreService.delete(memory.file.path);
     }
   }
 }
