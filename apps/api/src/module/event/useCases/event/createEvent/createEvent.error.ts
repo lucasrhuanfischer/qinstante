@@ -14,6 +14,14 @@ export namespace CreateEventErrors {
     }
   }
 
+  export class TermsNotAccepted extends GenericErrors.InvalidParam {
+    constructor() {
+      super(
+        'Aceite os Termos de uso e a Política de privacidade para continuar. Se a opção não aparecer, atualize a página.',
+      );
+    }
+  }
+
   export class InvalidEventDaysRange extends GenericErrors.InvalidParam {
     constructor(daysRange: number) {
       super(`O evento deve ter no máximo ${daysRange} dias de duração`);

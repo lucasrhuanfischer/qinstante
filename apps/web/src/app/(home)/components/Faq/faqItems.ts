@@ -21,8 +21,8 @@ export function buildFaqItems(accessDays?: number | null): FaqItem[] {
         },
         ...availability,
         {
-            question: 'O que eu preciso para usar o telão?',
-            answer: 'Um computador com internet ligado à TV ou ao projetor. Você abre a apresentação pelo painel.',
+            question: 'Preciso ter um telão na festa?',
+            answer: 'Não, o telão é opcional. Sem ele, os convidados veem as fotos no próprio celular. Se quiser usar, basta um computador com internet ligado à TV ou ao projetor: você abre a apresentação pelo painel.',
         },
         {
             question: 'Posso esconder uma foto?',

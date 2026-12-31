@@ -4,8 +4,9 @@ import { formatPrice } from '@/shared/utils/helpers';
 import { CreateEventLink } from './CreateEventLink';
 
 const INCLUDED = [
-    'Telão ao vivo',
+    'Galeria com as fotos de todos os convidados',
     'Desafios, ranking e curtidas',
+    'Fotos ao vivo no telão, se você quiser',
     'QR code pronto para imprimir',
     'Download das fotos',
 ];

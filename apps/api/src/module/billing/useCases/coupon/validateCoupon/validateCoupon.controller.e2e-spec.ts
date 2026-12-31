@@ -27,6 +27,7 @@ describe('Coupon at checkout (e2e)', () => {
       .set('authorization', `Bearer ${auth.accessToken}`)
       .field('name', faker.lorem.words(3))
       .field('slug', faker.lorem.slug() + uuid().slice(0, 4))
+      .field('termsVersion', '2026-12-31')
       .field('startAt', startAt.toISOString())
       .field('endAt', addDays(startAt, 1).toISOString());
 

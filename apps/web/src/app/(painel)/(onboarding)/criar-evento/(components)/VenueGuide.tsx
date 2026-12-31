@@ -10,8 +10,8 @@ const SPOTS = [
     { title: 'Bar', text: 'No balcão, na altura dos olhos. Quem espera a bebida tira e envia fotos.' },
     { title: 'Banheiros e lounge', text: 'Perto do espelho, o lugar preferido para selfies.' },
     {
-        title: 'Telão',
-        text: 'Abra o modo apresentação no painel: as fotos aparecem ao vivo e o QR fica na tela para quem chegar depois.',
+        title: 'Telão (opcional)',
+        text: 'Se quiser usar um telão, abra o modo apresentação no painel: as fotos aparecem ao vivo e o QR fica na tela para quem chegar depois.',
     },
 ];
 

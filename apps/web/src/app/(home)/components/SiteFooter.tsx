@@ -1,5 +1,7 @@
+import Link from 'next/link';
 import { FaInstagram } from 'react-icons/fa';
 import { SiGmail } from 'react-icons/si';
+import { PRIVACY_PATH, TERMS_PATH } from '@/shared/consts/legal';
 
 const linkStyles = 'inline-flex min-h-11 items-center gap-2 hover:text-soft-gold';
 
@@ -24,7 +26,15 @@ export function SiteFooter() {
                     <SiGmail aria-hidden="true" className="size-5" />
                     qinstante@gmail.com
                 </a>
-                <p className="w-full pt-2 text-snow-white/65">
+                <div className="flex w-full flex-wrap items-center gap-x-6 text-snow-white/65">
+                    <Link href={TERMS_PATH} className={linkStyles}>
+                        Termos de uso
+                    </Link>
+                    <Link href={PRIVACY_PATH} className={linkStyles}>
+                        Política de privacidade
+                    </Link>
+                </div>
+                <p className="w-full text-snow-white/65">
                     © {new Date().getFullYear()} Qinstante. Todos os direitos reservados.
                 </p>
             </div>

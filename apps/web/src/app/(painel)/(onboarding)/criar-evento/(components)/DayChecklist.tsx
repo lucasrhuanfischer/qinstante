@@ -4,7 +4,7 @@ const ITEMS = [
     'Escaneie o QR com o seu celular antes de imprimir',
     'Imprima em papel fosco: o brilho atrapalha a câmera',
     'Passe o link para o cerimonialista e para o DJ avisarem os convidados',
-    'Deixe o modo apresentação aberto no computador do telão',
+    'Se for usar telão, deixe o modo apresentação aberto no computador',
 ];
 
 export function DayChecklist() {

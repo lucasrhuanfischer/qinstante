@@ -19,6 +19,7 @@ export interface CreateEventRequest {
     likesEnabled?: boolean;
     userId?: string;
     couponCode?: string;
+    termsVersion?: string;
 }
 
 export interface CreateEventResponse {

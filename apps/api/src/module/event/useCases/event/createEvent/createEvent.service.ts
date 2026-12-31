@@ -54,6 +54,7 @@ export class CreateEventService {
 
     const event = Event.create({
       ...dto,
+      termsAcceptedAt: dto.termsVersion ? new Date() : undefined,
       challengesEnabled,
       challengePrize: (challengesEnabled && dto.challengePrize?.trim()) || null,
       challengeMode: dto.challengeMode ?? ChallengeModeEnum.LIST,
@@ -125,6 +126,10 @@ export class CreateEventService {
 
     if (!isAdmin) {
       dto.isForTesting = false;
+
+      if (!dto.termsVersion) {
+        throw new CreateEventErrors.TermsNotAccepted();
+      }
 
       const daysRange = differenceInDays(new Date(endAt), new Date(startAt));
 

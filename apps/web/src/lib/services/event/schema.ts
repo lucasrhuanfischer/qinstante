@@ -60,6 +60,7 @@ export const onboardingEventSchema = yup.object({
                 : schema.optional(),
         ),
     prizeEnabled: yup.boolean().optional(),
+    acceptedTerms: yup.boolean().oneOf([true], 'Aceite os termos para continuar').required(),
 });
 
 export const onboardingAccountSchema = yup.object({

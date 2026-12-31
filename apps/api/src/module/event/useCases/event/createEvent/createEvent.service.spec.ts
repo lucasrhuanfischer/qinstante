@@ -39,6 +39,7 @@ const makePayload = (overrides?: Partial<CreateEventDTO>): CreateEventDTO => {
     startAt: new Date(),
     endAt: new Date(),
     image: makeFile(),
+    termsVersion: '2026-12-31',
     ...overrides,
   };
 };
@@ -137,6 +138,31 @@ describe('CreateEventService', () => {
     expect(result.userId.toValue()).toEqual(event.userId.toValue());
     expect(result.slug.value).toEqual(event.slug.value);
     expect(spyAccessService).toHaveBeenCalled();
+  });
+
+  it('should record which terms version was accepted and when', async () => {
+    eventRepoMock.save.mockImplementationOnce(async (event) => event);
+
+    const result = await service.execute(makePayload({ termsVersion: '2026-12-31' }));
+
+    expect(result.termsVersion).toBe('2026-12-31');
+    expect(result.termsAcceptedAt).toBeInstanceOf(Date);
+  });
+
+  it('should reject an organizer who did not accept the terms', async () => {
+    await expect(service.execute(makePayload({ termsVersion: undefined }))).rejects.toThrow(
+      CreateEventErrors.TermsNotAccepted,
+    );
+
+    expect(eventRepoMock.save).not.toHaveBeenCalled();
+  });
+
+  it('should let an admin create an event without accepting the terms', async () => {
+    eventRepoMock.save.mockImplementationOnce(async (event) => event);
+
+    const result = await service.execute(makePayload({ isAdmin: true, termsVersion: undefined }));
+
+    expect(result.termsAcceptedAt).toBeUndefined();
   });
 
   it('should use Brasília day boundaries for both the date picker and the onboarding payloads', async () => {

@@ -34,8 +34,8 @@ export function Hero() {
                     A rede social do seu evento
                 </h1>
                 <p className="mt-4 text-lg leading-relaxed md:max-w-xs lg:max-w-lg">
-                    Seus convidados postam, curtem e disputam o ranking em um espaço só de vocês. E tudo aparece
-                    ao vivo no telão.
+                    Seus convidados postam, curtem e disputam o ranking em um espaço só de vocês. E, se vocês
+                    quiserem, tudo aparece ao vivo no telão.
                 </p>
                 <div className="mt-7 flex flex-col gap-3 sm:flex-row md:max-lg:max-w-72 md:max-lg:flex-col">
                     <CreateEventLink source={SiteInteractionSourceEnum.HERO} />

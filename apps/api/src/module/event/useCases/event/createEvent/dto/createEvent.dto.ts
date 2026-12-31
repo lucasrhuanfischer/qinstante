@@ -79,6 +79,11 @@ export class CreateEventDTO {
   couponCode?: string;
 
   @IsOptional()
+  @ValidatedString('versão dos termos')
+  @ValidatedMaxLength('versão dos termos', 20)
+  termsVersion?: string;
+
+  @IsOptional()
   @ValidatedUUID('usuário')
   userId?: string;
 

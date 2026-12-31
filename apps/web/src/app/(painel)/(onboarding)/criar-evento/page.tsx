@@ -4,6 +4,7 @@ import { onboardingAccountSchema, onboardingEventSchema } from '@/lib/services/e
 import {
     FormProvider,
     HookFormDatePicker,
+    HookFormCheckbox,
     HookFormInput,
     HookFormInputPassword,
     HookFormRadioChips,
@@ -19,6 +20,7 @@ import {
     eventTypeFromSlug,
     findEventTypeOption,
 } from '@/shared/consts/eventType';
+import { PRIVACY_PATH, TERMS_PATH, TERMS_VERSION } from '@/shared/consts/legal';
 import { useAlert } from '@/shared/hooks';
 import { useTrackInteraction } from '@/shared/hooks/useTrackInteraction';
 import { useAuth } from '@/shared/store/useAuth';
@@ -221,6 +223,7 @@ function CreateEventOnboarding() {
             name: '',
             description: '',
             isForTesting: false,
+            acceptedTerms: false,
             challengesEnabled: true,
             challengePrize: '',
             prizeEnabled: false,
@@ -323,6 +326,12 @@ function CreateEventOnboarding() {
         }
 
         const values = eventForm.getValues();
+
+        if (!values.acceptedTerms) {
+            eventForm.trigger('acceptedTerms');
+            return;
+        }
+
         const willPay = !(isAdmin && values.isForTesting) && !isFreeWithCoupon;
 
         // O navegador só deixa abrir janela no mesmo clique; o link da Stripe chega depois, então a janela
@@ -340,6 +349,7 @@ function CreateEventOnboarding() {
             const { data: event } = await createEventMutation.mutateAsync({
                 name: values.name.trim(),
                 type: values.type,
+                termsVersion: TERMS_VERSION,
                 slug,
                 description: values.description?.trim() || undefined,
                 startAt: startOfDay(eventDate),
@@ -657,7 +667,7 @@ function CreateEventOnboarding() {
                                             )}
                                             <ul className="col-span-2 mt-2 flex list-disc flex-col gap-1 pl-5 text-sm text-gray-700 sm:col-span-1 dark:text-white/70">
                                                 <li>Convidados enviam fotos sem baixar app nem criar conta</li>
-                                                <li>Fotos ao vivo no telão da festa</li>
+                                                <li>Fotos ao vivo no telão da festa, se você quiser</li>
                                                 <li>Álbum online e download das fotos</li>
                                                 {Boolean(plan?.accessDays) && (
                                                     <li>
@@ -710,6 +720,33 @@ function CreateEventOnboarding() {
                                     <HookFormSwitch
                                         name="isForTesting"
                                         label="Evento de teste (sem pagamento)"
+                                    />
+                                )}
+
+                                {!createdEvent && (
+                                    <HookFormCheckbox
+                                        name="acceptedTerms"
+                                        label={
+                                            <>
+                                                Li e aceito os{' '}
+                                                <a
+                                                    href={TERMS_PATH}
+                                                    target="_blank"
+                                                    className="text-soft-gold-dark underline dark:text-soft-gold"
+                                                >
+                                                    Termos de uso
+                                                </a>{' '}
+                                                e a{' '}
+                                                <a
+                                                    href={PRIVACY_PATH}
+                                                    target="_blank"
+                                                    className="text-soft-gold-dark underline dark:text-soft-gold"
+                                                >
+                                                    Política de privacidade
+                                                </a>
+                                                .
+                                            </>
+                                        }
                                     />
                                 )}
 
