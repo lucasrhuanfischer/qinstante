@@ -61,6 +61,19 @@ describe('CreateEventController (e2e)', () => {
   });
 
   describe('POST /v1/event', () => {
+    it('should reject an organizer who did not accept the terms', async () => {
+      const payload = makePayload();
+
+      await request()
+        .post(`/v1/event`)
+        .set('authorization', `Bearer ${authInfos.accessToken}`)
+        .field('name', payload.name)
+        .field('startAt', payload.startAt.toISOString())
+        .field('endAt', payload.endAt.toISOString())
+        .field('slug', payload.slug)
+        .expect(HttpStatus.BAD_REQUEST);
+    });
+
     it('should create a event successfully', async () => {
       const payload = makePayload();
       const file = makeFile();
@@ -73,6 +86,7 @@ describe('CreateEventController (e2e)', () => {
         .field('startAt', payload.startAt.toISOString())
         .field('endAt', payload.endAt.toISOString())
         .field('slug', payload.slug)
+        .field('termsVersion', '2026-12-31')
         .attach('image', file.buffer, file.originalname)
         .expect(HttpStatus.CREATED);
 
@@ -107,6 +121,8 @@ describe('CreateEventController (e2e)', () => {
       });
 
       expect(newEvent.name).toBe(result.body.data.name);
+      expect(newEvent.termsVersion).toBe('2026-12-31');
+      expect(newEvent.termsAcceptedAt).toBeInstanceOf(Date);
       expect(newEvent.description).toBe(result.body.data.description);
       expect(newEvent.startAt.toISOString()).toBe(result.body.data.startAt);
       expect(newEvent.endAt.toISOString()).toBe(result.body.data.endAt);
@@ -128,6 +144,7 @@ describe('CreateEventController (e2e)', () => {
         .field('startAt', payload.startAt.toISOString())
         .field('endAt', payload.endAt.toISOString())
         .field('slug', payload.slug)
+        .field('termsVersion', '2026-12-31')
         .expect(HttpStatus.CREATED);
 
       expect(result.body.data.challengesEnabled).toBe(true);
@@ -150,6 +167,7 @@ describe('CreateEventController (e2e)', () => {
         .field('startAt', payload.startAt.toISOString())
         .field('endAt', payload.endAt.toISOString())
         .field('slug', payload.slug)
+        .field('termsVersion', '2026-12-31')
         .field('type', EventTypeEnum.BIRTHDAY)
         .expect(HttpStatus.CREATED);
 
@@ -175,6 +193,7 @@ describe('CreateEventController (e2e)', () => {
         .field('startAt', payload.startAt.toISOString())
         .field('endAt', payload.endAt.toISOString())
         .field('slug', payload.slug)
+        .field('termsVersion', '2026-12-31')
         .field('type', 'festival')
         .expect(HttpStatus.BAD_REQUEST);
     });
@@ -189,6 +208,7 @@ describe('CreateEventController (e2e)', () => {
         .field('startAt', payload.startAt.toISOString())
         .field('endAt', payload.endAt.toISOString())
         .field('slug', payload.slug)
+        .field('termsVersion', '2026-12-31')
         .field('challengesEnabled', 'false')
         .expect(HttpStatus.CREATED);
 
@@ -207,6 +227,7 @@ describe('CreateEventController (e2e)', () => {
         .field('startAt', payload.startAt.toISOString())
         .field('endAt', payload.endAt.toISOString())
         .field('slug', payload.slug)
+        .field('termsVersion', '2026-12-31')
         .field('challengePrize', ' Jantar para dois ')
         .expect(HttpStatus.CREATED);
 
@@ -226,6 +247,7 @@ describe('CreateEventController (e2e)', () => {
         .field('startAt', payload.startAt.toISOString())
         .field('endAt', payload.endAt.toISOString())
         .field('slug', payload.slug)
+        .field('termsVersion', '2026-12-31')
         .field('challengePrize', 'a'.repeat(281))
         .expect(HttpStatus.BAD_REQUEST);
 
